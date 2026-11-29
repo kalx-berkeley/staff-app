@@ -107,6 +107,9 @@ grouped by area (the pass giveaway first, then the other sub-sites):
   MusicBrainz lists), and a MusicBrainz link
   (`frontend/src/pass-giveaway/components/EnrichedShowName.tsx`). If a show has no genre set, the app
   falls back to looking up the artist's MusicBrainz tags automatically.
+- **Band tag reminder.** Publishing a show with no bands tagged in its event name stops at a
+  warning with a "Publish anyway" button, since untagged shows miss spin matches, feature bin and
+  KALX Live! badges. Movie theaters never remind, and a venue or promoter can turn it off.
 - **Full show lifecycle** — draft → published → closed — plus soft-delete/undelete for shows,
   venues, and promoters, recoverable from the admin panel.
 - **Auto-close scheduling.** A show can be set to close itself automatically at a planned date and
@@ -117,22 +120,35 @@ grouped by area (the pass giveaway first, then the other sub-sites):
 - **Promoters** can be a venue's default promoter or be set per show, with their own contacts and
   notification recipients. A show belongs to its promoter's **KALX promotions reps**, or its
   venue's when it has no promoter, and those reps get its emails. A staff Venues page lists each
-  venue's reps, searchable by venue, rep name or email.
-- **Venue defaults.** A venue's default on-air description, caller special instructions and staff
-  instructions are filled into its new shows. Staff instructions are shown only to staff on the
+  venue's reps, searchable by venue, rep name or email, and links to the staff Shows page
+  filtered to that venue. A venue's or promoter's contacts are hidden from promotions staff who
+  aren't its reps, behind a warning naming the reps to work with.
+- **Venue defaults.** A venue's "New Show Defaults" (on-air description, caller special
+  instructions, staff instructions and staff pass adjustment) are filled into its new shows. Staff instructions are shown only to staff on the
   staff show page, never to DJs or guests. Venues and promoters also hold show sourcing
   instructions: notes for promotions on how to find out which shows they'll give passes for.
 - **Movie theaters.** A venue can be a movie theater, whose shows have a movie rating instead of
-  an age restriction. Wheelchair accessibility can be Unknown.
+  an age restriction, and whose new shows get the film genre. Wheelchair accessibility can be
+  Unknown.
+- **Staff passes on another date.** A venue can set "Days from the on-air show to the staff
+  show", so each new show there becomes two: an on-air show with the pass pairs and a staff show
+  with the staff passes on the offset date.
+- **Passes called in.** A venue or promoter can turn on "Track when I've called in the passes",
+  giving a closed show's guest list a Mark Passes Called In button and a reminder until it's
+  clicked, for venues where the rep phones the guest list in.
+- **Shows lists** sort by show or close date, and keep their filters and scroll position in the
+  URL so Back restores them (the venue and promoter lists too).
 - **Win frequency limit.** A venue can limit how often the same caller can win there, checked
   against the winner's phone number. A venue can share another venue's limit, so wins anywhere in
   the venue family count against one limit, and the DJ's warning names the sister venues.
+  Promotions can link one caller's phone numbers (Linked Callers on Promotions → Admin, which
+  suggests similar names with different numbers), so the limit checks all of them.
 - **DJ pre-assignment blackout window** — a venue (or an individual show) can forbid DJs from
   reserving a pass pair within N days of the show's close date, to keep last-minute reservations
   from crowding out the giveaway.
 - **Pre-assignment date restricted to the on-air schedule.** Both the staff self-reservation flow
   and promotions' "Pre-assign to DJ" box check the cached Spinitron schedule and restrict the date
-  picker to dates the chosen DJ (or Specialty Music Show or Talk & Info Show) is actually on
+  picker to dates the chosen DJ persona (or Specialty Music Show or Talk & Info Show) is actually on
   air, with an override for exceptions and a warning when a picked date doesn't match.
 - **"Suggest" a DJ for pre-assignment.** From the "Pre-assign to DJ" box on
   `/promotions/shows/:id`, suggest a DJ by on-air date (reversing the cached Spinitron schedule) or
@@ -150,7 +166,12 @@ grouped by area (the pass giveaway first, then the other sub-sites):
 - **Tabler passes** for the Publicity department at co-announce shows. They come out of the
   show's staff passes (2 by default when Co-Announce is checked), are first come, first served,
   and never have a +1 guest, an alternate list or a lottery. Tablers appear on the guest list as
-  "KALX Co-Announce Table".
+  "KALX Co-Announce Table". A set number of days before the close, unclaimed tabler passes open
+  to all Active staff. The Publicity department heads get an email when a tabler claims or
+  releases one, and site admins can release them.
+- **Under-21 staff and 21+ shows.** Airtable's birth year (never shown to anyone) keeps staff who
+  will be under 21 on the show date from getting staff or tabler passes, lottery entries,
+  alternate spots or +1 guests for 21+ shows, and warns those who might be.
 - **Staff pass alternate list.** Once every staff pass is held, staff can join an ordered
   alternate list, and freed passes go to the next alternate automatically, with an email. Staff can
   also put their +1 guest on the alternate list, choosing whether they'll still attend if their
@@ -162,7 +183,7 @@ grouped by area (the pass giveaway first, then the other sub-sites):
   and staff pass winners get a reminder that they're on the guest list, with the show's time and
   staff instructions. A venue or promoter can have the +1 host and alternate emails held until a
   KALX promotions rep sends them from the show page, giving the rep time to ask the venue for
-  more passes first.
+  more passes first. Auto-closed shows are recorded in the audit log.
 
 ### Content safety: non-value-neutral language detection
 
@@ -218,28 +239,34 @@ two-month lookback, with no limit on future dates), complete with the performanc
 
 ### DJ on-air tools
 
+- **On-air identity, not a typed DJ name.** The DJ pages work out who is on air from the
+  Spinitron schedule and recent spins, show it in a banner (offering an early switch when the next
+  DJ starts early), and credit every giveaway, attempt and reservation to that persona or show.
+  A pre-recorded slot or no DJ is called out. Promotions, staff and the music show editor pick
+  Spinitron personas and shows rather than typing names.
 - **On-air giveaways** limited to one pair per show per DJ in a 4-hour shift window, so a single
   shift can't sweep a show's pool. The DJ Shows page dims shows the DJ has already given a pair away for this shift, and warns
   before opening a show whose remaining pairs are all pre-assigned to other DJs. An "available
   passes" filter shows only the shows the DJ can give away a pair for now.
 - **Failed-attempt logging** — a DJ can press Tried ("I'm off the mic") to note that they
-  announced a show but got no callers, which shows up in the guest-list email to the venue.
+  announced a show but got no callers, which shows up in the guest-list email to the venue. A DJ
+  who leaves the giveaway page without pressing Give Away or Tried is asked whether nobody called
+  in.
+- **Closed-show notice.** A show that has closed, or is past its planned close time, says "Don't
+  announce this show on air" instead of offering the giveaway, even in an old tab.
+- **The KALX call-in number** is on the DJ show page, so DJs can read it out.
 - **Winner corrections** — the DJ who recorded a winner can correct their name, phone and email
   within 4 hours of the giveaway and before the show closes.
-- **Clothespin** reserves one unclaimed pass pair for today under a current DJ, Specialty Music Show or Talk & Info Show
-  name, and Release Reservation gives a pre-assigned pair back.
+- **Clothespin** reserves one unclaimed pass pair for today under the on-air identity, and
+  Release Reservation gives a pre-assigned pair back. Reserved pairs show their reservation date.
 - **DJ view preview** — promotions staff away from the DJ studio can use the DJ giveaway form,
   checks included, but Give Away and Tried only pretend to save.
-- **DJ name autocomplete**, remembered locally and backed by the staff directory plus historical
-  on-air winner records.
 - **Spinitron on-air schedule sync** — the app polls Spinitron's schedule API every hour (12-hour
   lookahead, also refreshed immediately on startup) and caches who's on air and when each show
-  changes over. The DJ Name field auto-fills from this, flags a warning with a one-click fix when
-  the entered name doesn't match who's actually scheduled, and auto-advances to the next DJ (with a
-  notice) right when a show ends.
+  changes over, which feeds the on-air identity.
 - **Live spin-match notifications** — polling `GET /api/dj/spin-matches` roughly every 30 seconds,
-  the DJ view fuzzy-matches recently played Spinitron spins against shows with passes still to give
-  away (`backend/app/pass_giveaway/services/spin_match_service.py`, reusing the feature bin's rapidfuzz approach)
+  the DJ view fuzzy-matches recently played Spinitron spins against the tagged bands of shows the
+  on-air DJ can still give passes away for (`backend/app/pass_giveaway/services/spin_match_service.py`, reusing the feature bin's rapidfuzz approach)
   and pops up a dismissible toast with the artist, show, date, and a link straight to that show's
   giveaway page — so a DJ can catch a match and give tickets away in the next mic break. The
   Spinitron API itself is only re-polled once the cached spins are over a minute old, and a given
@@ -255,6 +282,10 @@ two-month lookback, with no limit on future dates), complete with the performanc
   guest after claiming, or remove their guest while keeping their own pass.
 - An "available passes" filter on the staff Shows page that shows only shows with staff passes
   left to claim.
+- **My Passes** lists the staff member's passes (for every identity they have, including their
+  DJ personas and shows), hiding shows more than 7 days ago behind a control. A show they hold a
+  pass for links there, and each claimed pass can be added to Google Calendar or downloaded as an
+  `.ics` file, in Pacific time.
 - Per-user notification preferences (email on/off), honored by every email the app sends.
 - **Genre preferences** — staff can pick the genres they like from their profile, autocompleting
   from genres already in use on shows; used to power promotions' pre-assignment suggestions above.
@@ -275,7 +306,10 @@ two-month lookback, with no limit on future dates), complete with the performanc
   now" buttons. The
   pass giveaway's own admin page has dashboards of every pending auto-close and lottery job with
   live countdowns.
-- **Audit log viewer**, paginated and filterable by event type, area, actor, and date range — every
+- **Promotions → Admin** (the pass giveaway's admin page) also re-credits giveaways to the right
+  DJ persona or show, picks who gave away hand-entered winners, and holds Linked Callers.
+- **Audit log viewer**, paginated and filterable by event type, area, actor (both autocompleted),
+  and date range — every
   giveaway, release, upload, and email send is logged with full details.
 - **User impersonation** (staging only) — an admin can act as another user, or
   simulate the DJ studio network or station office network, to test role-specific views without
@@ -313,8 +347,11 @@ two-month lookback, with no limit on future dates), complete with the performanc
 ### KALX Staff Analytics
 
 - Pass giveaway, short link and site usage metrics for site admins and promotions admins, for a
-  chosen time window, each with an explanation of what it measures. Tabs cover an overview,
-  venues, DJs, KALX promotions reps, short links and usage.
+  chosen time window (defaulting to This month), each with an explanation of what it measures
+  and an ⓘ per table column. Pass giveaway metrics are placed by the show's date. Tabs cover an
+  overview, venues, DJs (grouped by persona or show), on-air winners (with per-winner pages and
+  win-limit blocks, grouping similar spellings of a name), KALX promotions reps (including who
+  posts each venue's shows), short links and usage. Every section has a shareable anchor.
 - It tracks signed-in active days, DJ studio and station office sessions, "I'm off the mic" page
   visits, spin match popups and `/go/` redirects, and rolls old events up to daily counts after 13
   months.
@@ -322,7 +359,8 @@ two-month lookback, with no limit on future dates), complete with the performanc
 ### Short Links
 
 - Site admins manage `/go/<slug>` links in KALX Staff Admin, and only active staff can follow
-  them.
+  them. Someone signed in with a Google account that isn't their KALX one can log out, switch
+  accounts and land back on the short link.
 
 ### Auth & integrations
 
