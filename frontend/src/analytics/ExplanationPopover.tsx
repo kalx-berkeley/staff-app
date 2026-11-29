@@ -1,16 +1,20 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { formatValue } from './format';
 import type { Explanation } from './types';
 
 const POPOVER_WIDTH_REM = 22;
 
 // An ⓘ button that opens a popover. The popover is fixed to the viewport, so a
-// table's scrolling wrapper can't clip it; it closes on scroll, Escape or a
-// click elsewhere.
+// table's scrolling wrapper can't clip it, and rendered into document.body, so
+// a sticky table header's stacking context can't put later headers or cells
+// (such as balance bars) on top of it. It closes on scroll, Escape or a click
+// elsewhere.
 export function InfoPopover({ label, children }: { label: string; children: ReactNode }) {
   const [position, setPosition] = useState<{ top: number; left: number } | null>(null);
   const ref = useRef<HTMLSpanElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
+  const popoverRef = useRef<HTMLDivElement>(null);
   const id = useId();
   const open = position !== null;
 
@@ -18,7 +22,9 @@ export function InfoPopover({ label, children }: { label: string; children: Reac
     if (!open) return;
     const close = () => setPosition(null);
     const onPointer = (e: PointerEvent) => {
-      if (ref.current && !ref.current.contains(e.target as Node)) close();
+      const target = e.target as Node;
+      if (ref.current?.contains(target) || popoverRef.current?.contains(target)) return;
+      close();
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') close();
@@ -60,17 +66,20 @@ export function InfoPopover({ label, children }: { label: string; children: Reac
       >
         ⓘ
       </button>
-      {position && (
-        <div
-          className="analytics-explain-popover"
-          id={id}
-          role="dialog"
-          aria-label={label}
-          style={{ top: position.top, left: position.left }}
-        >
-          {children}
-        </div>
-      )}
+      {position &&
+        createPortal(
+          <div
+            ref={popoverRef}
+            className="analytics-explain-popover"
+            id={id}
+            role="dialog"
+            aria-label={label}
+            style={{ top: position.top, left: position.left }}
+          >
+            {children}
+          </div>,
+          document.body,
+        )}
     </span>
   );
 }
