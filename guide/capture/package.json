@@ -1,0 +1,14 @@
+{
+  "name": "kalx-staff-guide-capture",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Records the KALX Staff Guide's clips. Separate from guide/package.json so the deploy never installs it.",
+  "scripts": {
+    "capture": "node capture.mjs"
+  },
+  "dependencies": {
+    "ffmpeg-static": "^5.3.0",
+    "playwright": "1.63.0"
+  }
+}

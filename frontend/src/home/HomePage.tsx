@@ -30,6 +30,11 @@ export default function HomePage() {
               <p>{subsite.description}</p>
             </a>
           ))}
+          {/* Served by Apache from guide/, not part of this app, so not in SUBSITES */}
+          <a className="home-card" href="/guide/">
+            <h2>KALX Staff Guide</h2>
+            <p>How to use the staff site, task by task, with a short recording of each.</p>
+          </a>
         </div>
       )}
 

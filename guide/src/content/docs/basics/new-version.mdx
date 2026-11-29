@@ -1,0 +1,29 @@
+---
+title: '"A new version of this site is available"'
+description: What the new version banner means, and when a tab reloads by itself.
+sidebar:
+  order: 8
+roles: [everyone]
+---
+
+import Clip from '../../../components/Clip.astro';
+
+The staff site is updated often, sometimes during the day. A tab that was
+open before an update is still running the old version, which can stop
+working as the site changes under it. So each tab checks for updates, and
+gets itself onto the new version.
+
+<Clip name="new-version" alt="A banner at the top of the page: A new version of this site is available, with a Reload button." />
+
+## What happens
+
+- When a tab notices an update, it reloads by itself the next time you go
+  to another page, or once nobody has used it for a while.
+- Until then it shows **A new version of this site is available** with a
+  **Reload** button. Click it to update now.
+- A tab with something typed into it waits longer before it reloads by
+  itself, so you don't lose what you typed. Finish what you're doing, then
+  click **Reload**.
+
+This is how the DJ studio computers, which stay on the DJ pages all day,
+keep up to date.

@@ -451,10 +451,11 @@ Once the timers are on, staging deploys the newest commit on `main` within
 about 2 minutes of its tests passing, and production deploys the newest release
 at 3:51am Pacific. Each deploy:
 
-1. **Checks** that the target isn't live yet and that its **Run Backend Tests**
-   and **Run Frontend Tests** checks passed in GitHub Actions
+1. **Checks** that the target isn't live yet and that its **Run Backend Tests**,
+   **Run Frontend Tests** and **Build Staff Guide** checks passed in GitHub
+   Actions
 2. **Fetches the code** with `git` into `~/staff-app-build/<environment>`
-3. **Builds the frontend**, first installing or updating Node (the major
+3. **Builds the frontend and the KALX Staff Guide**, first installing or updating Node (the major
    version in `frontend/.node-version`) in `~/opt`
 4. **Backs up the database** to `backend/data/backup_<date>_<time>.db`
 5. **Copies the backend and frontend into place**, runs `pip install` and the

@@ -140,8 +140,11 @@ requests through, and the backend decides what each request may do.
 
 | Network | Setting | Pages | Why |
 |---|---|---|---|
-| DJ studio | `DJ_STUDIO_NETWORK` | `/pass-giveaway/dj` only (Apache redirects every other page there) | DJs give away passes on air from a shared studio computer |
-| Station office | `STATION_OFFICE_NETWORK` | `/pass-giveaway/` pages; other pages ask for a login | Office staff look up winners by phone when they collect passes |
+| DJ studio | `DJ_STUDIO_NETWORK` | `/pass-giveaway/dj` and the KALX Staff Guide (`/guide/`) only (Apache redirects every other page to `/pass-giveaway/dj`) | DJs give away passes on air from a shared studio computer |
+| Station office | `STATION_OFFICE_NETWORK` | `/pass-giveaway/` pages and the KALX Staff Guide (`/guide/`); other pages ask for a login | Office staff look up winners by phone when they collect passes |
+
+The KALX Staff Guide is static pages with no data from the app in them: its recordings are made
+from invented seed data (`backend/scripts/seed_guide.py`), never from real staff or shows.
 
 Without a login, guests from these networks can:
 - see who they are to the app (`GET /api/users/me` reports a guest);

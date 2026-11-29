@@ -358,6 +358,7 @@ def test_a_snapshot_of_a_new_environment_is_empty(home):
     snapshot = install.take_snapshot(get_environment("production"))
     assert list((snapshot.directory / "backend").iterdir()) == []
     assert list((snapshot.directory / "dist").iterdir()) == []
+    assert list((snapshot.directory / "guide").iterdir()) == []
     assert snapshot.units == []
 
 

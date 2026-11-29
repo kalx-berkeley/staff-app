@@ -5,7 +5,9 @@ Apache configuration for the KALX staff portal at `staff.kalx.berkeley.edu`.
 The staff VirtualHost serves the staff-app frontend (this repo's `frontend/`) at `/`: a home
 page linking to each sub-site, and the sub-sites themselves (such as the Radio Pass Giveaway at
 `/pass-giveaway/`). It proxies `/api/` to the staff-app backend, and `/go/` (short links,
-managed in KALX Staff Admin) too.
+managed in KALX Staff Admin) too. It also serves the KALX Staff Guide (this repo's `guide/`, built
+by the deploy) at `/guide/`, which the DJ studio and station office networks can read without
+signing in.
 
 ## Directory structure
 

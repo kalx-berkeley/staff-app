@@ -32,7 +32,7 @@ logger = logging.getLogger("staff-app-deploy")
 GITHUB_API = "https://api.github.com"
 USER_AGENT = "kalx-staff-app-deploy"
 # The check runs (CI job names) a commit needs to have passed to be deployed
-REQUIRED_CHECKS = ("Run Backend Tests", "Run Frontend Tests")
+REQUIRED_CHECKS = ("Run Backend Tests", "Run Frontend Tests", "Build Staff Guide")
 # A failure email with the same reason as the last one waits this long, so a
 # problem that repeats doesn't send an email on every run
 FAILURE_EMAIL_REPEAT_AFTER = datetime.timedelta(hours=12)
