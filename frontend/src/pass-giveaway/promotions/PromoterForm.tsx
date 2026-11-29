@@ -8,6 +8,7 @@ import GuestListRequirementsFields from './shared/GuestListRequirementsFields';
 import BandTagReminderField from './shared/BandTagReminderField';
 import PromotionsRepsField from './shared/PromotionsRepsField';
 import ContactsField from './shared/ContactsField';
+import RepOnlyContacts from './shared/RepOnlyContacts';
 import {
   DEFAULT_GUEST_LIST_REQUIREMENTS,
   NEW_CONTACT_ROWS,
@@ -186,13 +187,18 @@ const PromoterForm = ({ promoter, onClose, onSuccess, onDelete }: PromoterFormPr
         disabled={submitting}
       />
 
-      <ContactsField
-        title="Contacts"
-        hint="Contact people at this promoter (for reference)."
-        contacts={contacts}
-        onChange={setContacts}
-        disabled={submitting}
-      />
+      <RepOnlyContacts
+        noun="promoter"
+        reps={(promoter?.owner_emails ?? []).map((email) => ({ email }))}
+      >
+        <ContactsField
+          title="Contacts"
+          hint="Contact people at this promoter (for reference)."
+          contacts={contacts}
+          onChange={setContacts}
+          disabled={submitting}
+        />
+      </RepOnlyContacts>
     </EntityFormPage>
   );
 };

@@ -15,6 +15,8 @@ import {
   waitingFallbackNote,
 } from '../utils';
 import { formatCalendarDate, formatCalendarDateRange, formatPacific, formatPacificTime, pacificDateString } from '../../common/dateTime';
+import RepOnlyContacts from './shared/RepOnlyContacts';
+import { venueReps } from './shared/formValues';
 
 type SuggestMode = 'choose' | 'date' | 'genre' | null;
 
@@ -1001,14 +1003,16 @@ const ShowDetail = () => {
           {show.venue.contacts.length > 0 && (
             <div className="info-section">
               <h3>Venue Contact{show.venue.contacts.length > 1 ? 's' : ''}</h3>
-              {show.venue.contacts.map((contact) => (
-                <dl key={contact.id}>
-                  {contact.name && <><dt>Name:</dt><dd>{contact.name}</dd></>}
-                  {contact.title && <><dt>Title:</dt><dd>{contact.title}</dd></>}
-                  {contact.email && <><dt>Email:</dt><dd>{contact.email}</dd></>}
-                  {contact.phone && <><dt>Phone:</dt><dd>{contact.phone}</dd></>}
-                </dl>
-              ))}
+              <RepOnlyContacts noun="venue" reps={venueReps(show.venue)}>
+                {show.venue.contacts.map((contact) => (
+                  <dl key={contact.id}>
+                    {contact.name && <><dt>Name:</dt><dd>{contact.name}</dd></>}
+                    {contact.title && <><dt>Title:</dt><dd>{contact.title}</dd></>}
+                    {contact.email && <><dt>Email:</dt><dd>{contact.email}</dd></>}
+                    {contact.phone && <><dt>Phone:</dt><dd>{contact.phone}</dd></>}
+                  </dl>
+                ))}
+              </RepOnlyContacts>
             </div>
           )}
         </div>

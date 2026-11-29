@@ -5,6 +5,10 @@ import { promotersAPI } from '../api';
 import type { PromoterResponse } from '../types';
 import { renderAndSettle } from '../../test/render';
 
+vi.mock('../../common/contexts/authHooks', () => ({
+  useAuth: () => ({ user: { email: 'rep@kalx.berkeley.edu' }, loading: false, error: null, refetchUser: vi.fn() }),
+}));
+
 vi.mock('../api', () => ({
   promotersAPI: {
     create: vi.fn(),

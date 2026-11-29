@@ -10,11 +10,13 @@ import GuestListRequirementsFields from './shared/GuestListRequirementsFields';
 import BandTagReminderField from './shared/BandTagReminderField';
 import PromotionsRepsField from './shared/PromotionsRepsField';
 import ContactsField from './shared/ContactsField';
+import RepOnlyContacts from './shared/RepOnlyContacts';
 import {
   DEFAULT_GUEST_LIST_REQUIREMENTS,
   NEW_CONTACT_ROWS,
   contactRowsFrom,
   contactsToSave,
+  venueReps,
   guestListRequirementsFrom,
 } from './shared/formValues';
 
@@ -949,13 +951,15 @@ const VenueForm = ({ venue, onClose, onSuccess, onDelete }: VenueFormProps) => {
             disabled={submitting}
           />
 
-          <ContactsField
-            title="Venue Contacts"
-            hint="Contact people at this venue (for reference)."
-            contacts={contacts}
-            onChange={setContacts}
-            disabled={submitting}
-          />
+          <RepOnlyContacts noun="venue" reps={venue ? venueReps(venue) : []}>
+            <ContactsField
+              title="Venue Contacts"
+              hint="Contact people at this venue (for reference)."
+              contacts={contacts}
+              onChange={setContacts}
+              disabled={submitting}
+            />
+          </RepOnlyContacts>
     </EntityFormPage>
   );
 };

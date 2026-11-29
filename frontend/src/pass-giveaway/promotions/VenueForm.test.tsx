@@ -5,6 +5,10 @@ import { showsAPI, venuesAPI } from '../api';
 import type { VenueResponse } from '../types';
 
 // Mock the API
+vi.mock('../../common/contexts/authHooks', () => ({
+  useAuth: () => ({ user: { email: 'rep@kalx.berkeley.edu' }, loading: false, error: null, refetchUser: vi.fn() }),
+}));
+
 vi.mock('../api', () => ({
   venuesAPI: {
     create: vi.fn(),
@@ -855,6 +859,26 @@ describe('VenueForm', () => {
 
       expect(screen.getByPlaceholderText('Name')).toHaveValue('Pat');
       expect(screen.getByRole('button', { name: '+ Add Another Contact' })).toBeInTheDocument();
+    });
+
+    it("hides the contacts behind a warning for someone who isn't the venue's rep", async () => {
+      render(
+        <VenueForm
+          venue={makeVenue({
+            owner_emails: ['alex@kalx.berkeley.edu'],
+            owner_details: [{ email: 'alex@kalx.berkeley.edu', name: 'Alex Kim' }],
+            contacts: [{ id: 1, name: 'Pat', title: null, email: null, phone: null }],
+          })}
+          onClose={mockOnClose}
+          onSuccess={mockOnSuccess}
+        />
+      );
+      await act(async () => {});
+
+      expect(screen.getByPlaceholderText('Name')).not.toBeVisible();
+      fireEvent.click(screen.getByText('Show venue contacts'));
+      expect(screen.getByPlaceholderText('Name')).toBeVisible();
+      expect(screen.getByRole('note')).toHaveTextContent('Alex Kim');
     });
 
     it('keeps blank contacts out of what it saves', async () => {

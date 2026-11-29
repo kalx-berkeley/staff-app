@@ -1,5 +1,5 @@
 /** The values behind the form fields that venues and promoters share. */
-import type { EmailAddressRequirement } from '../../types';
+import type { EmailAddressRequirement, VenueResponse } from '../../types';
 
 /** The guest list settings that venues and promoters both have. */
 export interface GuestListRequirements {
@@ -57,3 +57,16 @@ export const contactRowsFrom = (saved: ContactInput[]): ContactInput[] =>
 export const contactsToSave = (rows: ContactInput[]): ContactInput[] => rows.filter(contactHasText);
 
 export const NEW_CONTACT_ROWS: ContactInput[] = [emptyContact()];
+
+/** A KALX promotions rep of a venue or promoter. */
+export interface ContactsRep {
+  email: string;
+  name?: string | null;
+}
+
+/** A venue's reps: its owners, named where they have a staff record. */
+export const venueReps = (venue: Pick<VenueResponse, 'owner_emails' | 'owner_details'>): ContactsRep[] =>
+  venue.owner_emails.map((email) => ({
+    email,
+    name: venue.owner_details?.find((o) => o.email === email)?.name,
+  }));
