@@ -5,9 +5,10 @@ Install the code this file came with into an environment.
 ``fetch.py`` runs this from the build directory it has just filled, so an
 install change takes effect on the deploy that ships it. It:
 
-1. makes sure Node is current, and builds the frontend;
+1. makes sure Node is current, and builds the frontend and the KALX Staff
+   Guide;
 2. backs up the database, and deletes old backups;
-3. copies the backend and frontend into place, installs the backend's
+3. copies the backend, frontend and guide into place, installs the backend's
    dependencies and runs the migrations;
 4. sets ``APP_VERSION``, updates the systemd units and restarts the backend;
 5. checks the backend is healthy, then records the new version.
@@ -254,7 +255,7 @@ def ensure_node(major: int) -> Path:
 
 def build_frontend(source: Path, environment: Environment, version: str) -> None:
     """
-    Build the frontend in the build directory.
+    Build the frontend and the KALX Staff Guide in the build directory.
 
     TypeScript isn't checked here, because CI already did before this commit
     could be deployed.
@@ -288,6 +289,16 @@ def build_frontend(source: Path, environment: Environment, version: str) -> None
         env=build_env,
     )
     run(vite, cwd=frontend, env=build_env)
+    # The KALX Staff Guide (guide/), which Apache serves at /guide/. Its
+    # recording tool (guide/capture/) has its own package.json, so this never
+    # installs Playwright or ffmpeg.
+    guide = source / "guide"
+    run(
+        ["npm", "ci", "--no-audit", "--no-fund", "--no-update-notifier"],
+        cwd=guide,
+        env=build_env,
+    )
+    run([guide / "node_modules" / ".bin" / "astro", "build"], cwd=guide, env=build_env)
 
 
 def backup_database(environment: Environment) -> Path | None:
@@ -435,6 +446,7 @@ def take_snapshot(environment: Environment) -> Snapshot:
             BACKEND_RSYNC_FILTERS,
         ),
         (environment.deploy_dir / "frontend" / "dist", snapshot.directory / "dist", ()),
+        (environment.deploy_dir / "guide" / "dist", snapshot.directory / "guide", ()),
     ):
         if live.exists():
             rsync(live, copy, filters)
@@ -556,6 +568,7 @@ def install(source: Path, environment: Environment, version: str) -> None:
     rsync(source / "backend", backend, BACKEND_RSYNC_FILTERS)
     (backend / "data").mkdir(exist_ok=True)
     rsync(source / "frontend" / "dist", environment.deploy_dir / "frontend" / "dist")
+    rsync(source / "guide" / "dist", environment.deploy_dir / "guide" / "dist")
     install_python_packages(environment)
     run(["venv/bin/alembic", "upgrade", "head"], cwd=backend)
     set_app_version(environment, version)
@@ -599,6 +612,7 @@ def rollback(
         backend = environment.deploy_dir / "backend"
         rsync(snapshot.directory / "backend", backend, BACKEND_RSYNC_FILTERS)
         rsync(snapshot.directory / "dist", environment.deploy_dir / "frontend" / "dist")
+        rsync(snapshot.directory / "guide", environment.deploy_dir / "guide" / "dist")
         install_python_packages(environment)
         set_app_version(environment, previous)
         units = config_home() / "systemd" / "user"
@@ -662,7 +676,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     production = environment.name == "production"
     try:
         build_frontend(source, environment, args.version)
-        os.chmod(Path.home(), 0o755)  # Apache serves frontend/dist from here
+        os.chmod(Path.home(), 0o755)  # Apache serves frontend/dist and guide/dist from here
         backup = backup_database(environment)
         snapshot = take_snapshot(environment) if production else None
     except Exception as error:  # noqa: BLE001 - reported in the failure email

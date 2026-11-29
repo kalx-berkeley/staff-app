@@ -64,7 +64,7 @@ class FakeServer:
 
 
 def passing(sha_checks: str = "success") -> list[dict]:
-    """Check runs for both required jobs, with one conclusion."""
+    """Check runs for every required job, the backend's with the given conclusion."""
     return [
         {
             "id": 1,
@@ -75,6 +75,12 @@ def passing(sha_checks: str = "success") -> list[dict]:
         {
             "id": 2,
             "name": "Run Frontend Tests",
+            "status": "completed",
+            "conclusion": "success",
+        },
+        {
+            "id": 3,
+            "name": "Build Staff Guide",
             "status": "completed",
             "conclusion": "success",
         },
@@ -176,6 +182,14 @@ def test_production_deploys_a_new_release_whose_ci_passed(server):
     server.checks[RELEASE_SHA] = passing()
     assert deploy("production") == 0
     assert server.installs == [("production", "v1.14.0", "v1.13.1")]
+
+
+def test_production_waits_for_the_staff_guide_build(server):
+    server.checks[RELEASE_SHA] = [
+        check for check in passing() if check["name"] != "Build Staff Guide"
+    ]
+    assert deploy("production") == 0
+    assert server.installs == []
 
 
 def test_production_waits_for_the_next_night_while_ci_runs(server):

@@ -296,8 +296,8 @@ def check_ci(environment: Environment, version: str, sha: str, dry_run: bool) ->
             f"The tests never ran for {version}'s commit ({sha[:7]}), so it can't be "
             "deployed to production. This happens to a release whose commit only "
             "changed files CI used to skip, such as CHANGELOG.md. Publish a new "
-            "release from a commit whose Run Backend Tests and Run Frontend Tests "
-            "checks passed, and the next nightly run deploys it."
+            f"release from a commit whose {', '.join(REQUIRED_CHECKS)} checks "
+            "passed, and the next nightly run deploys it."
         )
     if status == "pending":
         logger.info(
