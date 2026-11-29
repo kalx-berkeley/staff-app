@@ -10,9 +10,9 @@ on:
   workflow_dispatch:
 
 jobs:
-  # The server checks for this job's name and "Run Frontend Tests" before it
-  # deploys a commit, so renaming either needs REQUIRED_CHECKS in
-  # deploy/deploy_common.py changing too.
+  # The server checks for this job's name, "Run Frontend Tests" and "Build
+  # Staff Guide" before it deploys a commit, so renaming any of them needs
+  # REQUIRED_CHECKS in deploy/deploy_common.py changing too.
   test-backend:
     name: Run Backend Tests
     runs-on: ubuntu-latest
@@ -67,3 +67,26 @@ jobs:
         npm run lint
         npx tsc --noEmit
         npm test
+
+  # Builds the KALX Staff Guide (guide/), which fails on a broken link inside
+  # the guide or a page whose recording is missing. Its route coverage test is
+  # in the frontend tests.
+  build-guide:
+    name: Build Staff Guide
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+    - name: Set up Node.js
+      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1  # v7.1.0
+      with:
+        node-version-file: guide/.node-version
+
+    - name: Install guide dependencies
+      working-directory: ./guide
+      run: npm ci
+
+    - name: Build the guide
+      working-directory: ./guide
+      run: npm run build

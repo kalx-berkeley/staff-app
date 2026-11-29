@@ -1,0 +1,36 @@
+---
+// Starlight's page title, followed by a badge for each role that can do the task.
+import Default from '@astrojs/starlight/components/PageTitle.astro';
+import { ROLES, type Role } from '../roles';
+
+const roles = (Astro.locals.starlightRoute.entry.data.roles ?? []) as Role[];
+---
+
+<Default />
+{
+  roles.length > 0 && (
+    <p class="role-badges" aria-label="Who can do this">
+      {roles.map((role) => (
+        <span class="role-badge">{ROLES[role]}</span>
+      ))}
+    </p>
+  )
+}
+
+<style>
+  .role-badges {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin: 0.5rem 0 0;
+  }
+  .role-badge {
+    font-size: var(--sl-text-xs);
+    font-weight: 600;
+    padding: 0.15rem 0.6rem;
+    border-radius: 999px;
+    background: var(--sl-color-accent-low);
+    color: var(--sl-color-accent-high);
+    border: 1px solid var(--sl-color-accent);
+  }
+</style>

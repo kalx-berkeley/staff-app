@@ -441,8 +441,8 @@ Only what starts it differs:
 | Staging | The newest commit on `main` | Within about 2 minutes of its tests passing (`staff-app-deploy-staging.timer` checks every 2 minutes) |
 | Production | The newest release, the one GitHub marks "Latest" | 3:51am Pacific, while no live DJs are using the system (`staff-app-deploy-production.timer`) |
 
-A commit is only deployed once its **Run Backend Tests** and **Run Frontend
-Tests** checks have passed in GitHub Actions. To release, publish a GitHub
+A commit is only deployed once its **Run Backend Tests**, **Run Frontend
+Tests** and **Build Staff Guide** checks have passed in GitHub Actions. To release, publish a GitHub
 release: it goes live in production the next night.
 
 The design, and the one-time server setup, are in
