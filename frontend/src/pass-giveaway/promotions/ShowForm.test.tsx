@@ -44,8 +44,8 @@ vi.mock('react-router-dom', async () => {
 
 describe('ShowForm', () => {
   const mockVenues: VenueResponse[] = [
-    { id: 1, name: 'Venue A', address: '123 Main St', show_sourcing_instructions: null, pass_call_instructions: null, win_frequency_days: null, default_wheelchair_accessible: null, venue_type: 'music', default_age_restriction: null, default_movie_rating: null, default_num_pass_pairs: null, requires_phone_number: false, email_address_requirement: 'none', requires_email_address: false, staff_guest_requires_name: false, hold_close_notifications: false, track_pass_call_in: false, default_lottery_enabled: false, default_lottery_window_hours: 24, default_dj_preassign_prohibition_days: null, default_close_hours_before_show: null, default_on_air_description: null, default_caller_special_instructions: null, default_staff_instructions: null, has_logo: false, show_name_with_logo: false, deleted: false, shows_have_external_promoter: false, owner_emails: [], owner_details: [], contacts: [] },
-    { id: 2, name: 'Venue B', address: '456 Oak Ave', show_sourcing_instructions: null, pass_call_instructions: null, win_frequency_days: null, default_wheelchair_accessible: null, venue_type: 'music', default_age_restriction: null, default_movie_rating: null, default_num_pass_pairs: null, requires_phone_number: false, email_address_requirement: 'none', requires_email_address: false, staff_guest_requires_name: false, hold_close_notifications: false, track_pass_call_in: false, default_lottery_enabled: false, default_lottery_window_hours: 24, default_dj_preassign_prohibition_days: null, default_close_hours_before_show: null, default_on_air_description: null, default_caller_special_instructions: null, default_staff_instructions: null, has_logo: false, show_name_with_logo: false, deleted: false, shows_have_external_promoter: false, owner_emails: [], owner_details: [], contacts: [] },
+    { id: 1, name: 'Venue A', address: '123 Main St', show_sourcing_instructions: null, pass_call_instructions: null, win_frequency_days: null, default_wheelchair_accessible: null, venue_type: 'music', default_age_restriction: null, default_movie_rating: null, default_num_pass_pairs: null, requires_phone_number: false, email_address_requirement: 'none', requires_email_address: false, staff_guest_requires_name: false, hold_close_notifications: false, track_pass_call_in: false, expects_band_tags: true, default_lottery_enabled: false, default_lottery_window_hours: 24, default_dj_preassign_prohibition_days: null, default_close_hours_before_show: null, default_on_air_description: null, default_caller_special_instructions: null, default_staff_instructions: null, has_logo: false, show_name_with_logo: false, deleted: false, shows_have_external_promoter: false, owner_emails: [], owner_details: [], contacts: [] },
+    { id: 2, name: 'Venue B', address: '456 Oak Ave', show_sourcing_instructions: null, pass_call_instructions: null, win_frequency_days: null, default_wheelchair_accessible: null, venue_type: 'music', default_age_restriction: null, default_movie_rating: null, default_num_pass_pairs: null, requires_phone_number: false, email_address_requirement: 'none', requires_email_address: false, staff_guest_requires_name: false, hold_close_notifications: false, track_pass_call_in: false, expects_band_tags: true, default_lottery_enabled: false, default_lottery_window_hours: 24, default_dj_preassign_prohibition_days: null, default_close_hours_before_show: null, default_on_air_description: null, default_caller_special_instructions: null, default_staff_instructions: null, has_logo: false, show_name_with_logo: false, deleted: false, shows_have_external_promoter: false, owner_emails: [], owner_details: [], contacts: [] },
   ];
 
   beforeEach(() => {
@@ -281,6 +281,8 @@ describe('ShowForm', () => {
         close_notifications_sent_at: null,
         close_notifications_sent_by: null,
         track_pass_call_in: false,
+        expects_band_tags: true,
+        promoter_name: null,
         passes_called_in_at: null,
         passes_called_in_by: null,
         co_announce: false,
@@ -326,6 +328,15 @@ describe('ShowForm', () => {
     });
 
     it("should go to the new show's page after publishing it", async () => {
+      // The band tag reminder is tested in ShowForm.bandTagReminder.test.tsx
+      vi.mocked(venuesMyAPI.listMy).mockResolvedValue([
+        { ...mockVenues[0], expects_band_tags: false },
+        mockVenues[1],
+      ]);
+      vi.mocked(venuesAPI.list).mockResolvedValue([
+        { ...mockVenues[0], expects_band_tags: false },
+        mockVenues[1],
+      ]);
       vi.mocked(showsAPI.create).mockResolvedValue(
         { id: 42 } as Awaited<ReturnType<typeof showsAPI.create>>,
       );
@@ -1165,7 +1176,10 @@ describe('ShowForm', () => {
           { id: 2, pass_type: 'tabler', status: 'claimed', staff_name: 'Penny' },
           { id: 3, pass_type: 'tabler', status: 'available' },
         ],
-        bands: [],
+        // Tagged, so updating this published show doesn't stop for the band tag reminder
+        bands: [
+          { id: 1, show_id: 5, musicbrainz_id: null, band_name: 'Existing', start_pos: 0, end_pos: 8 },
+        ],
         ...overrides,
       }) as unknown as ShowResponse;
 

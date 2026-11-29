@@ -61,6 +61,7 @@ class PromoterService:
                 staff_guest_requires_name=promoter_data.staff_guest_requires_name,
                 hold_close_notifications=promoter_data.hold_close_notifications,
                 track_pass_call_in=promoter_data.track_pass_call_in,
+                expects_band_tags=promoter_data.expects_band_tags,
             )
             db.add(promoter)
             db.flush()
@@ -157,6 +158,8 @@ class PromoterService:
                 promoter.hold_close_notifications = promoter_data.hold_close_notifications
             if promoter_data.track_pass_call_in is not None:
                 promoter.track_pass_call_in = promoter_data.track_pass_call_in
+            if promoter_data.expects_band_tags is not None:
+                promoter.expects_band_tags = promoter_data.expects_band_tags
 
             if promoter_data.owner_emails is not None:
                 for owner in promoter.owners:

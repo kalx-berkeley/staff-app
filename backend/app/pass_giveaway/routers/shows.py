@@ -504,6 +504,8 @@ def _build_show_response(
         "close_notifications_sent_at": show.close_notifications_sent_at,
         "close_notifications_sent_by": show.close_notifications_sent_by,
         "track_pass_call_in": show.promoted_by.track_pass_call_in,
+        "expects_band_tags": show.promoted_by.expects_band_tags,
+        "promoter_name": show.promoter.name if show.promoter else None,
         "passes_called_in_at": show.passes_called_in_at,
         "passes_called_in_by": show.passes_called_in_by,
         "co_announce": show.co_announce,

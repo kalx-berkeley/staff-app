@@ -75,6 +75,10 @@ class Venue(Base):
     track_pass_call_in = Column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # Remind promotions reps to tag the bands in the event name when they
+    # publish a show here. Off for venues whose shows don't typically have
+    # taggable bands or artists. See Show.promoted_by.
+    expects_band_tags = Column(Boolean, nullable=False, default=True, server_default="true")
     default_lottery_enabled = Column(
         Boolean, nullable=False, default=False, server_default="false"
     )

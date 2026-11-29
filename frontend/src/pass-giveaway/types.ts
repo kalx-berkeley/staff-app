@@ -135,6 +135,7 @@ export interface PromoterCreate {
   staff_guest_requires_name?: boolean;
   hold_close_notifications?: boolean;
   track_pass_call_in?: boolean;
+  expects_band_tags?: boolean;
   owner_emails?: string[];
   contacts?: PromoterContactCreate[];
 }
@@ -148,6 +149,7 @@ export interface PromoterUpdate {
   staff_guest_requires_name?: boolean;
   hold_close_notifications?: boolean;
   track_pass_call_in?: boolean;
+  expects_band_tags?: boolean;
   owner_emails?: string[];
   contacts?: PromoterContactCreate[];
 }
@@ -164,6 +166,7 @@ export interface PromoterResponse {
   staff_guest_requires_name: boolean;
   hold_close_notifications: boolean;
   track_pass_call_in: boolean;
+  expects_band_tags: boolean;
   deleted: boolean;
   owner_emails: string[];
   contacts: PromoterContactResponse[];
@@ -198,7 +201,7 @@ export interface VenueCreate {
   show_sourcing_instructions?: string | null;
   pass_call_instructions?: string | null;
   win_frequency_days?: number | null;
-  // Share this venue's win frequency limit with (be a child of) another venue
+  /** The venue whose win frequency limit this one shares (venues owned by the same company). Not a room inside a venue; nothing else is inherited. */
   parent_venue_id?: number | null;
   venue_type?: VenueType;
   default_wheelchair_accessible?: WheelchairAccessible | null;
@@ -212,6 +215,7 @@ export interface VenueCreate {
   staff_guest_requires_name?: boolean;
   hold_close_notifications?: boolean;
   track_pass_call_in?: boolean;
+  expects_band_tags?: boolean;
   default_lottery_enabled?: boolean;
   default_lottery_window_hours?: number;
   default_dj_preassign_prohibition_days?: number | null;
@@ -234,7 +238,7 @@ export interface VenueUpdate {
   show_sourcing_instructions?: string | null;
   pass_call_instructions?: string | null;
   win_frequency_days?: number | null;
-  // Share this venue's win frequency limit with (be a child of) another venue
+  /** The venue whose win frequency limit this one shares (venues owned by the same company). Not a room inside a venue; nothing else is inherited. */
   parent_venue_id?: number | null;
   venue_type?: VenueType;
   default_wheelchair_accessible?: WheelchairAccessible | null;
@@ -248,6 +252,7 @@ export interface VenueUpdate {
   staff_guest_requires_name?: boolean;
   hold_close_notifications?: boolean;
   track_pass_call_in?: boolean;
+  expects_band_tags?: boolean;
   default_lottery_enabled?: boolean;
   default_lottery_window_hours?: number;
   default_dj_preassign_prohibition_days?: number | null;
@@ -272,6 +277,7 @@ export interface VenueResponse {
   pass_call_instructions: string | null;
   win_frequency_days: number | null;
   // The venue whose win frequency limit this venue shares, if any
+  /** The venue whose win frequency limit this one shares (venues owned by the same company). Not a room inside a venue; nothing else is inherited. */
   parent_venue_id?: number | null;
   parent_venue_name?: string | null;
   // The venues that share this venue's limit
@@ -295,6 +301,7 @@ export interface VenueResponse {
   staff_guest_requires_name: boolean;
   hold_close_notifications: boolean;
   track_pass_call_in: boolean;
+  expects_band_tags: boolean;
   default_lottery_enabled: boolean;
   default_lottery_window_hours: number;
   default_dj_preassign_prohibition_days: number | null;
@@ -737,6 +744,10 @@ export interface ShowResponse {
   close_notifications_sent_by: string | null;
   /** The show's promoter (or, with none, venue) tracks pass call-ins. */
   track_pass_call_in: boolean;
+  /** The show's promoter (or, with none, venue) wants band tag reminders on publish. */
+  expects_band_tags: boolean;
+  /** The show's own promoter's name, if it has one. */
+  promoter_name: string | null;
   passes_called_in_at: string | null;
   passes_called_in_by: string | null;
   co_announce: boolean;

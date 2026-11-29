@@ -26,6 +26,7 @@ const makePromoter = (overrides: Partial<PromoterResponse> = {}): PromoterRespon
   staff_guest_requires_name: false,
   hold_close_notifications: false,
   track_pass_call_in: false,
+  expects_band_tags: true,
   deleted: false,
   owner_emails: [],
   contacts: [],
@@ -91,5 +92,37 @@ describe('PromoterForm contacts', () => {
 
     expect(screen.getByPlaceholderText('Email')).toHaveValue('');
     expect(screen.queryByRole('button', { name: /add another contact/i })).not.toBeInTheDocument();
+  });
+});
+
+describe('PromoterForm band tag reminder setting', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('is unchecked by default, and checking it turns the reminder off', async () => {
+    vi.mocked(promotersAPI.update).mockResolvedValue(makePromoter());
+    const onSuccess = vi.fn();
+    await renderAndSettle(<PromoterForm promoter={makePromoter()} onClose={vi.fn()} onSuccess={onSuccess} />);
+
+    const checkbox = screen.getByLabelText("This promoter's shows don't typically have taggable bands or artists");
+    expect(checkbox).not.toBeChecked();
+    fireEvent.click(checkbox);
+    fireEvent.click(screen.getByRole('button', { name: 'Update Promoter' }));
+
+    await waitFor(() => {
+      expect(promotersAPI.update).toHaveBeenCalledWith(1, expect.objectContaining({ expects_band_tags: false }));
+    });
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+  });
+
+  it('shows a saved promoter with the reminder off as checked', async () => {
+    await renderAndSettle(
+      <PromoterForm promoter={makePromoter({ expects_band_tags: false })} onClose={vi.fn()} onSuccess={vi.fn()} />
+    );
+
+    expect(
+      screen.getByLabelText("This promoter's shows don't typically have taggable bands or artists")
+    ).toBeChecked();
   });
 });

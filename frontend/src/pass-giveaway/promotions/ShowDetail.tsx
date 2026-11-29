@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { showsAPI, passesAPI, lotteryAPI, alternatesAPI } from '../api';
-import { Tooltip, EnrichedShowName, FeatureBinBadge, KalxLiveBadge, DatePicker, IdentityPicker, AlternateQueueList, WaitingGuestsList, TablerPassesSection, ShowInfoCards } from '../components';
+import { Tooltip, BandTagReminder, EnrichedShowName, FeatureBinBadge, KalxLiveBadge, DatePicker, IdentityPicker, AlternateQueueList, WaitingGuestsList, TablerPassesSection, ShowInfoCards } from '../components';
 import { formatPhone, formatLeave, isOnLeave, formatDateValue } from '../../common/utils';
 import { useAuth } from '../../common/contexts/authHooks';
 import { usePageTitle } from '../../common/hooks/usePageTitle';
@@ -9,6 +9,7 @@ import type { ShowResponse, PreAssignmentData, LotteryStatus, PassResponse, DjSu
 import type { APIError, PromotionsStaffProfile } from '../../common/types';
 import {
   KALX_TABLE_NAME,
+  bandTagReminderApplies,
   seatedFallbackNote,
   specialtyShowLabel,
   waitingFallbackNote,
@@ -157,6 +158,8 @@ const ShowDetail = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
+  // Publish stopped because no bands are tagged in the event name
+  const [bandReminderShown, setBandReminderShown] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
   const [confirmAction, setConfirmAction] = useState<ConfirmAction>(null);
   const [copySuccess, setCopySuccess] = useState(false);
@@ -337,8 +340,17 @@ const ShowDetail = () => {
     };
   }, [preassignPersonaId, preassignShowId]);
 
-  const handlePublish = async () => {
+  const handlePublish = async (publishWithoutBands = false) => {
     if (!show || !id) return;
+
+    const bandTagsMissing =
+      (show.bands ?? []).length === 0 &&
+      bandTagReminderApplies(show.venue.venue_type, show.expects_band_tags);
+    if (bandTagsMissing && !publishWithoutBands) {
+      setBandReminderShown(true);
+      return;
+    }
+    setBandReminderShown(false);
 
     setActionLoading(true);
     setActionError(null);
@@ -800,7 +812,7 @@ const ShowDetail = () => {
         <div className="header-actions">
           {show.status === 'draft' && (
             <button
-              onClick={handlePublish}
+              onClick={() => handlePublish()}
               className="btn-primary"
               disabled={actionLoading}
               title="Make this show visible to DJs so they can give away pass pairs on air."
@@ -852,6 +864,17 @@ const ShowDetail = () => {
           </button>
         </div>
       </div>
+
+      {bandReminderShown && show.status === 'draft' && (
+        <BandTagReminder
+          promoterName={show.promoter_name}
+          venueName={show.venue.name}
+          where="detail"
+          confirmLabel="Publish anyway"
+          onConfirm={() => handlePublish(true)}
+          disabled={actionLoading}
+        />
+      )}
 
       {actionError && preassignPassId === null && (
         <div className="error-message">{actionError}</div>

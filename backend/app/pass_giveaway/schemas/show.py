@@ -696,6 +696,16 @@ class ShowResponse(BaseModel):
     close_notifications_sent_at: UtcDatetime | None = None
     close_notifications_sent_by: str | None = None
     track_pass_call_in: bool = False
+    expects_band_tags: bool = Field(
+        True,
+        description=(
+            "Whether to remind promotions reps to tag bands in the event name when"
+            " publishing, from the show's promoter or, when it has none, its venue"
+        ),
+    )
+    promoter_name: str | None = Field(
+        None, description="The name of the show's own promoter, if it has one"
+    )
     passes_called_in_at: UtcDatetime | None = None
     passes_called_in_by: str | None = None
     co_announce: bool

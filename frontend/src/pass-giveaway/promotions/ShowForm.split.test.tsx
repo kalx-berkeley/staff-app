@@ -38,7 +38,8 @@ const venue = (id: number, name: string, offset: number | null): VenueResponse =
   win_frequency_days: null, default_wheelchair_accessible: null, venue_type: 'music',
   default_age_restriction: null, default_movie_rating: null, default_num_pass_pairs: null,
   requires_phone_number: false, email_address_requirement: 'none', requires_email_address: false,
-  staff_guest_requires_name: false, hold_close_notifications: false, track_pass_call_in: false,
+  // Untagged event names here; the reminder is tested in ShowForm.bandTagReminder.test.tsx
+  staff_guest_requires_name: false, hold_close_notifications: false, track_pass_call_in: false, expects_band_tags: false,
   default_lottery_enabled: false, default_lottery_window_hours: 24,
   default_dj_preassign_prohibition_days: null, default_close_hours_before_show: null,
   staff_pass_day_offset: offset, default_on_air_description: null,

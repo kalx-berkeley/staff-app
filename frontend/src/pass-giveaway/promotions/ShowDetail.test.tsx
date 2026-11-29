@@ -12,6 +12,7 @@ vi.mock('../api', () => ({
     sendCloseNotifications: vi.fn(),
     markPassesCalledIn: vi.fn(),
     undoPassesCalledIn: vi.fn(),
+    publish: vi.fn(),
   },
   passesAPI: {
     setPreassignment: vi.fn(),
@@ -104,7 +105,7 @@ const makeShow = (passes: PassResponse[]): ShowResponse => ({
     requires_phone_number: false,
     email_address_requirement: 'none',
     requires_email_address: false,
-    staff_guest_requires_name: false, hold_close_notifications: false, track_pass_call_in: false,
+    staff_guest_requires_name: false, hold_close_notifications: false, track_pass_call_in: false, expects_band_tags: true,
     default_lottery_enabled: false,
     default_lottery_window_hours: 24,
     default_dj_preassign_prohibition_days: null,
@@ -152,6 +153,8 @@ const makeShow = (passes: PassResponse[]): ShowResponse => ({
   close_notifications_sent_at: null,
   close_notifications_sent_by: null,
   track_pass_call_in: false,
+  expects_band_tags: true,
+  promoter_name: null,
   passes_called_in_at: null,
   passes_called_in_by: null,
   co_announce: false,
@@ -1075,5 +1078,63 @@ describe('Promotions ShowDetail — alternates', () => {
       ).toBeInTheDocument();
       expect(showsAPI.undoPassesCalledIn).toHaveBeenCalledWith(1);
     });
+  });
+});
+
+describe('Promotions ShowDetail — band tag reminder', () => {
+  const draft = (overrides: Partial<ShowResponse> = {}): ShowResponse => ({
+    ...makeShow([]),
+    status: 'draft',
+    bands: [],
+    ...overrides,
+  });
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(showsAPI.publish).mockResolvedValue(draft({ status: 'published' }));
+  });
+
+  it('stops publishing a draft with no tagged bands, then publishes anyway', async () => {
+    vi.mocked(showsAPI.get).mockResolvedValue(draft({ promoter_id: 7, promoter_name: 'Band Promotions' }));
+    await renderShowDetail();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Publish Show' }));
+
+    const alert = await screen.findByRole('alert');
+    expect(alert).toHaveTextContent('To tag one, edit the show and select its name in the event name.');
+    expect(alert).toHaveTextContent(
+      "If Band Promotions never has taggable bands or artists, a promotions rep can turn off this reminder on the promoter's edit page."
+    );
+    expect(showsAPI.publish).not.toHaveBeenCalled();
+
+    vi.mocked(showsAPI.get).mockResolvedValue(draft({ status: 'published' }));
+    fireEvent.click(within(alert).getByRole('button', { name: 'Publish anyway' }));
+
+    await waitFor(() => expect(showsAPI.publish).toHaveBeenCalledWith(1));
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument());
+  });
+
+  it.each([
+    ['tagged bands', { bands: [{ id: 1, show_id: 1, musicbrainz_id: null, band_name: 'Wolf', start_pos: 0, end_pos: 4 }] }],
+    ['the reminder turned off', { expects_band_tags: false }],
+  ] as [string, Partial<ShowResponse>][])('publishes straight away with %s', async (_label, overrides) => {
+    vi.mocked(showsAPI.get).mockResolvedValue(draft(overrides));
+    await renderShowDetail();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Publish Show' }));
+
+    await waitFor(() => expect(showsAPI.publish).toHaveBeenCalledWith(1));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+
+  it('publishes straight away at a movie theater', async () => {
+    const show = draft();
+    vi.mocked(showsAPI.get).mockResolvedValue({ ...show, venue: { ...show.venue, venue_type: 'movie_theater' } });
+    await renderShowDetail();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Publish Show' }));
+
+    await waitFor(() => expect(showsAPI.publish).toHaveBeenCalledWith(1));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   });
 });

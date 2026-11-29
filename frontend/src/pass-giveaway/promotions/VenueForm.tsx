@@ -7,6 +7,7 @@ import type { APIError, ValidationError } from '../../common/types';
 import { describeDayOffset } from './splitShow';
 import EntityFormPage from './shared/EntityFormPage';
 import GuestListRequirementsFields from './shared/GuestListRequirementsFields';
+import BandTagReminderField from './shared/BandTagReminderField';
 import PromotionsRepsField from './shared/PromotionsRepsField';
 import ContactsField from './shared/ContactsField';
 import {
@@ -48,6 +49,7 @@ const VenueForm = ({ venue, onClose, onSuccess, onDelete }: VenueFormProps) => {
   const [defaultNumPassPairs, setDefaultNumPassPairs] = useState('');
   const [defaultStaffPassAdjustment, setDefaultStaffPassAdjustment] = useState(0);
   const [guestList, setGuestList] = useState(DEFAULT_GUEST_LIST_REQUIREMENTS);
+  const [expectsBandTags, setExpectsBandTags] = useState(true);
   const [defaultLotteryEnabled, setDefaultLotteryEnabled] = useState(false);
   const [defaultLotteryWindowHours, setDefaultLotteryWindowHours] = useState('24');
   const [defaultDjPreassignProhibitionDays, setDefaultDjPreassignProhibitionDays] = useState('');
@@ -117,6 +119,7 @@ const VenueForm = ({ venue, onClose, onSuccess, onDelete }: VenueFormProps) => {
       setDefaultNumPassPairs(venue.default_num_pass_pairs != null ? String(venue.default_num_pass_pairs) : '');
       setDefaultStaffPassAdjustment(venue.default_staff_pass_adjustment ?? 0);
       setGuestList(guestListRequirementsFrom(venue));
+      setExpectsBandTags(venue.expects_band_tags ?? true);
       setDefaultLotteryEnabled(venue.default_lottery_enabled ?? false);
       setDefaultLotteryWindowHours(String(venue.default_lottery_window_hours ?? 24));
       setDefaultDjPreassignProhibitionDays(
@@ -238,6 +241,7 @@ const VenueForm = ({ venue, onClose, onSuccess, onDelete }: VenueFormProps) => {
           default_num_pass_pairs: defaultNumPassPairsValue,
           default_staff_pass_adjustment: defaultStaffPassAdjustment,
           ...guestList,
+          expects_band_tags: expectsBandTags,
           default_lottery_enabled: defaultLotteryEnabled,
           default_lottery_window_hours: defaultLotteryEnabled ? (parseInt(defaultLotteryWindowHours) || 24) : 24,
           default_dj_preassign_prohibition_days: defaultDjPreassignProhibitionDaysValue,
@@ -268,6 +272,7 @@ const VenueForm = ({ venue, onClose, onSuccess, onDelete }: VenueFormProps) => {
           default_num_pass_pairs: defaultNumPassPairsValue,
           default_staff_pass_adjustment: defaultStaffPassAdjustment,
           ...guestList,
+          expects_band_tags: expectsBandTags,
           default_lottery_enabled: defaultLotteryEnabled,
           default_lottery_window_hours: defaultLotteryEnabled ? (parseInt(defaultLotteryWindowHours) || 24) : 24,
           default_dj_preassign_prohibition_days: defaultDjPreassignProhibitionDaysValue,
@@ -386,6 +391,16 @@ const VenueForm = ({ venue, onClose, onSuccess, onDelete }: VenueFormProps) => {
               Shows at a movie theater have a movie rating instead of an age restriction.
             </span>
           </div>
+
+          {venueType === 'music' && (
+            <BandTagReminderField
+              id="venue-expects-band-tags"
+              label="Shows here don't typically have taggable bands or artists"
+              expectsBandTags={expectsBandTags}
+              onChange={setExpectsBandTags}
+              disabled={submitting}
+            />
+          )}
 
           <div className="form-group">
             <div className="label-with-help">

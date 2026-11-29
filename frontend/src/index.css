@@ -801,6 +801,25 @@ button:disabled {
   padding-top: 0.4rem;
 }
 
+/* Publishing a show with no bands tagged in its event name */
+.band-tag-reminder {
+  background-color: #fffbeb;
+  border: 1px solid #fcd34d;
+  border-radius: 4px;
+  color: #78350f;
+  font-size: 0.85rem;
+  margin-top: 0.4rem;
+  padding: 0.6rem 0.75rem;
+}
+
+.band-tag-reminder p {
+  margin: 0 0 0.4rem;
+}
+
+.band-tag-reminder .btn-small {
+  margin-top: 0.1rem;
+}
+
 .field-help {
   display: block;
   color: #6c757d;

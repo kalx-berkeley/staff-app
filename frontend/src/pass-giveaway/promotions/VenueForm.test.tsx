@@ -34,7 +34,7 @@ const makeVenue = (overrides: Partial<VenueResponse> = {}): VenueResponse => ({
   requires_phone_number: false,
   email_address_requirement: 'none',
   requires_email_address: false,
-  staff_guest_requires_name: false, hold_close_notifications: false, track_pass_call_in: false,
+  staff_guest_requires_name: false, hold_close_notifications: false, track_pass_call_in: false, expects_band_tags: true,
   default_lottery_enabled: false,
   default_lottery_window_hours: 24,
   default_dj_preassign_prohibition_days: null,
@@ -342,6 +342,38 @@ describe('VenueForm', () => {
         }));
       });
       await waitFor(() => expect(mockOnSuccess).toHaveBeenCalled());
+    });
+  });
+
+  describe('Band tag reminder', () => {
+    const label = "Shows here don't typically have taggable bands or artists";
+
+    it('is unchecked by default, and checking it turns the reminder off', async () => {
+      vi.mocked(venuesAPI.update).mockResolvedValue(makeVenue());
+
+      render(<VenueForm venue={makeVenue()} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
+      await act(async () => {});
+
+      const checkbox = screen.getByLabelText(label);
+      expect(checkbox).not.toBeChecked();
+      fireEvent.click(checkbox);
+      fireEvent.click(screen.getByRole('button', { name: /update/i }));
+
+      await waitFor(() => {
+        expect(venuesAPI.update).toHaveBeenCalledWith(1, expect.objectContaining({
+          expects_band_tags: false,
+        }));
+      });
+      await waitFor(() => expect(mockOnSuccess).toHaveBeenCalled());
+    });
+
+    it('is only offered for music venues', async () => {
+      render(<VenueForm venue={makeVenue({ expects_band_tags: false })} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
+      await act(async () => {});
+
+      expect(screen.getByLabelText(label)).toBeChecked();
+      fireEvent.change(screen.getByLabelText(/venue type/i), { target: { value: 'movie_theater' } });
+      expect(screen.queryByLabelText(label)).not.toBeInTheDocument();
     });
   });
 

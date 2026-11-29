@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { showsAPI, venuesAPI, venuesMyAPI, promotersAPI } from '../api';
-import { Tooltip, BandAnnotator, DatePicker, DescriptionCheckFeedback, useDescriptionCheck } from '../components';
+import { Tooltip, BandAnnotator, BandTagReminder, DatePicker, DescriptionCheckFeedback, useDescriptionCheck } from '../components';
 import { formatPhone } from '../../common/utils';
 import { usePageTitle } from '../../common/hooks/usePageTitle';
 import type { ShowCreate, ShowUpdate, ShowBand, MusicBrainzArtist, VenueResponse, AgeRestriction, MovieRating, PassResponse, PromoterResponse, PassAdjustmentResult, VenueType, WheelchairAccessible } from '../types';
-import { DEFAULT_TABLER_OPEN_DAYS, DEFAULT_TABLER_PASSES, KALX_TABLE_NAME, MAX_STAFF_PASSES, MOVIE_RATING_LABELS } from '../utils';
+import { DEFAULT_TABLER_OPEN_DAYS, DEFAULT_TABLER_PASSES, KALX_TABLE_NAME, MAX_STAFF_PASSES, MOVIE_RATING_LABELS, bandTagReminderApplies } from '../utils';
 import type { APIError, ValidationError } from '../../common/types';
 import EnteredWinnersSection from './EnteredWinnersSection';
 import {
@@ -319,6 +319,27 @@ const ShowForm = () => {
   const selectedVenue = venueId !== '' ? venues.find((v) => v.id === venueId) : undefined;
   const venueDayOffset = isEditing ? null : (selectedVenue?.staff_pass_day_offset ?? null);
   const splitting = !!venueDayOffset && !isMultiDay;
+
+  // Publishing with no bands tagged in the event name asks the rep to tag them
+  // first, unless the show's promoter (or, with none, its venue) has turned
+  // the reminder off. See docs/pass-giveaway/specs/band-tag-reminder/plan.md.
+  const showPromoter = promoterId !== null ? promotersList.find((p) => p.id === promoterId) : undefined;
+  const bandTagsMissing =
+    !!selectedVenue &&
+    bands.length === 0 &&
+    bandTagReminderApplies(
+      venueType,
+      promoterId !== null ? (showPromoter?.expects_band_tags ?? true) : selectedVenue.expects_band_tags
+    );
+  // Counts the publishes that stopped for the reminder, so each one scrolls to it
+  const [bandReminderCount, setBandReminderCount] = useState(0);
+  const showBandReminder = bandReminderCount > 0 && bandTagsMissing;
+  const eventNameGroupRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (bandReminderCount > 0) {
+      eventNameGroupRef.current?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    }
+  }, [bandReminderCount]);
   const [staffShowDateOverride, setStaffShowDateOverride] = useState<string | null>(null);
   const [staffShowTimeOverride, setStaffShowTimeOverride] = useState<string | null>(null);
   const [staffCloseDateOverride, setStaffCloseDateOverride] = useState<string | null>(null);
@@ -732,7 +753,7 @@ const ShowForm = () => {
     return Object.keys(newErrors).length === 0;
   };
 
-  const handleSave = async (publish: boolean, confirmReleaseTablers = false) => {
+  const handleSave = async (publish: boolean, confirmReleaseTablers = false, publishWithoutBands = false) => {
     // Finalize any in-progress genre input before validating
     const pendingGenres = genreInput
       .split(',')
@@ -749,6 +770,14 @@ const ShowForm = () => {
     if (!validateForm()) {
       return;
     }
+
+    // Saving a draft, or updating a draft or closed show, never reminds
+    const publishing = isEditing ? showStatus === 'published' : publish;
+    if (publishing && bandTagsMissing && !publishWithoutBands) {
+      setBandReminderCount((n) => n + 1);
+      return;
+    }
+    setBandReminderCount(0);
 
     setSubmitting(true);
 
@@ -917,7 +946,7 @@ const ShowForm = () => {
       {apiError && <div className="error-message">{apiError}</div>}
 
       <form onSubmit={(e) => e.preventDefault()} className="show-form">
-        <div className="form-group">
+        <div className="form-group" ref={eventNameGroupRef}>
           <label htmlFor="event_name">
             Event Name <span className="required">*</span>
           </label>
@@ -932,11 +961,21 @@ const ShowForm = () => {
             onChange={setBands}
             onBandAdded={handleBandAdded}
             onBlur={handleEventNameBlur}
-            hasError={!!errors.event_name}
+            hasError={!!errors.event_name || showBandReminder}
             disabled={submitting}
           />
           {errors.event_name && (
             <span className="field-error">{errors.event_name}</span>
+          )}
+          {showBandReminder && selectedVenue && (
+            <BandTagReminder
+              promoterName={promoterId !== null ? (showPromoter?.name ?? null) : null}
+              venueName={selectedVenue.name}
+              where="form"
+              confirmLabel={isEditing ? 'Update anyway' : splitting ? 'Publish both anyway' : 'Publish anyway'}
+              onConfirm={() => handleSave(true, false, true)}
+              disabled={submitting}
+            />
           )}
         </div>
 
@@ -1719,7 +1758,7 @@ const ShowForm = () => {
           onConfirm={() => {
             const { publish } = tablerConflict;
             setTablerConflict(null);
-            handleSave(publish, true);
+            handleSave(publish, true, true);
           }}
         />
       )}

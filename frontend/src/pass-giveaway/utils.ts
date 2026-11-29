@@ -288,6 +288,14 @@ interface RatedShow {
 export const isMovieShow = (show: RatedShow): boolean =>
   show.venue.venue_type === 'movie_theater';
 
+/**
+ * Whether publishing a show with no tagged bands should remind the rep to tag
+ * them: never at a movie theater, and not when the show's promoter (or, with
+ * none, its venue) has turned the reminder off.
+ */
+export const bandTagReminderApplies = (venueType: VenueType, expectsBandTags: boolean): boolean =>
+  venueType !== 'movie_theater' && expectsBandTags;
+
 // The show's movie rating or age restriction, whichever its venue uses
 export function formatShowRating(show: RatedShow): string {
   if (isMovieShow(show)) {

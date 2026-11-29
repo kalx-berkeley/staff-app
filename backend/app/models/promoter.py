@@ -37,6 +37,10 @@ class Promoter(Base):
     track_pass_call_in = Column(
         Boolean, nullable=False, default=False, server_default="false"
     )
+    # Remind promotions reps to tag the bands in the event name when they
+    # publish a show with this promoter. Off for promoters whose shows don't
+    # typically have taggable bands or artists. See Show.promoted_by.
+    expects_band_tags = Column(Boolean, nullable=False, default=True, server_default="true")
     deleted = Column(Boolean, nullable=False, default=False)
     created_at = Column(
         DateTime, default=lambda: datetime.now(timezone.utc), nullable=False

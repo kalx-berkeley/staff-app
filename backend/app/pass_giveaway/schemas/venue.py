@@ -73,7 +73,8 @@ class VenueCreate(BaseModel):
     show_sourcing_instructions: str | None = None
     pass_call_instructions: str | None = None
     win_frequency_days: int | None = None
-    # Share this venue's win frequency limit with (be a child of) another venue
+    # Share another venue's win frequency limit (be its child), for venues owned
+    # by the same company. Not a room inside a venue; nothing else is inherited.
     parent_venue_id: int | None = None
     venue_type: VenueType = "music"
     default_wheelchair_accessible: WheelchairAccessible | None = None
@@ -86,6 +87,7 @@ class VenueCreate(BaseModel):
     staff_guest_requires_name: bool = False
     hold_close_notifications: bool = False
     track_pass_call_in: bool = False
+    expects_band_tags: bool = True
     default_lottery_enabled: bool = False
     default_lottery_window_hours: int = 24
     default_dj_preassign_prohibition_days: int | None = None
@@ -111,6 +113,7 @@ class VenueUpdate(BaseModel):
     show_sourcing_instructions: str | None = None
     pass_call_instructions: str | None = None
     win_frequency_days: int | None = None
+    # See VenueCreate.parent_venue_id: shared win frequency limits only
     parent_venue_id: int | None = None
     venue_type: VenueType | None = None
     default_wheelchair_accessible: WheelchairAccessible | None = None
@@ -123,6 +126,7 @@ class VenueUpdate(BaseModel):
     staff_guest_requires_name: bool | None = None
     hold_close_notifications: bool | None = None
     track_pass_call_in: bool | None = None
+    expects_band_tags: bool | None = None
     default_lottery_enabled: bool | None = None
     default_lottery_window_hours: int | None = None
     default_dj_preassign_prohibition_days: int | None = None
@@ -149,7 +153,8 @@ class VenueResponse(BaseModel):
     show_sourcing_instructions: str | None = None
     pass_call_instructions: str | None = None
     win_frequency_days: int | None = None
-    # The venue whose limit this venue shares, if any
+    # The venue whose win frequency limit this venue shares, if any (venues
+    # owned by the same company; not a room inside a venue)
     parent_venue_id: int | None = None
     parent_venue_name: str | None = None
     # The venues that share this venue's limit
@@ -171,6 +176,7 @@ class VenueResponse(BaseModel):
     staff_guest_requires_name: bool = False
     hold_close_notifications: bool = False
     track_pass_call_in: bool = False
+    expects_band_tags: bool = True
     default_lottery_enabled: bool = False
     default_lottery_window_hours: int = 24
     default_dj_preassign_prohibition_days: int | None = None
@@ -221,6 +227,7 @@ class VenueResponse(BaseModel):
             staff_guest_requires_name=venue.staff_guest_requires_name,
             hold_close_notifications=venue.hold_close_notifications,
             track_pass_call_in=venue.track_pass_call_in,
+            expects_band_tags=venue.expects_band_tags,
             default_lottery_enabled=venue.default_lottery_enabled,
             default_lottery_window_hours=venue.default_lottery_window_hours,
             default_dj_preassign_prohibition_days=venue.default_dj_preassign_prohibition_days,

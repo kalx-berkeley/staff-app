@@ -5,6 +5,7 @@ import type { PromoterResponse, PromoterCreate } from '../types';
 import type { APIError, ValidationError } from '../../common/types';
 import EntityFormPage from './shared/EntityFormPage';
 import GuestListRequirementsFields from './shared/GuestListRequirementsFields';
+import BandTagReminderField from './shared/BandTagReminderField';
 import PromotionsRepsField from './shared/PromotionsRepsField';
 import ContactsField from './shared/ContactsField';
 import {
@@ -27,6 +28,7 @@ const PromoterForm = ({ promoter, onClose, onSuccess, onDelete }: PromoterFormPr
   const [showSourcingInstructions, setShowSourcingInstructions] = useState('');
   const [passCallInstructions, setPassCallInstructions] = useState('');
   const [guestList, setGuestList] = useState(DEFAULT_GUEST_LIST_REQUIREMENTS);
+  const [expectsBandTags, setExpectsBandTags] = useState(true);
   const [ownerEmails, setOwnerEmails] = useState<string[]>([]);
   const [contacts, setContacts] = useState(NEW_CONTACT_ROWS);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -39,6 +41,7 @@ const PromoterForm = ({ promoter, onClose, onSuccess, onDelete }: PromoterFormPr
       setShowSourcingInstructions(promoter.show_sourcing_instructions || '');
       setPassCallInstructions(promoter.pass_call_instructions || '');
       setGuestList(guestListRequirementsFrom(promoter));
+      setExpectsBandTags(promoter.expects_band_tags ?? true);
       setOwnerEmails(promoter.owner_emails || []);
       setContacts(contactRowsFrom(promoter.contacts));
     }
@@ -63,6 +66,7 @@ const PromoterForm = ({ promoter, onClose, onSuccess, onDelete }: PromoterFormPr
         show_sourcing_instructions: showSourcingInstructions.trim() || null,
         pass_call_instructions: passCallInstructions.trim() || null,
         ...guestList,
+        expects_band_tags: expectsBandTags,
         owner_emails: ownerEmails,
         contacts: contactsToSave(contacts),
       };
@@ -122,6 +126,14 @@ const PromoterForm = ({ promoter, onClose, onSuccess, onDelete }: PromoterFormPr
         />
         {errors.name && <span className="field-error">{errors.name}</span>}
       </div>
+
+      <BandTagReminderField
+        id="promoter-expects-band-tags"
+        label="This promoter's shows don't typically have taggable bands or artists"
+        expectsBandTags={expectsBandTags}
+        onChange={setExpectsBandTags}
+        disabled={submitting}
+      />
 
       <div className="form-group">
         <div className="label-with-help">
