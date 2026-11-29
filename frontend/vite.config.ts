@@ -1,5 +1,9 @@
-import { defineConfig } from 'vite'
+import { defineConfig, searchForWorkspaceRoot } from 'vite'
 import react from '@vitejs/plugin-react'
+
+// The KALX Staff Guide's capture tool (guide/capture/) runs its own backend
+// on another port
+const backend = process.env.VITE_BACKEND_URL ?? 'http://localhost:8420'
 
 // https://vitejs.dev/config/
 export default defineConfig({
@@ -7,14 +11,18 @@ export default defineConfig({
   plugins: [react()],
   server: {
     port: 3000,
+    fs: {
+      // src/guideCoverage.test.ts reads the KALX Staff Guide's pages
+      allow: [searchForWorkspaceRoot(process.cwd()), '../guide/src/content/docs'],
+    },
     proxy: {
       '/api': {
-        target: 'http://localhost:8420',
+        target: backend,
         changeOrigin: true,
       },
       // Short links. A regex, so it doesn't also catch paths like /google
       '^/go/': {
-        target: 'http://localhost:8420',
+        target: backend,
         changeOrigin: true,
       },
     },

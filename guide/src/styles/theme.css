@@ -1,0 +1,28 @@
+/*
+ * The staff app's accent blue (--primary-color in frontend/src/index.css),
+ * in Starlight's three accent shades for each theme.
+ */
+:root {
+  --sl-font: Inter, system-ui, Avenir, Helvetica, Arial, sans-serif;
+  --sl-color-accent-low: #12233a;
+  --sl-color-accent: #4a90e2;
+  --sl-color-accent-high: #c4dcf7;
+}
+
+:root[data-theme='light'] {
+  --sl-color-accent-low: #d6e6f9;
+  --sl-color-accent: #2f76cc;
+  --sl-color-accent-high: #173a66;
+}
+
+/* Bold UI labels in steps read as buttons and menu names */
+.sl-markdown-content ol > li > strong {
+  color: var(--sl-color-white);
+}
+
+/* "On a phone:" notes inside steps */
+.sl-markdown-content .phone-note {
+  display: block;
+  font-size: var(--sl-text-sm);
+  color: var(--sl-color-gray-3);
+}

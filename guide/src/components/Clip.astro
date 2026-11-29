@@ -1,0 +1,167 @@
+---
+/**
+ * A recording (or still) of a task, from public/clips/<name>/, which
+ * `npm run capture` in guide/capture writes. Each viewport has either
+ * <viewport>.mp4 with a <viewport>.jpg poster, or a <viewport>.png still.
+ * With both desktop and phone files, a Desktop | Phone toggle picks one; the
+ * choice is shared by every clip and remembered across pages.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+
+interface Props {
+  /** The clip's folder under public/clips/, which is its capture script's name. */
+  name: string;
+  /** What the clip shows, for screen readers. */
+  alt: string;
+}
+
+const { name, alt } = Astro.props;
+const folder = path.join(process.cwd(), 'public', 'clips', name);
+const base = `${import.meta.env.BASE_URL.replace(/\/$/, '')}/clips/${name}`;
+
+type Variant = { viewport: 'desktop' | 'phone'; video?: string; image: string };
+const variants: Variant[] = [];
+for (const viewport of ['desktop', 'phone'] as const) {
+  if (fs.existsSync(path.join(folder, `${viewport}.mp4`))) {
+    variants.push({ viewport, video: `${base}/${viewport}.mp4`, image: `${base}/${viewport}.jpg` });
+  } else if (fs.existsSync(path.join(folder, `${viewport}.png`))) {
+    variants.push({ viewport, image: `${base}/${viewport}.png` });
+  }
+}
+if (variants.length === 0) {
+  throw new Error(`No recording in guide/public/clips/${name}/. Run: cd guide/capture && npm run capture -- ${name}`);
+}
+const both = variants.length > 1;
+---
+
+<figure class:list={['clip', { 'clip--both': both }]}>
+  {
+    both && (
+      <div class="clip__toggle" role="group" aria-label="Show the recording for">
+        <button type="button" data-clip-viewport="desktop">Desktop</button>
+        <button type="button" data-clip-viewport="phone">Phone</button>
+      </div>
+    )
+  }
+  {
+    variants.map((variant) => (
+      <div class={`clip__frame clip__frame--${variant.viewport}`} data-viewport={variant.viewport}>
+        {variant.video ? (
+          <video
+            src={variant.video}
+            poster={variant.image}
+            muted
+            loop
+            playsinline
+            preload="metadata"
+            aria-label={alt}
+            data-clip-video
+          />
+        ) : (
+          <img src={variant.image} alt={alt} loading="lazy" />
+        )}
+      </div>
+    ))
+  }
+</figure>
+
+<script>
+  const KEY = 'guide-clip-viewport';
+  const root = document.documentElement;
+  const saved = localStorage.getItem(KEY);
+  root.dataset.clipViewport =
+    saved === 'desktop' || saved === 'phone'
+      ? saved
+      : window.matchMedia('(max-width: 50rem)').matches
+        ? 'phone'
+        : 'desktop';
+
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // Play only the clips that are visible, and on screen
+  const observer = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      const video = entry.target as HTMLVideoElement;
+      if (entry.isIntersecting && !reduceMotion && !video.dataset.paused) {
+        void video.play().catch(() => {});
+      } else {
+        video.pause();
+      }
+    }
+  });
+
+  for (const video of document.querySelectorAll<HTMLVideoElement>('video[data-clip-video]')) {
+    if (reduceMotion) video.controls = true;
+    observer.observe(video);
+    video.addEventListener('click', () => {
+      if (video.paused) {
+        delete video.dataset.paused;
+        void video.play();
+      } else {
+        video.dataset.paused = '1';
+        video.pause();
+      }
+    });
+  }
+
+  for (const button of document.querySelectorAll<HTMLButtonElement>('[data-clip-viewport]')) {
+    button.addEventListener('click', () => {
+      const viewport = button.dataset.clipViewport!;
+      root.dataset.clipViewport = viewport;
+      localStorage.setItem(KEY, viewport);
+    });
+  }
+</script>
+
+<style>
+  .clip {
+    margin: 1.5rem 0;
+  }
+  .clip__toggle {
+    display: inline-flex;
+    margin-bottom: 0.5rem;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.4rem;
+    overflow: hidden;
+  }
+  .clip__toggle button {
+    font: inherit;
+    font-size: var(--sl-text-sm);
+    padding: 0.2rem 0.8rem;
+    border: 0;
+    background: transparent;
+    color: var(--sl-color-gray-2);
+    cursor: pointer;
+  }
+  :global([data-clip-viewport='desktop']) .clip__toggle [data-clip-viewport='desktop'],
+  :global([data-clip-viewport='phone']) .clip__toggle [data-clip-viewport='phone'] {
+    background: var(--sl-color-accent);
+    color: var(--sl-color-black);
+  }
+  .clip__frame video,
+  .clip__frame img {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    box-shadow: var(--sl-shadow-md);
+    cursor: pointer;
+  }
+  .clip__frame--phone video,
+  .clip__frame--phone img {
+    max-height: 70vh;
+    width: auto;
+  }
+  .clip__frame img {
+    cursor: default;
+  }
+  .clip--both .clip__frame {
+    display: none;
+  }
+  :global([data-clip-viewport='desktop']) .clip--both .clip__frame--desktop,
+  :global([data-clip-viewport='phone']) .clip--both .clip__frame--phone {
+    display: block;
+  }
+</style>

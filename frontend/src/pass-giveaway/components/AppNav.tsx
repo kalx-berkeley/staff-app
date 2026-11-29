@@ -219,6 +219,10 @@ const AppNav = ({ showGoogleLogout = false }: AppNavProps) => {
         </li>
       </ul>
       <div className="app-nav-feedback">
+        {/* The KALX Staff Guide, which DJ studio and station office guests can read too */}
+        <a className="feedback-link" href="/guide/">
+          Help
+        </a>
         <button
           className="feedback-link"
           onClick={() => setShowFeedback(true)}

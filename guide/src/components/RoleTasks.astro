@@ -1,0 +1,68 @@
+---
+/**
+ * The task list on a "Start here" page: every page whose `roles` include one
+ * of the page's roles, then every page for everyone, grouped by the folder
+ * the page is in. Generated from front matter, so it can't drift.
+ */
+import { getCollection } from 'astro:content';
+import { START_HERE } from '../roles';
+import { SECTIONS } from '../sections';
+
+interface Props {
+  /** A key of START_HERE. */
+  page: keyof typeof START_HERE;
+}
+
+const { roles } = START_HERE[Astro.props.page];
+const docs = await getCollection('docs');
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+
+function listFor(match: (pageRoles: string[]) => boolean) {
+  const groups = new Map<string, { title: string; href: string }[]>();
+  for (const doc of docs) {
+    if (!match(doc.data.roles)) continue;
+    const folder = doc.id.includes('/') ? doc.id.slice(0, doc.id.lastIndexOf('/')) : '';
+    if (folder === 'start-here') continue;
+    const label = SECTIONS[folder] ?? folder;
+    if (!groups.has(label)) groups.set(label, []);
+    groups.get(label)!.push({ title: doc.data.title, href: `${base}/${doc.id}/` });
+  }
+  for (const pages of groups.values()) pages.sort((a, b) => a.title.localeCompare(b.title));
+  // Keep the sidebar's section order
+  const order = Object.values(SECTIONS);
+  return [...groups.entries()].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b));
+}
+
+const own = listFor((pageRoles) => pageRoles.some((role) => (roles as string[]).includes(role)));
+const everyone = listFor((pageRoles) => pageRoles.includes('everyone'));
+---
+
+{
+  own.map(([label, pages]) => (
+    <>
+      <h2>{label}</h2>
+      <ul>
+        {pages.map((page) => (
+          <li>
+            <a href={page.href}>{page.title}</a>
+          </li>
+        ))}
+      </ul>
+    </>
+  ))
+}
+<h2>For everyone</h2>
+{
+  everyone.map(([label, pages]) => (
+    <>
+      <h3>{label}</h3>
+      <ul>
+        {pages.map((page) => (
+          <li>
+            <a href={page.href}>{page.title}</a>
+          </li>
+        ))}
+      </ul>
+    </>
+  ))
+}

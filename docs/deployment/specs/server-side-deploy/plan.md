@@ -34,8 +34,9 @@ hours late on each of its first three nights (Nov 7–9, 2026).
 - **Deployed version**: what's live: a release tag for production, a commit SHA
   for staging. It's stored in `~/staff-app-<environment>/DEPLOYED_VERSION`, and
   it's the value the app reports as `APP_VERSION`.
-- **CI passed**: the commit's "Run Backend Tests" and "Run Frontend Tests"
-  check runs both succeeded.
+- **CI passed**: the commit's "Run Backend Tests", "Run Frontend Tests" and
+  "Build Staff Guide" check runs all succeeded. ("Build Staff Guide" was added
+  with the KALX Staff Guide, docs/guide/specs/staff-guide/plan.md.)
 
 ## What a deploy does
 
