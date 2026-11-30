@@ -26,8 +26,10 @@ from sqlalchemy.orm import Session
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from app.models.analytics_event import AnalyticsEvent  # noqa: E402
 from app.models.external_api_cache import ExternalApiCache  # noqa: E402
 from app.models.feature_bin_release import FeatureBinRelease  # noqa: E402
+from app.models.job_log import JobLog  # noqa: E402
 from app.models.kalx_live_appearance import KalxLiveAppearance  # noqa: E402
 from app.models.promoter import Promoter  # noqa: E402
 from app.models.promoter_contact import PromoterContact  # noqa: E402
@@ -364,7 +366,20 @@ SHOWS = [
 
 FEATURE_BIN = [("Juniper Wade", "Salt Year", "Tumbleweed Tapes", "RED")]
 KALX_LIVE = [("Cassette Weather", day(-21))]
-SHORT_LINKS = [("schedule", "https://kalx.berkeley.edu/schedule/", "The on-air schedule")]
+SHORT_LINKS = [
+    ("schedule", "https://kalx.berkeley.edu/schedule/", "The on-air schedule"),
+    ("volunteer", "https://forms.example.org/kalx-volunteer", "Volunteer sign-up form"),
+]
+
+# The nightly jobs' last runs, as (job ID, hour Pacific today it ran)
+JOB_RUNS = [
+    ("airtable_user_sync", 3),
+    ("spinitron_persona_sync", 3),
+    ("feature_bin_sync", 4),
+    ("kalx_live_sync", 4),
+    ("expire_stale_dj_preassignments", 0),
+    ("analytics_rollup", 2),
+]
 
 
 def seed(db: Session) -> None:
@@ -556,6 +571,110 @@ def seed(db: Session) -> None:
                 target_url=target_url,
                 note=note,
                 created_by_email="jordan.ellis@example.com",
+            )
+        )
+    db.commit()
+
+
+def history(db: Session) -> None:
+    """
+    Add three weeks of what KALX Staff Analytics tracks and KALX Staff Admin
+    logs: staff using the site, DJ studio and station office sessions, short
+    link clicks, and the nightly jobs' last runs. Written directly, as the
+    events of past days, since the app only records them as they happen.
+
+    :param db: A session on the seeded database
+    :type db: Session
+    :returns: None
+    :rtype: None
+    """
+
+    def event(when: datetime.datetime, event_type: str, area: str, **fields) -> None:
+        db.add(
+            AnalyticsEvent(
+                occurred_at=when.replace(tzinfo=None),
+                event_type=event_type,
+                area=area,
+                **fields,
+            )
+        )
+
+    # Who uses the site on which days: (email, every how many days, sub-sites)
+    usage = [
+        (ROBIN, 1, ["pass-giveaway", "analytics"]),
+        (DANA, 2, ["pass-giveaway"]),
+        (SAM, 3, ["pass-giveaway", "home"]),
+        (MARISOL, 4, ["pass-giveaway"]),
+        (THEO, 5, ["pass-giveaway"]),
+        (KENJI, 3, ["pass-giveaway"]),
+        (AVA, 6, ["pass-giveaway", "home"]),
+        ("jordan.ellis@example.com", 2, ["admin", "analytics", "home"]),
+    ]
+    for offset in range(1, 22):
+        date = day(-offset)
+        for index, (email, every, subsites) in enumerate(usage):
+            if (offset + index) % every:
+                continue
+            for subsite in subsites:
+                event(
+                    pacific(date, 10 + index),
+                    "active_day",
+                    "Common",
+                    actor_email=email,
+                    dimension=subsite,
+                )
+        # The DJ studio is used through the day; the station office, afternoons
+        for hour in (9, 13, 17, 21) if offset % 2 else (11, 15, 19):
+            event(
+                pacific(date, hour),
+                "guest_session",
+                "Radio Pass Giveaway",
+                network="dj_studio",
+                ref=f"studio-{offset}-{hour}",
+            )
+        if date.weekday() < 5:
+            event(
+                pacific(date, 14),
+                "guest_session",
+                "Radio Pass Giveaway",
+                network="station_office",
+                ref=f"office-{offset}",
+            )
+
+    links = {link.slug: link for link in db.query(ShortLink).all()}
+    for offset in range(1, 15):
+        for slug, every in (("schedule", 1), ("volunteer", 3)):
+            if offset % every:
+                continue
+            link = links[slug]
+            event(
+                pacific(day(-offset), 12),
+                "short_link_redirect",
+                "Short Links",
+                actor_email=usage[offset % len(usage)][0],
+                entity_type="short_link",
+                entity_id=link.id,
+                dimension="redirected",
+                details={"slug": slug},
+            )
+    # Someone signed in with their personal Google account first
+    event(
+        pacific(day(-2), 18),
+        "short_link_redirect",
+        "Short Links",
+        actor_email="sam.okafor.music@example.com",
+        entity_type="short_link",
+        entity_id=links["volunteer"].id,
+        dimension="blocked_not_staff",
+        details={"slug": "volunteer"},
+    )
+
+    for job_id, hour in JOB_RUNS:
+        db.add(
+            JobLog(
+                job_id=job_id,
+                ran_at=pacific(TODAY, hour).replace(tzinfo=None),
+                trigger="scheduled",
             )
         )
     db.commit()
