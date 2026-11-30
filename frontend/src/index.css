@@ -4572,6 +4572,15 @@ fieldset.radio-group legend {
   z-index: 5000;
 }
 
+/* On a phone the bottom of the DJ pages is where "I'm off the mic" and Give
+   Away are, so drop in from the top instead, under the menu bar */
+@media (max-width: 768px) {
+  .spin-match-toast-container {
+    top: 3.5rem;
+    bottom: auto;
+  }
+}
+
 .spin-match-toast {
   position: relative;
   display: flex;

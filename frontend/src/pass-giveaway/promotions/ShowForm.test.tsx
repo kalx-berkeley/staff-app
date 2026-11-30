@@ -616,6 +616,15 @@ describe('ShowForm', () => {
       return description;
     };
 
+    it('holds the check result line from the start, so the buttons below it stay put', async () => {
+      renderShowForm();
+      expect(
+        await screen.findByText(
+          'This is checked for non-value-neutral language when you leave the field.'
+        )
+      ).toBeInTheDocument();
+    });
+
     it('should analyze the description when the field loses focus', async () => {
       vi.mocked(showsAPI.analyzeDescription).mockResolvedValue(analysisWithFindings);
 
