@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import GuideHelpLink from '../common/components/GuideHelpLink';
 import { Link, useParams } from 'react-router-dom';
 import { usePageTitle } from '../common/hooks/usePageTitle';
 import ImpersonationNotice from '../common/components/ImpersonationNotice';
@@ -54,6 +55,7 @@ export default function ProfilePage() {
       <header className="directory-header">
         <nav className="directory-subsites" aria-label="Staff sites">
           <Link to="/">← {DIRECTORY_TITLE}</Link>
+          <GuideHelpLink />
         </nav>
         <div className="directory-title-row">
           <h1>{heading}</h1>

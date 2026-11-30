@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import GuideHelpLink from '../../common/components/GuideHelpLink';
 import { Link } from 'react-router-dom';
 import { impersonationAPI } from '../../common/api';
 import { useAuth } from '../../common/contexts/authHooks';
@@ -219,10 +220,7 @@ const AppNav = ({ showGoogleLogout = false }: AppNavProps) => {
         </li>
       </ul>
       <div className="app-nav-feedback">
-        {/* The KALX Staff Guide, which DJ studio and station office guests can read too */}
-        <a className="feedback-link" href="/guide/">
-          Help
-        </a>
+        <GuideHelpLink className="feedback-link" />
         {/* Feedback needs a signed-in user, which DJ studio and station office guests aren't */}
         {user?.email && (
           <button

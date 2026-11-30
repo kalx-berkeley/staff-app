@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import GuideHelpLink from '../common/components/GuideHelpLink';
 import { NavLink } from 'react-router-dom';
 import ImpersonationNotice from '../common/components/ImpersonationNotice';
 import { useAuth } from '../common/contexts/authHooks';
@@ -26,6 +27,7 @@ export default function WorkformsLayout({ children }: { children: ReactNode }) {
               {subsite.name}
             </a>
           ))}
+          <GuideHelpLink />
         </nav>
         <h1>{WORKFORMS_TITLE}</h1>
         <div className="workforms-preview-notice" role="note">
