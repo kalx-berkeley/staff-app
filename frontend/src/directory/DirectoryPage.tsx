@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import GuideHelpLink from '../common/components/GuideHelpLink';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import {
   columnFilteringFeature,
@@ -242,6 +243,7 @@ export default function DirectoryPage() {
           {otherSubsites.map((subsite) => (
             <a key={subsite.basePath} href={`${subsite.basePath}/`}>{subsite.name}</a>
           ))}
+          <GuideHelpLink />
         </nav>
         <div className="directory-title-row">
           <h1>{DIRECTORY_TITLE}</h1>
