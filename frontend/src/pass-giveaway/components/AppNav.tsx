@@ -223,12 +223,15 @@ const AppNav = ({ showGoogleLogout = false }: AppNavProps) => {
         <a className="feedback-link" href="/guide/">
           Help
         </a>
-        <button
-          className="feedback-link"
-          onClick={() => setShowFeedback(true)}
-        >
-          Send Feedback / Report a Bug
-        </button>
+        {/* Feedback needs a signed-in user, which DJ studio and station office guests aren't */}
+        {user?.email && (
+          <button
+            className="feedback-link"
+            onClick={() => setShowFeedback(true)}
+          >
+            Send Feedback / Report a Bug
+          </button>
+        )}
       </div>
       {showFeedback && (
         <FeedbackModal onClose={() => setShowFeedback(false)} />

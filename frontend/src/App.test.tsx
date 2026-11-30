@@ -235,6 +235,34 @@ describe('App - Role-Based UI Elements', () => {
       expect(screen.queryByRole('link', { name: /^Venues$/i })).not.toBeInTheDocument();
     });
 
+    it('offers feedback to a signed-in user but not to a DJ studio guest', async () => {
+      await renderAppWithUser({
+        email: 'dj@example.com',
+        role: 'dj',
+        is_dj_network: true,
+        is_station_office_network: true,
+        profile: null,
+      });
+      expect(
+        await screen.findByRole('button', { name: 'Send Feedback / Report a Bug' })
+      ).toBeInTheDocument();
+      cleanup();
+
+      // Feedback needs a login, which the studio computers can't have
+      await renderAppWithUser({
+        email: null,
+        role: 'dj',
+        is_dj_network: true,
+        is_station_office_network: false,
+        profile: null,
+      });
+      await screen.findByRole('heading', { name: /Radio Pass Giveaway/i });
+      expect(
+        screen.queryByRole('button', { name: 'Send Feedback / Report a Bug' })
+      ).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: 'Help' })).toBeInTheDocument();
+    });
+
     it('should display user email', async () => {
       const user: UserResponse = {
         email: 'dj@example.com',

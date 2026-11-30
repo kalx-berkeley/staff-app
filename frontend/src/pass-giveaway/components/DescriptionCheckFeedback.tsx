@@ -36,18 +36,19 @@ const DescriptionCheckFeedback = ({ check, savedItem }: DescriptionCheckFeedback
     return { finding, showSuggestion };
   });
 
+  // One status line, there from the start, so a result appearing doesn't
+  // move the form's buttons out from under a click
+  const status = analyzing
+    ? 'Checking the description for non-value-neutral language...'
+    : analysis && !hasLanguageWarning
+      ? 'No non-value-neutral language detected.'
+      : !analysis
+        ? 'This is checked for non-value-neutral language when you leave the field.'
+        : null;
+
   return (
     <>
-      {analyzing && (
-        <span className="field-help">
-          Checking the description for non-value-neutral language...
-        </span>
-      )}
-      {!analyzing && analysis && !hasLanguageWarning && (
-        <span className="field-help">
-          No non-value-neutral language detected.
-        </span>
-      )}
+      {status && <span className="field-help">{status}</span>}
       {analysis && hasLanguageWarning && !dismissed && (
         <div className="description-warning" role="status">
           <div className="description-warning-header">

@@ -40,8 +40,9 @@ const DeleteConfirmModal = ({ eventName, passes, onConfirm, onCancel }: DeleteCo
           <button className="btn-close" onClick={onCancel}>×</button>
         </div>
         <p>
-          Are you sure you want to permanently delete <strong>{eventName}</strong>?
-          This cannot be undone.
+          Are you sure you want to delete <strong>{eventName}</strong>? It moves to
+          Deleted Shows on the pass giveaway&apos;s Admin page, where a promotions admin can
+          restore it as a draft.
         </p>
 
         {hasContactWarning && (
