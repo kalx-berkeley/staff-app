@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import GuideHelpLink from '../common/components/GuideHelpLink';
 import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import ImpersonationNotice from '../common/components/ImpersonationNotice';
 import { useAuth } from '../common/contexts/authHooks';
@@ -43,6 +44,7 @@ export default function AnalyticsLayout() {
               {subsite.name}
             </a>
           ))}
+          <GuideHelpLink />
         </nav>
         <h1>{ANALYTICS_TITLE}</h1>
         <ImpersonationNotice />

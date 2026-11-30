@@ -1,4 +1,5 @@
 import ImpersonationNotice from '../common/components/ImpersonationNotice';
+import GuideHelpLink from '../common/components/GuideHelpLink';
 import { useAuth } from '../common/contexts/authHooks';
 import { usePageTitle } from '../common/hooks/usePageTitle';
 import { HOME_TITLE, SUBSITES, subsiteForPath } from '../subsites';
@@ -32,6 +33,7 @@ export default function AdminPage() {
               {subsite.name}
             </a>
           ))}
+          <GuideHelpLink />
         </nav>
         <h1>{ADMIN_TITLE}</h1>
         <ImpersonationNotice />

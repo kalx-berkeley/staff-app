@@ -23,6 +23,12 @@ commit:
 
 `frontend/src/guideCoverage.test.ts` fails when a route in a sub-site's
 `*App.tsx` has no guide page, or a page covers a route that no longer exists.
+
+Each page of the site also has a **Help** link to the guide page about what
+people mostly do there, set in `frontend/src/common/guideLinks.ts`. A new page
+needs an entry there too: `frontend/src/guideLinks.test.ts` fails when a route
+has none, and when an entry's guide page is missing or has been retitled (so
+renaming or moving a guide page means updating its entries).
 The "Build Staff Guide" CI check fails on a broken link inside the guide, or
 a page whose clip hasn't been recorded. Both stop a deploy.
 

@@ -69,6 +69,14 @@ Two constraints shape the design:
 2. **The pass giveaway** (pages 11–54).
 3. **KALX Staff Admin, KALX Staff Analytics and Short Links** (pages 55–63).
 4. **In-app contextual help links**, with a test that each link's page exists.
+   Built 2026-11-30: `frontend/src/common/guideLinks.ts` maps each route to
+   the guide page about what people mostly do there (with its title), and
+   `GuideHelpLink` shows it as **Help** in the pass giveaway's menu and in the
+   "Staff sites" header of Admin, Analytics, the Directory and Workforms.
+   Pages with no guide page yet (the Directory and Workforms) go to the
+   guide's home page. `frontend/src/guideLinks.test.ts` fails on a route with
+   no entry, an entry for a route that's gone, or an entry whose guide page
+   is missing or retitled.
 5. **KALX Staff Directory and KALX Workforms**, once those sites settle,
    including the DJ Quiz deadlines section of KALX Staff Admin.
 
