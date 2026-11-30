@@ -1,0 +1,41 @@
+---
+title: Link a caller's phone numbers
+description: Some callers give a different number each time they win. Link them so the win frequency limit sees one person.
+sidebar:
+  order: 27
+roles: [promotions]
+---
+
+import Clip from '../../../../components/Clip.astro';
+
+A venue's win frequency limit checks the winner's phone number. Some callers
+give a different number each time they win, so the limit never catches them.
+Linking their numbers makes the limit check all of them together.
+
+<Clip name="linked-callers" alt="On the Admin page's Linked Callers, a suggestion for Jamie Torres with two spellings and two numbers, clicking Link checked numbers, then Link these numbers." />
+
+## Steps
+
+1. In the Promotions view, click **Admin** and find **Linked Callers**.
+2. Under **Suggestions**, the site lists on-air winners with similar names
+   and different numbers. For each one:
+   - If they're one person, check their numbers and click **Link checked
+     numbers**, then **Link these numbers**. You can add a note saying why.
+   - If they aren't, click **Not the same person**.
+   - If the name is just common, click **Name too common**, so it's not
+     suggested again.
+3. To link numbers the suggestions miss, such as a nickname, use **Link by
+   hand**: search by name or phone number, check the numbers and link them.
+
+## What happens next
+
+- The venue's limit counts wins under any of the linked numbers. When a DJ
+  types in a caller who won under a linked number, the warning says so,
+  without showing the other number.
+- KALX Staff Analytics counts a linked caller as one repeat winner.
+- Every change is recorded in the audit log, and can be undone from **Linked
+  callers**.
+
+## Related
+
+- [Limit how often one caller can win](/guide/pass-giveaway/promotions/win-limit/)
