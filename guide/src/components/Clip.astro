@@ -5,6 +5,11 @@
  * <viewport>.mp4 with a <viewport>.jpg poster, or a <viewport>.png still.
  * With both desktop and phone files, a Desktop | Phone toggle picks one; the
  * choice is shared by every clip and remembered across pages.
+ *
+ * A clip plays once when it scrolls into view, with a progress bar, and stops
+ * on its last frame (the task done) with a Replay button. Clicking it pauses
+ * and resumes. It doesn't loop: a loop makes it hard to tell where the task
+ * starts.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -35,7 +40,7 @@ if (variants.length === 0) {
 const both = variants.length > 1;
 ---
 
-<figure class:list={['clip', { 'clip--both': both }]}>
+<figure class:list={['clip', 'not-content', { 'clip--both': both }]}>
   {
     both && (
       <div class="clip__toggle" role="group" aria-label="Show the recording for">
@@ -46,18 +51,27 @@ const both = variants.length > 1;
   }
   {
     variants.map((variant) => (
-      <div class={`clip__frame clip__frame--${variant.viewport}`} data-viewport={variant.viewport}>
+      <div class={`clip__frame clip__frame--${variant.viewport}`}>
         {variant.video ? (
-          <video
-            src={variant.video}
-            poster={variant.image}
-            muted
-            loop
-            playsinline
-            preload="metadata"
-            aria-label={alt}
-            data-clip-video
-          />
+          <div class="clip__player" data-clip-player>
+            <video
+              src={variant.video}
+              poster={variant.image}
+              muted
+              playsinline
+              preload="metadata"
+              aria-label={alt}
+            />
+            <div class="clip__progress" aria-hidden="true">
+              <div class="clip__progress-bar" />
+            </div>
+            <button type="button" class="clip__overlay clip__overlay--replay" data-clip-replay hidden>
+              <span aria-hidden="true">↻</span> Replay
+            </button>
+            <button type="button" class="clip__overlay clip__overlay--play" data-clip-play hidden>
+              <span aria-hidden="true">▶</span> Play
+            </button>
+          </div>
         ) : (
           <img src={variant.image} alt={alt} loading="lazy" />
         )}
@@ -79,30 +93,69 @@ const both = variants.length > 1;
 
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Play only the clips that are visible, and on screen
-  const observer = new IntersectionObserver((entries) => {
-    for (const entry of entries) {
-      const video = entry.target as HTMLVideoElement;
-      if (entry.isIntersecting && !reduceMotion && !video.dataset.paused) {
-        void video.play().catch(() => {});
-      } else {
-        video.pause();
-      }
-    }
-  });
+  for (const player of document.querySelectorAll<HTMLElement>('[data-clip-player]')) {
+    const video = player.querySelector('video')!;
+    const bar = player.querySelector<HTMLElement>('.clip__progress-bar')!;
+    const replay = player.querySelector<HTMLButtonElement>('[data-clip-replay]')!;
+    const play = player.querySelector<HTMLButtonElement>('[data-clip-play]')!;
+    let started = false;
+    let visible = false;
 
-  for (const video of document.querySelectorAll<HTMLVideoElement>('video[data-clip-video]')) {
-    if (reduceMotion) video.controls = true;
-    observer.observe(video);
+    // A smooth bar: timeupdate only fires a few times a second
+    const draw = () => {
+      if (video.duration) bar.style.transform = `scaleX(${video.currentTime / video.duration})`;
+      if (!video.paused) requestAnimationFrame(draw);
+    };
+    const start = () => {
+      replay.hidden = true;
+      play.hidden = true;
+      started = true;
+      void video.play().catch(() => {
+        play.hidden = false;
+      });
+    };
+
+    video.addEventListener('play', () => requestAnimationFrame(draw));
+    video.addEventListener('ended', () => {
+      bar.style.transform = 'scaleX(1)';
+      replay.hidden = false;
+    });
+    replay.addEventListener('click', () => {
+      video.currentTime = 0;
+      start();
+    });
+    play.addEventListener('click', start);
     video.addEventListener('click', () => {
-      if (video.paused) {
-        delete video.dataset.paused;
-        void video.play();
-      } else {
-        video.dataset.paused = '1';
+      if (video.ended) return;
+      if (video.paused) start();
+      else {
         video.pause();
+        play.hidden = false;
       }
     });
+
+    // Play once, the first time the clip is on screen (and shown: the other
+    // viewport's clip is hidden until the toggle picks it)
+    const maybeStart = () => {
+      if (!started && visible && video.offsetParent !== null) start();
+    };
+    if (reduceMotion) {
+      // No autoplay for people who've asked for less motion
+      play.hidden = false;
+    } else {
+      new IntersectionObserver(
+        ([entry]) => {
+          visible = entry.isIntersecting;
+          if (visible) maybeStart();
+          else if (!video.paused) {
+            video.pause();
+            play.hidden = false;
+          }
+        },
+        { threshold: 0.5 },
+      ).observe(player);
+      player.addEventListener('clip:shown', maybeStart);
+    }
   }
 
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-clip-viewport]')) {
@@ -110,6 +163,9 @@ const both = variants.length > 1;
       const viewport = button.dataset.clipViewport!;
       root.dataset.clipViewport = viewport;
       localStorage.setItem(KEY, viewport);
+      for (const player of document.querySelectorAll('[data-clip-player]')) {
+        player.dispatchEvent(new Event('clip:shown'));
+      }
     });
   }
 </script>
@@ -120,26 +176,97 @@ const both = variants.length > 1;
   }
   .clip__toggle {
     display: inline-flex;
+    align-items: stretch;
     margin-bottom: 0.5rem;
     border: 1px solid var(--sl-color-gray-5);
     border-radius: 0.4rem;
     overflow: hidden;
   }
   .clip__toggle button {
+    margin: 0;
     font: inherit;
     font-size: var(--sl-text-sm);
-    padding: 0.2rem 0.8rem;
+    line-height: 1.5;
+    padding: 0.25rem 0.9rem;
     border: 0;
     background: transparent;
     color: var(--sl-color-gray-2);
     cursor: pointer;
+  }
+  .clip__toggle button + button {
+    border-left: 1px solid var(--sl-color-gray-5);
   }
   :global([data-clip-viewport='desktop']) .clip__toggle [data-clip-viewport='desktop'],
   :global([data-clip-viewport='phone']) .clip__toggle [data-clip-viewport='phone'] {
     background: var(--sl-color-accent);
     color: var(--sl-color-black);
   }
-  .clip__frame video,
+  :global([data-theme='light']) .clip__toggle [data-clip-viewport] {
+    color: var(--sl-color-gray-2);
+  }
+  :global([data-theme='light'][data-clip-viewport='desktop']) .clip__toggle [data-clip-viewport='desktop'],
+  :global([data-theme='light'][data-clip-viewport='phone']) .clip__toggle [data-clip-viewport='phone'] {
+    color: #fff;
+  }
+  .clip__player {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    border: 1px solid var(--sl-color-gray-5);
+    border-radius: 0.5rem;
+    overflow: hidden;
+    box-shadow: var(--sl-shadow-md);
+    line-height: 0;
+  }
+  .clip__player video {
+    display: block;
+    max-width: 100%;
+    height: auto;
+    cursor: pointer;
+  }
+  .clip__frame--phone video {
+    max-height: 70vh;
+    width: auto;
+  }
+  .clip__progress {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 4px;
+    background: rgba(0, 0, 0, 0.12);
+  }
+  .clip__progress-bar {
+    height: 100%;
+    background: var(--sl-color-accent);
+    transform: scaleX(0);
+    transform-origin: left;
+  }
+  /* In a corner, so the last frame (the task done) stays readable */
+  .clip__overlay {
+    position: absolute;
+    right: 0.75rem;
+    bottom: 1rem;
+    margin: 0;
+    padding: 0.4rem 1rem;
+    font: inherit;
+    font-size: var(--sl-text-sm);
+    font-weight: 600;
+    line-height: 1.4;
+    color: #fff;
+    background: rgba(17, 24, 39, 0.82);
+    border: 0;
+    border-radius: 999px;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+    cursor: pointer;
+  }
+  .clip__overlay:hover,
+  .clip__overlay:focus-visible {
+    background: var(--sl-color-accent);
+  }
+  .clip__overlay[hidden] {
+    display: none;
+  }
   .clip__frame img {
     display: block;
     max-width: 100%;
@@ -147,15 +274,10 @@ const both = variants.length > 1;
     border: 1px solid var(--sl-color-gray-5);
     border-radius: 0.5rem;
     box-shadow: var(--sl-shadow-md);
-    cursor: pointer;
   }
-  .clip__frame--phone video,
   .clip__frame--phone img {
     max-height: 70vh;
     width: auto;
-  }
-  .clip__frame img {
-    cursor: default;
   }
   .clip--both .clip__frame {
     display: none;

@@ -81,7 +81,9 @@ to the staff site with a path outside `/guide/` (`/pass-giveaway/`).
 
 Each clip is recorded by a script in `capture/scripts/<name>.mjs`, and saved
 to `public/clips/<name>/` as `desktop.mp4` and `phone.mp4` with `.jpg`
-posters (or `.png` stills). The recordings are committed. Show one with:
+posters (or `.png` stills). The recordings are committed. On the page, a
+clip plays once when it scrolls into view, with a progress bar, and stops on
+its last frame with a Replay button; it never loops. Show one with:
 
 ```mdx
 import Clip from '../../../components/Clip.astro';
@@ -104,6 +106,8 @@ Each recording starts the backend on a fresh database seeded by
 2026, 2:30pm Pacific (`backend/scripts/run_guide_backend.py`), and the Vite
 dev server. It needs `backend/venv` and `frontend/node_modules`. A script that
 fails leaves `capture/failed-<name>-<viewport>.png` showing where it stopped.
+`GUIDE_KEEP_FRAMES=1` keeps a recording's raw frames, and says where, for
+checking what a clip shows frame by frame.
 
 Playwright needs Chromium: `npx playwright install chromium` in `capture/`
 (not needed in the Claude sandbox, which has it). If `npm install` warns that
@@ -124,14 +128,22 @@ export default {
     await s.open('/pass-giveaway/promotions/shows');   // recording starts here
     await s.click(page.getByRole('link', { name: 'New Show' }));
     await s.type(page.getByLabel('Event Name'), 'Juniper Wade');
-    await s.zoomTo(page.getByText('Pass Pairs'));       // zoom into something small
-    await s.zoomOut();
+    await s.highlight(page.getByText('Pass Pairs'));     // ring what the steps mention
     await s.point(page.getByRole('button', { name: 'Save' }));  // point without clicking
   },
 };
 ```
 
-- `s.click`, `s.type` and `s.point` move a visible cursor (a tap on phones).
+- `s.click`, `s.type`, `s.point` and `s.highlight` move a visible cursor (a
+  tap on phones).
+- `s.highlight(locator)` rings an element and dims the rest of the page for a
+  moment. Use it on whatever the page's text points the reader to, so they
+  know where to look.
+- Zoom (`s.zoomTo(locator)` then `s.zoomOut()`) only when something would be
+  too small to read in the clip otherwise, which is rare at these sizes. It
+  points at and rings the element first, so the zoom has a visible reason.
+  Never zoom just for emphasis: that's what `s.highlight` is for.
+- End on the result of the task: the last frame is what the clip stops on.
 - `s.isPhone` is true for the phone recording; branch on it where the phone
   layout differs, e.g. opening the menu with
   `page.getByRole('button', { name: 'Open navigation' })`.

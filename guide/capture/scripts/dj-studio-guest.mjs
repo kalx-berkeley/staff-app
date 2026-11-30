@@ -7,7 +7,7 @@ export default {
     await s.open('/pass-giveaway/dj');
     await page.getByRole('heading', { name: 'Available Shows' }).waitFor();
     if (s.isPhone) await s.click(page.getByRole('button', { name: 'Open navigation' }));
-    await s.point(page.getByText('DJ Guest'), 1200);
-    await s.point(page.getByRole('link', { name: 'Help' }), 1200);
+    await s.highlight(page.getByText('DJ Guest'));
+    await s.highlight(page.getByRole('link', { name: 'Help' }));
   },
 };
