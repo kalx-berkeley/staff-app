@@ -103,7 +103,7 @@ npm run capture -- --all                 # every clip
 
 Each recording starts the backend on a fresh database seeded by
 `backend/scripts/seed_guide.py`, with the clock frozen at Thursday 12 March
-2026, 2:30pm Pacific (`backend/scripts/run_guide_backend.py`), and the Vite
+2026, 3:30pm Pacific (`backend/scripts/run_guide_backend.py`), and the Vite
 dev server. It needs `backend/venv` and `frontend/node_modules`. A script that
 fails leaves `capture/failed-<name>-<viewport>.png` showing where it stopped.
 `GUIDE_KEEP_FRAMES=1` keeps a recording's raw frames, and says where, for
@@ -135,7 +135,18 @@ export default {
 ```
 
 - `s.click`, `s.type`, `s.point` and `s.highlight` move a visible cursor (a
-  tap on phones).
+  tap on phones). `s.select(locator, label)` picks an option in a select,
+  `s.check(locator)` ticks a box, `s.selectText(locator, text)` drags across
+  some text (as when tagging a band), and `s.nav(name)` clicks a link in the
+  pass giveaway's menu, opening it first on a phone.
+- `s.card(name)` is a venue, promoter or show card in a list, by its name.
+- `lib/flows.mjs` has shared steps: `showId(name)` for a seeded show's ID,
+  `startNewShow(s, {...})` and `openAdvanced(s)`. `lib/fakes.mjs` answers
+  for outside services the recording can't reach, such as
+  `fakeMusicBrainz(page, artists)`.
+- Browser confirmations (`confirm()`) are accepted automatically.
+- The seeded spin match only pops up in scripts with `spinMatches: true`;
+  elsewhere it would cover the bottom of the DJ pages.
 - `s.highlight(locator)` rings an element and dims the rest of the page for a
   moment. Use it on whatever the page's text points the reader to, so they
   know where to look.
@@ -154,3 +165,5 @@ export default {
   it is invented except the venues, which are real Bay Area venues. Never put
   a real person in it.
 - Keep clips short: one task, 10–30 seconds.
+- Run one capture at a time: two would share the app's ports, and it
+  refuses to start while another is running.
