@@ -31,8 +31,6 @@ const EXEMPT: Record<string, string> = {};
 // Sub-sites whose guide pages are still to be written, by phase of
 // docs/guide/specs/staff-guide/plan.md. Remove a prefix once its pages exist.
 const PENDING_PREFIXES = [
-  '/admin', // phase 3
-  '/analytics', // phase 3
   '/directory', // phase 5
   '/workforms', // phase 5
 ];

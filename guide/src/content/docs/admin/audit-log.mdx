@@ -1,0 +1,34 @@
+---
+title: Search the audit log
+description: Find out who did what on the site, and when.
+sidebar:
+  order: 2
+roles: [site-admins, promotions-admins]
+---
+
+import Clip from '../../../components/Clip.astro';
+
+Every change on the staff site is recorded: shows created and closed, passes
+claimed and released, giveaways, emails sent, and admin actions. When
+someone asks "what happened to my pass?" or "who changed this show?", the
+audit log has the answer.
+
+<Clip name="audit-log" alt="The Audit Log: choosing Radio Pass Giveaway, typing pass_claimed as the event type, clicking Load, and the matching entries." />
+
+## Steps
+
+1. In **KALX Staff Admin**, scroll to **Audit Log**.
+2. Pick the dates in **From** and **To**.
+3. Narrow it down, if you like:
+   - **Area**: which part of the site, such as **Radio Pass Giveaway**.
+   - **Event type**, such as `pass_claimed` or `show_closed`. As you type,
+     the event types in the log are suggested.
+   - **Actor email**: who did it, also suggested as you type.
+4. Click **Load**. Each entry has its time (Pacific), who did it, what it
+   was done to, and the details.
+
+Promotions admins only see the Radio Pass Giveaway's entries.
+
+## Related
+
+- [See scheduled jobs](/guide/admin/jobs/)
