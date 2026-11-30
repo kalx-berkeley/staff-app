@@ -31,9 +31,6 @@ const EXEMPT: Record<string, string> = {};
 // Sub-sites whose guide pages are still to be written, by phase of
 // docs/guide/specs/staff-guide/plan.md. Remove a prefix once its pages exist.
 const PENDING_PREFIXES = [
-  '/pass-giveaway/promotions', // phase 2
-  '/pass-giveaway/staff', // phase 2
-  '/pass-giveaway/dj', // phase 2
   '/admin', // phase 3
   '/analytics', // phase 3
   '/directory', // phase 5
@@ -89,7 +86,8 @@ export function parseRoutes(source: string, basePath: string): ParsedRoute[] {
       full = own ? `${parent.replace(/\/$/, '')}/${own}` : parent;
     }
     full = full || '/';
-    if (pathMatch || isIndex) {
+    // A route with child routes is a layout around them, not a page
+    if ((pathMatch || isIndex) && selfClosing) {
       routes.push({
         path: full,
         redirect:
@@ -145,7 +143,7 @@ function coveredRoutes(): Map<string, string[]> {
 }
 
 describe('parseRoutes', () => {
-  it('joins nested paths and skips redirects and layout routes', () => {
+  it('joins nested paths, and lists pages but not the layouts around them', () => {
     const source = `
       <Routes>
         <Route path="/" element={<RoleBasedRedirect />} />
@@ -160,7 +158,6 @@ describe('parseRoutes', () => {
       </Routes>`;
     expect(parseRoutes(source, '/pass-giveaway')).toEqual([
       { path: '/pass-giveaway', redirect: true },
-      { path: '/pass-giveaway/staff', redirect: false },
       { path: '/pass-giveaway/staff', redirect: true },
       { path: '/pass-giveaway/staff/shows/:id', redirect: false },
       { path: '/pass-giveaway/staff/profile', redirect: false },

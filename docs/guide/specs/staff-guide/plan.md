@@ -128,7 +128,8 @@ Each line is one task page. Pages marked ⏱ probably need only a still.
 30. Find shows (filters, sort by close date).
 31. Pre-assign a pass pair to a DJ (suggestions, on-air dates, blackout
     window, leave).
-32. Fix a guest's name on the guest list.
+32. Fix a guest's name on the guest list. *(Built in the staff section: it's
+    the staff member who claimed the pass who fixes it.)*
 33. Re-credit a giveaway to the right DJ (Promotions → Admin).
 34. Link a caller's phone numbers (Linked Callers).
 35. Check upcoming auto-closes and lottery draws. ⏱

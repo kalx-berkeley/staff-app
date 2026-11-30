@@ -1,0 +1,41 @@
+---
+title: Schedule a show to close itself
+description: Have a show close and send its guest list at the planned close, without anyone doing it by hand.
+sidebar:
+  order: 19
+roles: [promotions]
+covers: ['/pass-giveaway/promotions/shows/:id/edit']
+---
+
+import Clip from '../../../../components/Clip.astro';
+
+Every show has a planned close: when its giveaway should end and its guest
+list should go to the venue. The site can do the closing for you at exactly
+that time, so a show doesn't stay open because nobody got to it.
+
+<Clip name="auto-close" alt="Editing a show, checking its planned close, ticking Automatically close show at this time, and updating it." />
+
+## Steps
+
+1. Open the show and click **Edit**.
+2. Check the **Close Date** and **Close Time** under **Planned Close Date /
+   Time (Pacific)**.
+3. Tick **Automatically close show at this time and email the guest list to
+   the KALX promotions reps for this venue**.
+4. Click **Update Show**.
+
+New shows have it ticked already. A venue can pre-fill how many hours before
+the show its planned close is (see [New Show Defaults](/guide/pass-giveaway/promotions/venue-defaults/)).
+
+## What happens next
+
+- At the planned close, the show closes, exactly as if you'd clicked **Close
+  Show** (see [Close a show](/guide/pass-giveaway/promotions/close-show/)).
+- A show that still isn't closed after its date gets a reminder email to its
+  promotions reps every day until it is.
+- The pass giveaway's admin page lists every show waiting to close (see
+  [Check upcoming auto-closes](/guide/pass-giveaway/promotions/schedules/)).
+
+## Related
+
+- [Close a show and send the guest list](/guide/pass-giveaway/promotions/close-show/)

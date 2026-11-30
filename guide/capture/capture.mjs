@@ -9,7 +9,9 @@ import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright';
 import {
+  BACKEND_PORT,
   CAPTURE_DIR,
+  FRONTEND_PORT,
   CLIPS_DIR,
   GUIDE_NOW,
   NETWORKS,
@@ -39,6 +41,18 @@ function headersFor(as) {
   if (as in NETWORKS) return NETWORKS[as];
   if (as in USERS) return { 'X-Forwarded-User': USERS[as] };
   throw new Error(`Unknown "as": ${as}. Use a key of USERS or NETWORKS in lib/config.mjs`);
+}
+
+// Two runs at once would share the ports, and each would stop the other's app
+for (const port of [BACKEND_PORT, FRONTEND_PORT]) {
+  const inUse = await fetch(`http://127.0.0.1:${port}/`).then(
+    () => true,
+    () => false,
+  );
+  if (inUse) {
+    console.error(`Port ${port} is in use: is another capture running? Wait for it to finish.`);
+    process.exit(2);
+  }
 }
 
 const stopFrontend = await startFrontend();
@@ -79,6 +93,15 @@ try {
       await installOverlay(context);
       const page = await context.newPage();
       await page.clock.install({ time: GUIDE_NOW });
+      // A clip confirms what it asks for (Playwright would dismiss it)
+      page.on('dialog', (dialog) => dialog.accept());
+      // The seed has a spin match, whose pop-up would cover the bottom of the
+      // DJ pages, so only the clips that ask for it (spinMatches: true) get it
+      if (!script.spinMatches) {
+        await page.route(/\/api\/dj\/spin-matches/, (route) =>
+          route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+        );
+      }
       const s = createSession(page, {
         isPhone: viewportName === 'phone',
         outDir: path.join(CLIPS_DIR, name),
@@ -92,7 +115,15 @@ try {
       } catch (error) {
         failed = true;
         console.log('failed');
-        console.error(error);
+        // The message names the step and what it was waiting for
+        console.error(String(error.message ?? error).split('\n').slice(0, 6).join('\n'));
+        console.error(`  on ${page.url()}`);
+        // Scrolled to the top, where pages show their errors
+        await page
+          .evaluate(() => {
+            for (const el of document.querySelectorAll('*')) if (el.scrollTop > 0) el.scrollTop = 0;
+          })
+          .catch(() => {});
         await page.screenshot({ path: path.join(CAPTURE_DIR, `failed-${name}-${viewportName}.png`) });
       } finally {
         await context.close();

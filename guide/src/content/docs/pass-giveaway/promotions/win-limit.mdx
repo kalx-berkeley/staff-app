@@ -1,0 +1,39 @@
+---
+title: Limit how often one caller can win
+description: Stop the same listener winning at a venue too often, or share one limit across a venue's sister venues.
+sidebar:
+  order: 3
+roles: [promotions]
+---
+
+import Clip from '../../../../components/Clip.astro';
+
+Some listeners call in for every giveaway. A venue can ask that the same
+person not win its passes too often, so more listeners get a turn. The site
+checks each winner's phone number against the venue's limit.
+
+<Clip name="win-limit" alt="Editing Ivy Room, setting Win Frequency Limit (days) to 60, and updating the venue." />
+
+## Steps
+
+1. Click **Venues**, then **Edit** on the venue.
+2. In **Win Frequency Limit (days)**, type the fewest days allowed between
+   two wins by the same phone number. Leave it blank for no limit.
+3. If the venue is one of several owned by the same company, which share one
+   limit, pick the venue that holds the limit in **Shares a win frequency
+   limit with** instead. Wins at any of them then count against that one
+   limit.
+4. Click **Update Venue**.
+
+## What happens next
+
+- When a DJ types in a winner who won at the venue (or a sister venue) too
+  recently, the DJ page warns them and names the earlier win.
+- Promotions can link phone numbers that belong to the same caller, so the
+  limit checks all of them. See
+  [Link a caller's phone numbers](/guide/pass-giveaway/promotions/linked-callers/).
+
+## Related
+
+- [Give away a pass pair on air](/guide/pass-giveaway/dj/give-away/)
+- [Link a caller's phone numbers](/guide/pass-giveaway/promotions/linked-callers/)

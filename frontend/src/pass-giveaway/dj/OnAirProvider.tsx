@@ -13,9 +13,16 @@ const POLL_MS = 30_000;
 const sameInstant = (a: string | null, b: string | null) =>
   !!a && !!b && Date.parse(a) === Date.parse(b);
 
-const OnAirProvider = ({ children }: { children: ReactNode }) => {
+const OnAirProvider = ({
+  children,
+  enabled = true,
+}: {
+  children: ReactNode;
+  /** False for visitors the on-air endpoint would refuse: then it's never asked. */
+  enabled?: boolean;
+}) => {
   const [info, setInfo] = useState<OnAirInfo | null>(null);
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(!enabled);
   const [switchTo, setSwitchTo] = useState<string | null>(() => savedSwitch());
   const changeoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -32,10 +39,11 @@ const OnAirProvider = ({ children }: { children: ReactNode }) => {
   }, []);
 
   useEffect(() => {
+    if (!enabled) return;
     refresh();
     const timer = setInterval(refresh, POLL_MS);
     return () => clearInterval(timer);
-  }, [refresh]);
+  }, [refresh, enabled]);
 
   // Look again right after the current slot ends and when the next starts
   useEffect(() => {

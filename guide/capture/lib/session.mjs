@@ -247,6 +247,82 @@ export function createSession(page, { isPhone, outDir, viewportName }) {
       await pause(500);
     },
 
+    /**
+     * Click a link in the pass giveaway's menu, opening the menu first on a
+     * phone, where it's behind ☰.
+     */
+    async nav(name) {
+      if (isPhone) await s.click(page.getByRole('button', { name: 'Open navigation' }));
+      await s.click(page.getByRole('link', { name, exact: true }));
+    },
+
+    /**
+     * The card (venue, promoter or show) with this name in a list's cards
+     * view.
+     */
+    card(name) {
+      return page
+        .locator('.venue-card, .show-card')
+        .filter({ has: page.getByRole('heading', { name, exact: true }) });
+    },
+
+    /**
+     * Select some of an element's text with a mouse drag, as someone would
+     * to tag a band in an event name.
+     */
+    async selectText(locator, text) {
+      await locator.evaluate((el) => el.scrollIntoView({ block: 'center' }));
+      const rect = await locator.evaluate((el, text) => {
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          const at = node.textContent.indexOf(text);
+          if (at === -1) continue;
+          const range = document.createRange();
+          range.setStart(node, at);
+          range.setEnd(node, at + text.length);
+          const box = range.getBoundingClientRect();
+          return { left: box.left, right: box.right, y: box.top + box.height / 2 };
+        }
+        return null;
+      }, text);
+      if (!rect) throw new Error(`"${text}" isn't in ${locator}`);
+      await moveTo(rect.left + 1, rect.y);
+      await page.mouse.move(rect.left + 1, rect.y);
+      await page.mouse.down();
+      const steps = 12;
+      for (let i = 1; i <= steps; i++) {
+        const x = rect.left + 1 + ((rect.right - rect.left - 2) * i) / steps;
+        await page.mouse.move(x, rect.y);
+        await page.evaluate(({ x, y }) => {
+          const el = document.getElementById('guide-cursor');
+          if (el) {
+            el.style.transitionDuration = '0ms';
+            el.style.transform = `translate(${x}px, ${y}px)`;
+          }
+        }, { x, y: rect.y });
+        cursor = { x, y: rect.y };
+        await pause(35);
+      }
+      await page.mouse.up();
+      await pause(600);
+    },
+
+    /** Pick an option in a <select>, by its label. */
+    async select(locator, label) {
+      await pointAt(locator);
+      await ripple();
+      await locator.selectOption({ label });
+      await pause(600);
+    },
+
+    /** Tick (or untick) a checkbox or radio button. */
+    async check(locator, checked = true) {
+      await pointAt(locator);
+      await ripple();
+      await locator.setChecked(checked);
+      await pause(500);
+    },
+
     /** Point at an element without clicking it, and linger. */
     async point(locator, ms = 900) {
       await pointAt(locator);
