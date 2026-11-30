@@ -7,8 +7,8 @@ export const CAPTURE_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.u
 export const REPO = path.resolve(CAPTURE_DIR, '..', '..');
 export const CLIPS_DIR = path.join(REPO, 'guide', 'public', 'clips');
 
-// The guide's "today", 2:30pm Pacific on Thursday 12 March 2026. Keep it in
-// step with GUIDE_NOW in backend/scripts/seed_guide.py.
+// The guide's "today", 3:30pm Pacific (daylight saving time) on Thursday 12
+// March 2026. Keep it in step with GUIDE_NOW in backend/scripts/seed_guide.py.
 export const GUIDE_NOW = new Date('2026-03-12T22:30:00Z');
 
 export const BACKEND_PORT = 8430;
@@ -24,6 +24,13 @@ export const USERS = {
   'new-staff': 'lee.nakamura@example.com',
   publicity: 'priya.raman@example.com',
   'site-admin': 'jordan.ellis@example.com',
+  // A Sublist DJ who owns and DJs the Specialty Music Show "Lost Frequencies"
+  'show-dj': 'marisol.vega@example.com',
+  // On the staff of the Talk & Info Show "Bay Area Bulletin"
+  'talk-show': 'theo.brandt@example.com',
+  kenji: 'kenji.ito@example.com',
+  // Under 21
+  ava: 'ava.chen@example.com',
   // A Google account that isn't anyone's KALX address
   'wrong-account': 'sam.okafor.music@example.com',
 };

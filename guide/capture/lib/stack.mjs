@@ -60,6 +60,9 @@ export async function startBackend() {
         DATABASE_URL: `sqlite:///${path.join(work, 'guide.db')}`,
         ENVIRONMENT: 'production',
         CORS_ORIGINS: BASE_URL,
+        // Spin matches only run with a Spinitron key. The seeded schedule and
+        // spins are cached, so nothing asks Spinitron while they're fresh.
+        SPINITRON_API_KEY: 'guide-placeholder',
         // Nothing listens there, so no email goes anywhere
         LOCAL_SMTP_PORT: '2',
         STAFF_PHOTO_DIR: path.join(work, 'photos'),

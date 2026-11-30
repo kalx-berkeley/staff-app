@@ -259,8 +259,8 @@ two-month lookback, with no limit on future dates), complete with the performanc
   within 4 hours of the giveaway and before the show closes.
 - **Clothespin** reserves one unclaimed pass pair for today under the on-air identity, and
   Release Reservation gives a pre-assigned pair back. Reserved pairs show their reservation date.
-- **DJ view preview** — promotions staff away from the DJ studio can use the DJ giveaway form,
-  checks included, but Give Away and Tried only pretend to save.
+- **DJ view preview** — promotions staff away from the DJ studio can see the DJ pages and the
+  giveaway form as DJs see them, view only: Give Away and Tried are turned off.
 - **Spinitron on-air schedule sync** — the app polls Spinitron's schedule API every hour (12-hour
   lookahead, also refreshed immediately on startup) and caches who's on air and when each show
   changes over, which feeds the on-air identity.

@@ -5,10 +5,21 @@ import SpinMatchNotifier from './SpinMatchNotifier';
 import OnAirBanner from './OnAirBanner';
 import OnAirProvider from './OnAirProvider';
 import { clearGiveawayOutcome } from './giveawayOutcome';
+import { useAuth } from '../../common/contexts/authHooks';
 
 const DJLayout = () => {
   const [navOpen, setNavOpen] = useState(false);
   const { pathname } = useLocation();
+  const { user } = useAuth();
+  // Who's on air and spin matches are only for the DJ studio and promotions
+  // (check_dj_access). Station office visitors are here for Winner Search
+  // alone, and asking for them got a 401, which sent the page back to the
+  // start of the sub-site.
+  const usesDjEndpoints = !(
+    user?.is_station_office_network &&
+    !user.is_dj_network &&
+    user.role !== 'promotions'
+  );
 
   // The giveaway page's outcome is only for the show page it returns to. If
   // the DJ goes anywhere else, a later visit to that show mustn't see it.
@@ -31,7 +42,7 @@ const DJLayout = () => {
   }, [navOpen]);
 
   return (
-    <OnAirProvider>
+    <OnAirProvider enabled={usesDjEndpoints}>
     <div className="dj-layout">
       <div className="mobile-topbar">
         <button
@@ -72,10 +83,10 @@ const DJLayout = () => {
         </div>
       </nav>
       <main className="dj-content">
-        <OnAirBanner />
+        {usesDjEndpoints && <OnAirBanner />}
         <Outlet />
       </main>
-      <SpinMatchNotifier />
+      {usesDjEndpoints && <SpinMatchNotifier />}
     </div>
     </OnAirProvider>
   );

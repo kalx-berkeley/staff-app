@@ -52,16 +52,20 @@ def main() -> None:
 
     import uvicorn
     from alembic import command
+    from fastapi.testclient import TestClient
     from alembic.config import Config
 
     from app.database import SessionLocal
     from app.main import app
-    from seed_guide import seed
+    from seed_guide import act, seed
 
     command.upgrade(Config(str(BACKEND / "alembic.ini")), "head")
     session = SessionLocal()
     try:
         seed(session)
+        # What people would do on the site, through its own API
+        with TestClient(app) as client:
+            act(client, session)
     finally:
         session.close()
     uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
