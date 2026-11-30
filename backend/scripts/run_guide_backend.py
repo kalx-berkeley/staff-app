@@ -57,7 +57,7 @@ def main() -> None:
 
     from app.database import SessionLocal
     from app.main import app
-    from seed_guide import act, seed
+    from seed_guide import act, history, seed
 
     command.upgrade(Config(str(BACKEND / "alembic.ini")), "head")
     session = SessionLocal()
@@ -66,6 +66,7 @@ def main() -> None:
         # What people would do on the site, through its own API
         with TestClient(app) as client:
             act(client, session)
+        history(session)
     finally:
         session.close()
     uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")

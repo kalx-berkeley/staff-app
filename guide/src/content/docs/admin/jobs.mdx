@@ -1,0 +1,32 @@
+---
+title: See scheduled jobs and run one now
+description: Check when the site's nightly syncs and clean-ups last ran, and run one by hand.
+sidebar:
+  order: 1
+roles: [site-admins, promotions-admins]
+covers: ['/admin']
+---
+
+import Clip from '../../../components/Clip.astro';
+
+Much of the staff site keeps itself up to date: it copies staff from Airtable
+every night, syncs the feature bin, KALX Live! and Spinitron, cleans up
+pre-assignments, and more. **Scheduled Jobs** shows when each last ran. When
+something looks out of date, such as a new staff member who can't sign in
+yet, check here first, and run the job now instead of waiting for tonight.
+
+<Clip name="admin-jobs" alt="KALX Staff Admin's Scheduled Jobs, clicking Run Now on Expire stale DJ pre-assignments, and its result." />
+
+## Steps
+
+1. Open **KALX Staff Admin** from the home page.
+2. **Scheduled Jobs** lists every job, which part of the site it's for, and
+   its **Last Run** and **Next Run**.
+3. To run one now, click **Run Now**. The **Result** column says what it did.
+
+Promotions admins can see the jobs but not run them. A few jobs only run on
+their schedule.
+
+## Related
+
+- [Search the audit log](/guide/admin/audit-log/)
