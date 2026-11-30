@@ -6,10 +6,9 @@ export default {
     const { page } = s;
     await s.open('/pass-giveaway/');
     await page.getByRole('heading', { name: /can't access/ }).waitFor();
-    await s.zoomTo(page.getByText("You're signed in as"), 1.5);
-    await s.pause(800);
-    await s.zoomOut();
-    await s.point(page.getByText('Find your KALX email address.'), 1500);
-    await s.point(page.getByRole('link', { name: 'Log out' }), 1500);
+    // The account you're signed in as, then what to do about it
+    await s.highlight(page.getByText("You're signed in as"), 2200);
+    await s.highlight(page.getByRole('listitem').filter({ hasText: 'Find your KALX email address.' }));
+    await s.highlight(page.getByRole('link', { name: 'Log out' }), 1500);
   },
 };

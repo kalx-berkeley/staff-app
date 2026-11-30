@@ -5,7 +5,7 @@ export default {
   async run(s) {
     const { page } = s;
     await s.open('/pass-giveaway/staff/profile');
-    await s.point(page.getByLabel('Email notifications enabled'), 1200);
+    await s.highlight(page.getByText('Email notifications enabled'));
     // The genre box's text input (its placeholder goes once a genre is added)
     const genres = page.locator('input[list]');
     await s.type(genres, 'folk');

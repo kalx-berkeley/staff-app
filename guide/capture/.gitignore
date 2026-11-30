@@ -1,1 +1,3 @@
 failed-*.png
+# The root .gitignore ignores lib/ (for Python); this one is the capture library
+!lib/
