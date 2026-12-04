@@ -5,8 +5,9 @@ Install the code this file came with into an environment.
 ``fetch.py`` runs this from the build directory it has just filled, so an
 install change takes effect on the deploy that ships it. It:
 
-1. makes sure Node is current, and builds the frontend and the KALX Staff
-   Guide;
+1. downloads the Git LFS files (the KALX Staff Guide's clips) that
+   ``git archive`` left as pointers, makes sure Node is current, and builds the
+   frontend and the KALX Staff Guide;
 2. backs up the database, and deletes old backups;
 3. copies the backend, frontend and guide into place, installs the backend's
    dependencies and runs the migrations;
@@ -49,6 +50,7 @@ from deploy_common import (
     get_environment,
     locked,
     record_failure,
+    repo_slug,
     run,
     send_email,
     setup_logging,
@@ -66,6 +68,18 @@ STABLE_FILES = ("fetch.py", "notify.py", "deploy_common.py")
 HEALTH_WAIT_SECONDS = 60
 BACKUP_NAME = re.compile(r"^backup_(\d{8}_\d{6})\.db$")
 BACKUP_TIME_FORMAT = "%Y%m%d_%H%M%S"
+# A Git LFS pointer file, which git archive leaves in place of each LFS file
+# because the server has no git-lfs
+LFS_POINTER = re.compile(
+    rb"\Aversion https://git-lfs\.github\.com/spec/v1\n"
+    rb"oid sha256:([0-9a-f]{64})\n"
+    rb"size (\d+)\n\Z"
+)
+LFS_POINTER_MAX_BYTES = 1024
+# GitHub answers at most this many objects per LFS batch request
+LFS_BATCH_SIZE = 100
+# Cached LFS files no deploy has used for this long are deleted
+LFS_CACHE_DAYS = 30
 
 
 @dataclass(frozen=True)
@@ -251,6 +265,217 @@ def ensure_node(major: int) -> Path:
                 logger.info("Removed the old %s", old.name)
             installed = installed[-NODE_VERSIONS_KEPT:]
     return installed[-1] / "bin"
+
+
+@dataclass(frozen=True)
+class LfsPointer:
+    """A Git LFS pointer file in the build directory, and the file it stands for."""
+
+    path: Path
+    oid: str
+    size: int
+
+
+def find_lfs_pointers(source: Path) -> list[LfsPointer]:
+    """
+    Find the Git LFS pointer files in the build directory.
+
+    :param source: The build directory
+    :type source: Path
+    :returns: Every pointer file, sorted by path
+    :rtype: list[LfsPointer]
+    """
+    pointers = []
+    for path in sorted(source.rglob("*")):
+        if path.is_symlink() or not path.is_file():
+            continue
+        if path.stat().st_size > LFS_POINTER_MAX_BYTES:
+            continue
+        match = LFS_POINTER.match(path.read_bytes())
+        if match:
+            pointers.append(LfsPointer(path, match.group(1).decode(), int(match.group(2))))
+    return pointers
+
+
+def lfs_cache() -> Path:
+    """
+    The folder of LFS files both environments share, named by SHA-256.
+
+    :returns: ``~/staff-app-build/lfs-cache``
+    :rtype: Path
+    """
+    return Path.home() / "staff-app-build" / "lfs-cache"
+
+
+def lfs_download_urls(objects: Sequence[LfsPointer]) -> dict[str, tuple[str, dict]]:
+    """
+    Ask GitHub's LFS batch API where to download some files from.
+
+    The repo is public, so this needs no token.
+
+    :param objects: The files, at most ``LFS_BATCH_SIZE`` of them
+    :type objects: Sequence[LfsPointer]
+    :returns: Each file's download URL and the headers to send, by SHA-256
+    :rtype: dict[str, tuple[str, dict]]
+    :raises RuntimeError: If GitHub doesn't offer any of them
+    """
+    body = json.dumps(
+        {
+            "operation": "download",
+            "transfers": ["basic"],
+            "objects": [{"oid": o.oid, "size": o.size} for o in objects],
+        }
+    ).encode()
+    request = urllib.request.Request(
+        f"https://github.com/{repo_slug()}.git/info/lfs/objects/batch",
+        data=body,
+        method="POST",
+        headers={
+            "Accept": "application/vnd.git-lfs+json",
+            "Content-Type": "application/vnd.git-lfs+json",
+            "User-Agent": "kalx-staff-app-deploy",
+        },
+    )
+    with urllib.request.urlopen(request, timeout=60) as response:
+        answer = json.load(response)
+    urls = {}
+    for item in answer.get("objects", []):
+        download = item.get("actions", {}).get("download")
+        if download and "href" in download:
+            urls[item["oid"]] = (download["href"], download.get("header", {}))
+    missing = [o for o in objects if o.oid not in urls]
+    if missing:
+        errors = {
+            item["oid"]: item["error"].get("message", "")
+            for item in answer.get("objects", [])
+            if "error" in item
+        }
+        detail = ", ".join(
+            f"{o.path.name} ({errors.get(o.oid) or 'no download offered'})"
+            for o in missing[:5]
+        )
+        raise RuntimeError(
+            f"GitHub's LFS has no download for {len(missing)} files: {detail}"
+        )
+    return urls
+
+
+def download_lfs_object(url: str, headers: dict, pointer: LfsPointer, cache: Path) -> None:
+    """
+    Download one LFS file into the cache, checking its size and SHA-256.
+
+    :param url: Where to download it from
+    :type url: str
+    :param headers: Headers GitHub said to send with it
+    :type headers: dict
+    :param pointer: The pointer, which gives its SHA-256 and size
+    :type pointer: LfsPointer
+    :param cache: The cache folder
+    :type cache: Path
+    :returns: None
+    :rtype: None
+    :raises ValueError: If what was downloaded isn't the file the pointer names
+    """
+    request = urllib.request.Request(
+        url, headers={"User-Agent": "kalx-staff-app-deploy", **headers}
+    )
+    digest = hashlib.sha256()
+    size = 0
+    with tempfile.NamedTemporaryFile(dir=cache, prefix=".download-", delete=False) as out:
+        temporary = Path(out.name)
+        try:
+            with urllib.request.urlopen(request, timeout=300) as response:
+                while chunk := response.read(1 << 20):
+                    digest.update(chunk)
+                    size += len(chunk)
+                    out.write(chunk)
+        except BaseException:
+            temporary.unlink(missing_ok=True)
+            raise
+    if digest.hexdigest() != pointer.oid or size != pointer.size:
+        temporary.unlink()
+        raise ValueError(
+            f"{pointer.path.name} downloaded from GitHub's LFS as {size} bytes with "
+            f"SHA-256 {digest.hexdigest()}, but its pointer says {pointer.size} bytes "
+            f"with {pointer.oid}"
+        )
+    temporary.rename(cache / pointer.oid)
+
+
+def prune_lfs_cache(cache: Path, now: float | None = None) -> list[Path]:
+    """
+    Delete cached LFS files no deploy has used for ``LFS_CACHE_DAYS``.
+
+    Each deploy touches the files it uses, so a file's modification time is
+    when it was last used.
+
+    :param cache: The cache folder
+    :type cache: Path
+    :param now: The current time as a timestamp, or None for now
+    :type now: float | None
+    :returns: The files deleted
+    :rtype: list[Path]
+    """
+    cutoff = (now or time.time()) - LFS_CACHE_DAYS * 86400
+    deleted = []
+    for path in cache.iterdir():
+        # The cached files, and any download a killed deploy left behind
+        ours = re.fullmatch(r"[0-9a-f]{64}", path.name) or path.name.startswith(
+            ".download-"
+        )
+        if ours and path.is_file() and path.stat().st_mtime < cutoff:
+            path.unlink()
+            deleted.append(path)
+    if deleted:
+        logger.info("Deleted %d unused LFS files from %s", len(deleted), cache)
+    return deleted
+
+
+def fetch_lfs_files(source: Path) -> None:
+    """
+    Replace each Git LFS pointer file in the build directory with its file.
+
+    The server has no git-lfs, so ``git archive`` leaves pointer files, such as
+    for the KALX Staff Guide's clips. Their files are downloaded from GitHub's
+    LFS once, into a cache both environments share, and each is checked
+    against the SHA-256 and size its pointer gives.
+
+    :param source: The build directory
+    :type source: Path
+    :returns: None
+    :rtype: None
+    :raises RuntimeError: If GitHub doesn't offer one of the files
+    :raises ValueError: If a downloaded file doesn't match its pointer
+    """
+    pointers = find_lfs_pointers(source)
+    if not pointers:
+        return
+    cache = lfs_cache()
+    cache.mkdir(parents=True, exist_ok=True)
+    # Both environments may build at once, and share the cache
+    with locked(cache / ".lock", wait=True):
+        needed: dict[str, LfsPointer] = {}
+        for pointer in pointers:
+            if not (cache / pointer.oid).exists():
+                needed.setdefault(pointer.oid, pointer)
+        missing = list(needed.values())
+        for start in range(0, len(missing), LFS_BATCH_SIZE):
+            batch = missing[start : start + LFS_BATCH_SIZE]
+            urls = lfs_download_urls(batch)
+            for pointer in batch:
+                url, headers = urls[pointer.oid]
+                download_lfs_object(url, headers, pointer, cache)
+        if missing:
+            logger.info("Downloaded %d files from GitHub's LFS", len(missing))
+        for pointer in pointers:
+            cached = cache / pointer.oid
+            os.utime(cached)
+            shutil.copyfile(cached, pointer.path)
+        logger.info("Put %d LFS files in place of their pointers", len(pointers))
+        try:
+            prune_lfs_cache(cache)
+        except OSError:
+            logger.warning("Deleting unused LFS files failed", exc_info=True)
 
 
 def build_frontend(source: Path, environment: Environment, version: str) -> None:
@@ -675,6 +900,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     source = Path(__file__).resolve().parent.parent
     production = environment.name == "production"
     try:
+        fetch_lfs_files(source)
         build_frontend(source, environment, args.version)
         os.chmod(Path.home(), 0o755)  # Apache serves frontend/dist and guide/dist from here
         backup = backup_database(environment)
@@ -683,8 +909,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         logger.exception("Getting %s ready failed", args.version)
         record_failure(
             environment,
-            f"Getting {args.version} ready for {environment.name} (building the "
-            "frontend, backing up the database or copying what's live) failed, so "
+            f"Getting {args.version} ready for {environment.name} (downloading its "
+            "LFS files, building the frontend, backing up the database or copying "
+            "what's live) failed, so "
             f"nothing was changed and {args.previous} is still live: {error}",
         )
         return 1

@@ -88,7 +88,8 @@ holds what both share, and `deploy/notify.py` sends the failure email.
    `git archive <sha>` into a fresh build directory,
    `~/staff-app-build/<environment>`.
 5. **Build the frontend** in that directory with Node from `~/opt`.
-   First make sure Node is current (see "Keeping Node up to date"), then run
+   First put the Git LFS files in place (see "Git LFS files"), and make sure
+   Node is current (see "Keeping Node up to date"), then run
    `npm ci` and `vite build`. Production sets
    `VITE_RELEASE_VERSION=<tag>`. Staging sets `VITE_COMMIT_SHA=<sha>` and adds
    `--mode staging`. TypeScript checking is skipped because CI already ran it.
@@ -180,6 +181,28 @@ the server calling GitHub, could use up the 60.
     GitHub problem that does email from staging, because it's something you can
     fix.
 - **No token file**: the scripts work without a token, at the lower limit.
+
+## Git LFS files
+
+The KALX Staff Guide's clips (`guide/public/clips/`) are stored with Git LFS.
+The server has no git-lfs, so `git archive` leaves a small pointer file in
+place of each one. Before building, `install.py` (`fetch_lfs_files`):
+
+1. finds every pointer file in the build directory;
+2. asks GitHub's LFS batch API
+   (`https://github.com/<owner>/<repo>.git/info/lfs/objects/batch`) where to
+   download the ones it doesn't have yet. The repo is public, so this needs
+   no token;
+3. downloads each into `~/staff-app-build/lfs-cache/<sha256>`, and checks its
+   SHA-256 and size against the pointer;
+4. copies each cached file over its pointer.
+
+Both environments share the cache, under a lock, so each clip is downloaded
+once, which keeps well inside GitHub's free LFS bandwidth. Cached files no
+deploy has used for 30 days are deleted. If any file can't be downloaded or
+doesn't match its pointer, the deploy stops before anything changes, as a
+failed build does. CI needs nothing, because the guide build only checks that
+each clip file exists, and a pointer file does.
 
 ## Keeping Node up to date
 
