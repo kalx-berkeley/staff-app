@@ -213,8 +213,8 @@ def _client_with(
 def test_client_retries_busy_and_unreachable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """503s, 429s and network errors are retried with a doubling wait,
-    or Retry-After's if longer."""
+    """503s, 429s, other 5xx errors and network errors are retried with a
+    doubling wait, or Retry-After's if longer."""
     client, sleeps = _client_with(
         tmp_path,
         monkeypatch,
@@ -222,11 +222,12 @@ def test_client_retries_busy_and_unreachable(
             _Response(503, retry_after="1"),
             enrich.httpx.ConnectError("down"),
             _Response(429, retry_after="60"),
+            _Response(500),
             _Response(200),
         ],
     )
     assert client.get("https://mb/found") == {"ok": True}
-    assert sleeps == [5, 10, 60]
+    assert sleeps == [5, 10, 60, 40]
 
 
 def test_client_gives_up_after_max_attempts(

@@ -140,9 +140,9 @@ class MusicBrainzClient:
     def get(self, url: str) -> dict | None:
         """Return the JSON at *url*, or None for a 404, from the cache if there.
 
-        Retries 503s and 429s (MusicBrainz's rate limiting) and network
-        errors, waiting longer each time (or as long as Retry-After asks),
-        and gives up after ``MAX_ATTEMPTS`` tries.
+        Retries 429s and 503s (MusicBrainz's rate limiting), other 5xx
+        server errors and network errors, waiting longer each time (or as
+        long as Retry-After asks), and gives up after ``MAX_ATTEMPTS`` tries.
 
         :param url: The full MusicBrainz URL.
         :type url: str
@@ -181,7 +181,7 @@ class MusicBrainzClient:
                 logger.info("Couldn't reach MusicBrainz (%s)", error)
                 retry_after = 0
                 continue
-            if response.status_code in (429, 503):
+            if response.status_code == 429 or response.status_code >= 500:
                 logger.info("MusicBrainz is busy (%s)", response.status_code)
                 header = response.headers.get("Retry-After", "")
                 retry_after = int(header) if header.isdigit() else 0
