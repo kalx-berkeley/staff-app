@@ -438,7 +438,7 @@ Only what starts it differs:
 
 | Environment | What it deploys | When |
 |---|---|---|
-| Staging | The newest commit on `main` | Within about 2 minutes of its tests passing (`staff-app-deploy-staging.timer` checks every 2 minutes) |
+| Staging | The newest commit on `main` | Within about 5 minutes of its tests passing (`staff-app-deploy-staging.timer` checks every 5 minutes) |
 | Production | The newest release, the one GitHub marks "Latest" | 3:51am Pacific, while no live DJs are using the system (`staff-app-deploy-production.timer`) |
 
 A commit is only deployed once its **Run Backend Tests**, **Run Frontend

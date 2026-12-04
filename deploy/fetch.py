@@ -3,13 +3,13 @@
 Decide whether an environment has something to deploy, fetch it, and install it.
 
 systemd runs this from a stable copy, ``~/staff-app-deploy/<environment>/``:
-``staff-app-deploy-staging.timer`` every 2 minutes, and
+``staff-app-deploy-staging.timer`` every 5 minutes, and
 ``staff-app-deploy-production.timer`` at 3:51am Pacific. It can also be run by
 hand. It works out the target (the newest commit on ``main`` for staging, the
 newest release for production), checks it's new and that CI passed, then
 fetches it into a build directory and runs that code's ``deploy/install.py``.
 
-Runs that find nothing to deploy log nothing, because staging runs every 2
+Runs that find nothing to deploy log nothing, because staging runs every 5
 minutes. Failures worth emailing exit with status 1 after saving their reason,
 and the ``OnFailure=`` unit emails it.
 """

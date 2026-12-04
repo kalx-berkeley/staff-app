@@ -16,7 +16,7 @@ staging deploy can never affect production.
   `~/staff-app-deploy/<environment>/fetch.py`
 - `staff-app-deploy-failed@.service`: emails `WEBMASTER_EMAIL` when a deploy
   fails (the deploy service's `OnFailure=`)
-- `staff-app-deploy-staging.timer`: starts the staging deploy every 2 minutes
+- `staff-app-deploy-staging.timer`: starts the staging deploy every 5 minutes
 - `staff-app-deploy-production.timer`: starts the production deploy at 3:51am
   Pacific
 

@@ -367,7 +367,7 @@ The README's "Backend Environment Variables" table lists every setting.
 The server deploys both environments itself, and GitHub has no access to it.
 `staff-app-deploy@<environment>.service` fetches the code from GitHub, builds
 the frontend, installs everything and restarts the backend. A timer starts it:
-every 2 minutes for staging, and at 3:51am Pacific for production. See the
+every 5 minutes for staging, and at 3:51am Pacific for production. See the
 README's "Deployment" section for day-to-day use, and
 `docs/deployment/specs/server-side-deploy/plan.md` for the design.
 
@@ -448,7 +448,7 @@ python3 -c "import smtplib; smtplib.SMTP('localhost', 25).sendmail('noreply@kalx
 ## First Deployment
 
 Once the timers are on, staging deploys the newest commit on `main` within
-about 2 minutes of its tests passing, and production deploys the newest release
+about 5 minutes of its tests passing, and production deploys the newest release
 at 3:51am Pacific. Each deploy:
 
 1. **Checks** that the target isn't live yet and that its **Run Backend Tests**,
