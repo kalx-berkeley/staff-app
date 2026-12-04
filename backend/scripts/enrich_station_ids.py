@@ -59,6 +59,13 @@ DEFAULT_CONTACT = "https://cs.cementhorizon.com/contact/"
 # MusicBrainz allows about one request per second per client.
 REQUEST_INTERVAL_SECONDS = 1.1
 
+# When MusicBrainz is busy (a 429 or 503) or can't be reached, wait this long
+# before the second try, doubling each time up to the cap, and give up after
+# this many tries (about ten minutes of waiting in all).
+RETRY_FIRST_WAIT_SECONDS = 5
+RETRY_MAX_WAIT_SECONDS = 120
+MAX_ATTEMPTS = 10
+
 # A MusicBrainz name at least this similar (rapidfuzz ratio of the two
 # `name_key`s) to a reading counts as the same name. Shorter keys must match
 # exactly, since one letter changes a short name.
@@ -101,6 +108,10 @@ Fetch = Callable[[str], dict | None]
 _LUCENE_SPECIAL = re.compile(r'[�\\"+\-!(){}\[\]^~*?:/&|]')
 
 
+class MusicBrainzUnavailable(Exception):
+    """MusicBrainz stayed busy or unreachable through every retry."""
+
+
 class MusicBrainzClient:
     """A rate-limited MusicBrainz GET with every response cached in SQLite.
 
@@ -129,13 +140,15 @@ class MusicBrainzClient:
     def get(self, url: str) -> dict | None:
         """Return the JSON at *url*, or None for a 404, from the cache if there.
 
-        Retries 503s and 429s (MusicBrainz's rate limiting) with a growing
-        wait, and fails after five tries.
+        Retries 503s and 429s (MusicBrainz's rate limiting) and network
+        errors, waiting longer each time (or as long as Retry-After asks),
+        and gives up after ``MAX_ATTEMPTS`` tries.
 
         :param url: The full MusicBrainz URL.
         :type url: str
         :returns: The parsed JSON, or None if MusicBrainz has no such thing.
         :rtype: dict | None
+        :raises MusicBrainzUnavailable: If every try failed.
         """
         row = self._db.execute(
             "SELECT status, body FROM responses WHERE url = ?", (url,)
@@ -143,16 +156,35 @@ class MusicBrainzClient:
         if row is not None:
             return json.loads(row[1]) if row[0] == 200 else None
 
-        for attempt in range(5):
+        retry_after = 0
+        for attempt in range(MAX_ATTEMPTS):
+            if attempt:
+                backoff = max(
+                    retry_after,
+                    min(
+                        RETRY_FIRST_WAIT_SECONDS * 2 ** (attempt - 1),
+                        RETRY_MAX_WAIT_SECONDS,
+                    ),
+                )
+                logger.info(
+                    "Waiting %d s before try %d of %d", backoff, attempt + 1, MAX_ATTEMPTS
+                )
+                time.sleep(backoff)
             wait = self._last_request + REQUEST_INTERVAL_SECONDS - time.monotonic()
             if wait > 0:
                 time.sleep(wait)
             self._last_request = time.monotonic()
             self.network_requests += 1
-            response = self._client.get(url)
+            try:
+                response = self._client.get(url)
+            except httpx.TransportError as error:
+                logger.info("Couldn't reach MusicBrainz (%s)", error)
+                retry_after = 0
+                continue
             if response.status_code in (429, 503):
-                logger.info("MusicBrainz is busy (%s), waiting", response.status_code)
-                time.sleep(5 * (attempt + 1))
+                logger.info("MusicBrainz is busy (%s)", response.status_code)
+                header = response.headers.get("Retry-After", "")
+                retry_after = int(header) if header.isdigit() else 0
                 continue
             if response.status_code not in (200, 404):
                 response.raise_for_status()
@@ -162,7 +194,7 @@ class MusicBrainzClient:
             )
             self._db.commit()
             return response.json() if response.status_code == 200 else None
-        raise RuntimeError(f"MusicBrainz kept refusing {url}")
+        raise MusicBrainzUnavailable(f"MusicBrainz kept refusing {url}")
 
 
 @dataclass
@@ -642,7 +674,14 @@ def main() -> None:
     started = time.monotonic()
     enriched = []
     for index, row in enumerate(rows, start=1):
-        enriched.append(enrich_row(client.get, row))
+        try:
+            enriched.append(enrich_row(client.get, row))
+        except MusicBrainzUnavailable as error:
+            sys.exit(
+                f"{error}\nStopped at title {index} of {len(rows)} ({row['TITLE']})."
+                " Run the same command again to carry on: everything fetched so far"
+                f" is cached in {args.cache}."
+            )
         logger.debug("%s -> %s", row["TITLE"], enriched[-1]["artist_name"])
         if index % 25 == 0 or index == len(rows):
             elapsed = time.monotonic() - started

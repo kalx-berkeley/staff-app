@@ -176,3 +176,68 @@ def test_client_caches_responses(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     assert client.get("https://mb/missing") is None
     assert client.get("https://mb/missing") is None
     assert calls == ["https://mb/found", "https://mb/missing"]
+
+
+class _Response:
+    """A stand-in httpx response."""
+
+    def __init__(self, status: int, retry_after: str = "") -> None:
+        self.status_code = status
+        self.text = '{"ok": true}' if status == 200 else "{}"
+        self.headers = {"Retry-After": retry_after} if retry_after else {}
+
+    def json(self) -> dict:
+        return {"ok": True}
+
+
+def _client_with(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outcomes: list
+) -> tuple["enrich.MusicBrainzClient", list[float]]:
+    """A client whose GETs return (or raise) *outcomes* in turn, recording sleeps."""
+    client = enrich.MusicBrainzClient(tmp_path / "cache.sqlite", "test")
+    monkeypatch.setattr(enrich, "REQUEST_INTERVAL_SECONDS", 0)
+    sleeps: list[float] = []
+    monkeypatch.setattr(enrich.time, "sleep", sleeps.append)
+    remaining = iter(outcomes)
+
+    def get(url: str) -> _Response:
+        outcome = next(remaining)
+        if isinstance(outcome, Exception):
+            raise outcome
+        return outcome
+
+    monkeypatch.setattr(client._client, "get", get)
+    return client, sleeps
+
+
+def test_client_retries_busy_and_unreachable(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """503s, 429s and network errors are retried with a doubling wait,
+    or Retry-After's if longer."""
+    client, sleeps = _client_with(
+        tmp_path,
+        monkeypatch,
+        [
+            _Response(503, retry_after="1"),
+            enrich.httpx.ConnectError("down"),
+            _Response(429, retry_after="60"),
+            _Response(200),
+        ],
+    )
+    assert client.get("https://mb/found") == {"ok": True}
+    assert sleeps == [5, 10, 60]
+
+
+def test_client_gives_up_after_max_attempts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """After MAX_ATTEMPTS busy replies it raises MusicBrainzUnavailable, without
+    a last pointless wait, and caches nothing."""
+    client, sleeps = _client_with(
+        tmp_path, monkeypatch, [_Response(503)] * enrich.MAX_ATTEMPTS
+    )
+    with pytest.raises(enrich.MusicBrainzUnavailable):
+        client.get("https://mb/busy")
+    assert sleeps == [5, 10, 20, 40, 80, 120, 120, 120, 120]
+    assert client._db.execute("SELECT COUNT(*) FROM responses").fetchone() == (0,)
