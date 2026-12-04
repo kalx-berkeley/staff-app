@@ -113,17 +113,33 @@ describe('WinnerSearch', () => {
     });
   });
 
-  it('hides passes for closed shows and shows no-releasable message', async () => {
+  it('shows who won and for what show when the show is closed, without a release form', async () => {
     vi.mocked(passesAPI.searchByPhone).mockResolvedValue([makePass({ show_status: 'closed' })]);
     renderWinnerSearch();
 
     fireEvent.change(screen.getByLabelText(/phone number/i), { target: { value: '555-9999' } });
     fireEvent.click(screen.getByRole('button', { name: /search/i }));
 
-    await waitFor(() => {
-      expect(screen.queryByRole('button', { name: /release passes/i })).not.toBeInTheDocument();
-      expect(screen.getByText(/no releasable passes found/i)).toBeInTheDocument();
-    });
+    expect(await screen.findByText('Test Band')).toBeInTheDocument();
+    expect(screen.getByText('Jane Winner')).toBeInTheDocument();
+    expect(screen.getByText(/this show is closed/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /release passes/i })).not.toBeInTheDocument();
+  });
+
+  it('lists open shows before closed ones', async () => {
+    vi.mocked(passesAPI.searchByPhone).mockResolvedValue([
+      makePass({ id: 1, show_status: 'closed', show_event_name: 'Old Band' }),
+      makePass({ id: 2, show_status: 'published', show_event_name: 'New Band' }),
+    ]);
+    renderWinnerSearch();
+
+    fireEvent.change(screen.getByLabelText(/phone number/i), { target: { value: '555-9999' } });
+    fireEvent.click(screen.getByRole('button', { name: /search/i }));
+
+    expect(await screen.findByText(/found 2 passes/i)).toBeInTheDocument();
+    const headings = screen.getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
+    expect(headings).toEqual(['New Band', 'Old Band']);
+    expect(screen.getAllByRole('button', { name: /release passes/i })).toHaveLength(1);
   });
 
   it('hides name/email fields when user is authenticated', async () => {

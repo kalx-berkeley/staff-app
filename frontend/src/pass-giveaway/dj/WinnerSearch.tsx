@@ -32,8 +32,6 @@ const PassReleaseForm = ({ pass, isAuthenticated, onReleased }: PassReleaseProps
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const isClosed = pass.show_status === 'closed';
-
   const handleRelease = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -87,7 +85,7 @@ const PassReleaseForm = ({ pass, isAuthenticated, onReleased }: PassReleaseProps
             type="checkbox"
             checked={form.acknowledged}
             onChange={(e) => setForm((prev) => ({ ...prev, acknowledged: e.target.checked }))}
-            disabled={loading || isClosed}
+            disabled={loading}
           />
           I understand that the show's KALX promotions reps will be notified of this release.
         </label>
@@ -102,7 +100,7 @@ const PassReleaseForm = ({ pass, isAuthenticated, onReleased }: PassReleaseProps
           id={`reason-${pass.id}`}
           value={form.reason}
           onChange={(e) => setForm((prev) => ({ ...prev, reason: e.target.value }))}
-          disabled={loading || isClosed}
+          disabled={loading}
           placeholder="Describe why these passes are being released..."
           rows={3}
         />
@@ -117,7 +115,7 @@ const PassReleaseForm = ({ pass, isAuthenticated, onReleased }: PassReleaseProps
               id={`releasing-name-${pass.id}`}
               value={form.releasingName}
               onChange={(e) => setForm((prev) => ({ ...prev, releasingName: e.target.value }))}
-              disabled={loading || isClosed}
+              disabled={loading}
               placeholder="Enter your name"
             />
           </div>
@@ -128,7 +126,7 @@ const PassReleaseForm = ({ pass, isAuthenticated, onReleased }: PassReleaseProps
               id={`releasing-email-${pass.id}`}
               value={form.releasingEmail}
               onChange={(e) => setForm((prev) => ({ ...prev, releasingEmail: e.target.value }))}
-              disabled={loading || isClosed}
+              disabled={loading}
               placeholder="Enter your email address"
             />
           </div>
@@ -141,23 +139,12 @@ const PassReleaseForm = ({ pass, isAuthenticated, onReleased }: PassReleaseProps
         <button
           type="submit"
           className="btn-danger"
-          disabled={loading || isClosed}
-          title={
-            isClosed
-              ? "This show is closed. The winner's name has already been sent to the venue and cannot be undone."
-              : undefined
-          }
+          disabled={loading}
         >
           {loading ? 'Releasing...' : 'Release Passes'}
         </button>
       </div>
 
-      {isClosed && (
-        <p className="closed-notice">
-          This show is closed. The winner&apos;s name has already been sent to the venue and the
-          passes cannot be released.
-        </p>
-      )}
     </form>
   );
 };
@@ -210,6 +197,11 @@ const PassResult = ({ pass, isAuthenticated, onReleased }: PassResultProps) => {
 
       {released ? (
         <div className="success-message">Passes successfully released and available for re-giveaway.</div>
+      ) : pass.show_status === 'closed' ? (
+        <p className="closed-notice">
+          This show is closed. The winner&apos;s name has already been sent to the venue, so these
+          passes can&apos;t be released.
+        </p>
       ) : pass.status === 'given_away' ? (
         <div className="release-section">
           <h4>Release These Passes</h4>
@@ -232,6 +224,12 @@ const PassResult = ({ pass, isAuthenticated, onReleased }: PassResultProps) => {
     </div>
   );
 };
+
+/** Puts passes for shows that aren't closed (the releasable ones) first, keeping the order otherwise. */
+const sortOpenShowsFirst = (passes: PassResponse[]): PassResponse[] =>
+  [...passes].sort(
+    (a, b) => Number(a.show_status === 'closed') - Number(b.show_status === 'closed')
+  );
 
 const WinnerSearch = () => {
   usePageTitle('Winner Search · DJ');
@@ -288,8 +286,9 @@ const WinnerSearch = () => {
     <div className="winner-search-page">
       <h2>Winner Pass Search</h2>
       <p className="page-description">
-        Search for a pass winner by their phone number to find passes they won. If the show is
-        not yet closed, you can release their passes so they become available for re-giveaway.
+        Search for a pass winner by their phone number to find the shows they won passes to. If
+        the show is not yet closed, you can release their passes so they become available for
+        re-giveaway.
       </p>
 
       <form onSubmit={handleSearch} className="winner-search-form">
@@ -326,33 +325,23 @@ const WinnerSearch = () => {
         <div className="winner-search-results">
           {passes.length === 0 ? (
             <p className="no-results">No pass winners found for that phone number.</p>
-          ) : (() => {
-            const releasablePasses = passes.filter((p) => p.show_status !== 'closed');
-            if (releasablePasses.length === 0) {
-              return (
-                <p className="no-results">
-                  No releasable passes found. All matching passes are for closed shows.
-                </p>
-              );
-            }
-            return (
-              <>
-                <p className="results-count">
-                  Found {releasablePasses.length} pass{releasablePasses.length !== 1 ? 'es' : ''} for this phone number.
-                </p>
-                <div className="pass-results-list">
-                  {releasablePasses.map((pass) => (
-                    <PassResult
-                      key={pass.id}
-                      pass={pass}
-                      isAuthenticated={isAuthenticated}
-                      onReleased={handlePassReleased}
-                    />
-                  ))}
-                </div>
-              </>
-            );
-          })()}
+          ) : (
+            <>
+              <p className="results-count">
+                Found {passes.length} pass{passes.length !== 1 ? 'es' : ''} for this phone number.
+              </p>
+              <div className="pass-results-list">
+                {sortOpenShowsFirst(passes).map((pass) => (
+                  <PassResult
+                    key={pass.id}
+                    pass={pass}
+                    isAuthenticated={isAuthenticated}
+                    onReleased={handlePassReleased}
+                  />
+                ))}
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>
