@@ -164,8 +164,8 @@ def test_client_caches_responses(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
             return {"ok": True}
 
     calls = []
-    client = enrich.MusicBrainzClient(tmp_path / "cache.sqlite", "test")
     monkeypatch.setattr(enrich, "REQUEST_INTERVAL_SECONDS", 0)
+    client = enrich.MusicBrainzClient(tmp_path / "cache.sqlite", "test")
     monkeypatch.setattr(
         client._client,
         "get",
@@ -193,11 +193,19 @@ class _Response:
 def _client_with(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, outcomes: list
 ) -> tuple["enrich.MusicBrainzClient", list[float]]:
-    """A client whose GETs return (or raise) *outcomes* in turn, recording sleeps."""
-    client = enrich.MusicBrainzClient(tmp_path / "cache.sqlite", "test")
+    """A client whose GETs return (or raise) *outcomes* in turn, recording sleeps
+    on a fake clock that only moves when the client sleeps."""
     monkeypatch.setattr(enrich, "REQUEST_INTERVAL_SECONDS", 0)
+    client = enrich.MusicBrainzClient(tmp_path / "cache.sqlite", "test")
     sleeps: list[float] = []
-    monkeypatch.setattr(enrich.time, "sleep", sleeps.append)
+    clock = [1000.0]
+
+    def sleep(seconds: float) -> None:
+        sleeps.append(seconds)
+        clock[0] += seconds
+
+    monkeypatch.setattr(enrich.time, "sleep", sleep)
+    monkeypatch.setattr(enrich.time, "monotonic", lambda: clock[0])
     remaining = iter(outcomes)
 
     def get(url: str) -> _Response:
@@ -214,7 +222,7 @@ def test_client_retries_busy_and_unreachable(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """503s, 429s, other 5xx errors and network errors are retried with a
-    doubling wait, or Retry-After's if longer."""
+    doubling wait (capped), or Retry-After's if longer."""
     client, sleeps = _client_with(
         tmp_path,
         monkeypatch,
@@ -227,7 +235,7 @@ def test_client_retries_busy_and_unreachable(
         ],
     )
     assert client.get("https://mb/found") == {"ok": True}
-    assert sleeps == [5, 10, 60, 40]
+    assert sleeps == [5, 10, 60, 120]
 
 
 def test_client_gives_up_after_max_attempts(
@@ -242,3 +250,19 @@ def test_client_gives_up_after_max_attempts(
         client.get("https://mb/busy")
     assert sleeps == [5, 10, 20, 40, 80, 120, 120, 120, 120]
     assert client._db.execute("SELECT COUNT(*) FROM responses").fetchone() == (0,)
+
+
+def test_client_slowdown_carries_over_to_later_urls(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A failure slows every later request, not just retries of the failed URL,
+    and each success speeds back up by RECOVERY_FACTOR."""
+    client, sleeps = _client_with(
+        tmp_path,
+        monkeypatch,
+        [_Response(503), _Response(200), _Response(200), _Response(200)],
+    )
+    client.get("https://mb/a")
+    client.get("https://mb/b")
+    client.get("https://mb/c")
+    assert sleeps == pytest.approx([5, 4, 3.2])

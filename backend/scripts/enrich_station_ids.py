@@ -33,6 +33,7 @@ import re
 import sqlite3
 import sys
 import time
+from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -59,12 +60,18 @@ DEFAULT_CONTACT = "https://cs.cementhorizon.com/contact/"
 # MusicBrainz allows about one request per second per client.
 REQUEST_INTERVAL_SECONDS = 1.1
 
-# When MusicBrainz is busy (a 429 or 503) or can't be reached, wait this long
-# before the second try, doubling each time up to the cap, and give up after
-# this many tries (about ten minutes of waiting in all).
+# When MusicBrainz is busy (a 429 or 5xx) or can't be reached, space every
+# request at least this far apart, doubling the spacing after each failure up
+# to the cap. Each success shrinks it by RECOVERY_FACTOR, back down to
+# REQUEST_INTERVAL_SECONDS. One URL that fails this many tries in a row stops
+# the run (about ten minutes of waiting).
 RETRY_FIRST_WAIT_SECONDS = 5
 RETRY_MAX_WAIT_SECONDS = 120
+RECOVERY_FACTOR = 0.8
 MAX_ATTEMPTS = 10
+
+# The time-left estimate uses the pace of about this many recent titles.
+ETA_WINDOW_TITLES = 100
 
 # A MusicBrainz name at least this similar (rapidfuzz ratio of the two
 # `name_key`s) to a reading counts as the same name. Shorter keys must match
@@ -135,14 +142,18 @@ class MusicBrainzClient:
             },
         )
         self._last_request = 0.0
+        self._interval = REQUEST_INTERVAL_SECONDS
         self.network_requests = 0
 
     def get(self, url: str) -> dict | None:
         """Return the JSON at *url*, or None for a 404, from the cache if there.
 
         Retries 429s and 503s (MusicBrainz's rate limiting), other 5xx
-        server errors and network errors, waiting longer each time (or as
-        long as Retry-After asks), and gives up after ``MAX_ATTEMPTS`` tries.
+        server errors and network errors. Each failure doubles the spacing
+        between all later requests (or sets it to Retry-After, if longer),
+        and each success shrinks it again, so a struggling MusicBrainz gets
+        a slower pace rather than one pause per URL. Gives up after
+        ``MAX_ATTEMPTS`` tries of one URL.
 
         :param url: The full MusicBrainz URL.
         :type url: str
@@ -156,21 +167,15 @@ class MusicBrainzClient:
         if row is not None:
             return json.loads(row[1]) if row[0] == 200 else None
 
-        retry_after = 0
         for attempt in range(MAX_ATTEMPTS):
+            wait = self._last_request + self._interval - time.monotonic()
             if attempt:
-                backoff = max(
-                    retry_after,
-                    min(
-                        RETRY_FIRST_WAIT_SECONDS * 2 ** (attempt - 1),
-                        RETRY_MAX_WAIT_SECONDS,
-                    ),
-                )
                 logger.info(
-                    "Waiting %d s before try %d of %d", backoff, attempt + 1, MAX_ATTEMPTS
+                    "Waiting %d s before try %d of %d",
+                    max(wait, 0),
+                    attempt + 1,
+                    MAX_ATTEMPTS,
                 )
-                time.sleep(backoff)
-            wait = self._last_request + REQUEST_INTERVAL_SECONDS - time.monotonic()
             if wait > 0:
                 time.sleep(wait)
             self._last_request = time.monotonic()
@@ -179,15 +184,16 @@ class MusicBrainzClient:
                 response = self._client.get(url)
             except httpx.TransportError as error:
                 logger.info("Couldn't reach MusicBrainz (%s)", error)
-                retry_after = 0
+                self._slow_down(0)
                 continue
             if response.status_code == 429 or response.status_code >= 500:
                 logger.info("MusicBrainz is busy (%s)", response.status_code)
                 header = response.headers.get("Retry-After", "")
-                retry_after = int(header) if header.isdigit() else 0
+                self._slow_down(int(header) if header.isdigit() else 0)
                 continue
             if response.status_code not in (200, 404):
                 response.raise_for_status()
+            self._speed_up()
             self._db.execute(
                 "INSERT OR REPLACE INTO responses VALUES (?, ?, ?, ?)",
                 (url, response.status_code, response.text, time.time()),
@@ -195,6 +201,26 @@ class MusicBrainzClient:
             self._db.commit()
             return response.json() if response.status_code == 200 else None
         raise MusicBrainzUnavailable(f"MusicBrainz kept refusing {url}")
+
+    def _slow_down(self, retry_after: int) -> None:
+        """Double the spacing between requests after a failure.
+
+        :param retry_after: Seconds MusicBrainz's Retry-After asked for, or 0.
+        :type retry_after: int
+        """
+        doubled = min(
+            max(self._interval * 2, RETRY_FIRST_WAIT_SECONDS), RETRY_MAX_WAIT_SECONDS
+        )
+        self._interval = max(doubled, retry_after)
+        logger.info("Slowing to one request every %d s", self._interval)
+
+    def _speed_up(self) -> None:
+        """Shrink the spacing between requests after a success."""
+        if self._interval <= REQUEST_INTERVAL_SECONDS:
+            return
+        self._interval = max(REQUEST_INTERVAL_SECONDS, self._interval * RECOVERY_FACTOR)
+        if self._interval == REQUEST_INTERVAL_SECONDS:
+            logger.info("MusicBrainz is keeping up again, back to full speed")
 
 
 @dataclass
@@ -671,7 +697,9 @@ def main() -> None:
         sys.exit(f"{args.input} has no {', '.join(missing)} column")
 
     client = MusicBrainzClient(args.cache, args.contact)
-    started = time.monotonic()
+    # (title index, time) at recent progress reports, for the time-left
+    # estimate, so titles served quickly from the cache don't skew it.
+    pace = deque([(0, time.monotonic())], maxlen=ETA_WINDOW_TITLES // 25 + 1)
     enriched = []
     for index, row in enumerate(rows, start=1):
         try:
@@ -684,8 +712,9 @@ def main() -> None:
             )
         logger.debug("%s -> %s", row["TITLE"], enriched[-1]["artist_name"])
         if index % 25 == 0 or index == len(rows):
-            elapsed = time.monotonic() - started
-            remaining = elapsed / index * (len(rows) - index)
+            pace.append((index, time.monotonic()))
+            (first_index, first_time), (_, now) = pace[0], pace[-1]
+            remaining = (now - first_time) / (index - first_index) * (len(rows) - index)
             logger.info(
                 "%d/%d titles, %d MusicBrainz requests, about %d min left",
                 index,
