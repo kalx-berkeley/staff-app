@@ -13,6 +13,10 @@ const sidebar = Object.entries(SECTIONS)
     items: [{ autogenerate: { directory: folder } }],
   }));
 
+// The deploy sets GUIDE_ENVIRONMENT (deploy/install.py). Staging gets the
+// staff app's staging favicon, so its tabs can't be mistaken for production's.
+const faviconSuffix = process.env.GUIDE_ENVIRONMENT === 'staging' ? '-stage' : '';
+
 // https://starlight.astro.build/reference/configuration/
 export default defineConfig({
   // The production site, which Starlight uses for each page's canonical URL
@@ -27,10 +31,14 @@ export default defineConfig({
       title: 'KALX Staff Guide',
       description: 'How to use the KALX staff site, task by task.',
       logo: { src: './src/assets/logo.svg', alt: 'KALX' },
-      favicon: '/favicon.svg',
+      favicon: `/favicon${faviconSuffix}.svg`,
       customCss: ['./src/styles/theme.css'],
-      components: { PageTitle: './src/components/PageTitle.astro' },
-      sidebar: [{ label: 'KALX Staff Site', link: '/', attrs: { target: '_self' } }, ...sidebar],
+      components: {
+        PageTitle: './src/components/PageTitle.astro',
+        // The link back to the staff site, in the header and the phone menu
+        SocialIcons: './src/components/StaffSiteLink.astro',
+      },
+      sidebar,
       lastUpdated: false,
       // The 404 page is src/content/docs/404.md, built at /guide/404/ like any
       // other page, which Apache's ErrorDocument shows (apache/sites/staff.conf).

@@ -523,7 +523,12 @@ def build_frontend(source: Path, environment: Environment, version: str) -> None
         cwd=guide,
         env=build_env,
     )
-    run([guide / "node_modules" / ".bin" / "astro", "build"], cwd=guide, env=build_env)
+    # GUIDE_ENVIRONMENT picks the guide's favicon (guide/astro.config.ts)
+    run(
+        [guide / "node_modules" / ".bin" / "astro", "build"],
+        cwd=guide,
+        env=dict(build_env, GUIDE_ENVIRONMENT=environment.name),
+    )
 
 
 def backup_database(environment: Environment) -> Path | None:
