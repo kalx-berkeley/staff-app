@@ -866,7 +866,7 @@ describe('VenueForm', () => {
         <VenueForm
           venue={makeVenue({
             owner_emails: ['alex@kalx.berkeley.edu'],
-            owner_details: [{ email: 'alex@kalx.berkeley.edu', name: 'Alex Kim' }],
+            owner_details: [{ email: 'alex@kalx.berkeley.edu', name: 'Alex Kim', phone: null }],
             contacts: [{ id: 1, name: 'Pat', title: null, email: null, phone: null }],
           })}
           onClose={mockOnClose}

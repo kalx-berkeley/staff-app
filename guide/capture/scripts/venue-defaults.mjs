@@ -6,7 +6,7 @@ export default {
   async run(s) {
     const { page } = s;
     await s.open('/pass-giveaway/promotions/venues');
-    await s.click(s.card('The Freight').getByRole('button', { name: 'Edit' }));
+    await s.click(s.card('The Freight').getByRole('link', { name: 'Edit' }));
     await s.highlight(page.locator('.show-defaults-fieldset legend'));
     const pairs = page.getByLabel('Default On-Air Pass Pairs');
     await s.click(pairs);

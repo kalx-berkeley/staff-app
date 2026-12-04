@@ -1,10 +1,14 @@
+import { formatPhone } from '../../common/utils';
 import type { VenueOwnerInfo } from '../types';
 
 interface VenueRepListProps {
   reps: VenueOwnerInfo[];
 }
 
-/** A venue's KALX promotions reps, one per line, each with a mailto link. */
+/**
+ * A venue's KALX promotions reps, one per line, each with a mailto link and,
+ * when they have one, a tel link.
+ */
 const VenueRepList = ({ reps }: VenueRepListProps) => {
   if (reps.length === 0) {
     return <span className="venue-reps-none">No rep</span>;
@@ -17,6 +21,11 @@ const VenueRepList = ({ reps }: VenueRepListProps) => {
           <a href={`mailto:${rep.email}`} className="venue-rep-email">
             {rep.email}
           </a>
+          {rep.phone && (
+            <a href={`tel:${rep.phone}`} className="venue-rep-phone">
+              {formatPhone(rep.phone)}
+            </a>
+          )}
         </li>
       ))}
     </ul>

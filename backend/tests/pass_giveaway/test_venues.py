@@ -441,7 +441,7 @@ def test_update_venue_requires_promotions_staff(
 def test_list_venues_includes_promotions_rep_names(
     client: TestClient, db: Session, test_promotions_staff
 ):
-    """Each venue lists its KALX promotions reps' names and emails."""
+    """Each venue lists its KALX promotions reps' names, emails and phones."""
     second = Staff(email="rep2@test.com", name="Second Rep", phone="555-0101")
     db.add(second)
     db.flush()
@@ -465,6 +465,6 @@ def test_list_venues_includes_promotions_rep_names(
     assert response.status_code == 200
     details = response.json()[0]["owner_details"]
     assert sorted(details, key=lambda d: d["email"]) == [
-        {"email": "promotions@test.com", "name": "Test Promotions"},
-        {"email": "rep2@test.com", "name": "Second Rep"},
+        {"email": "promotions@test.com", "name": "Test Promotions", "phone": "555-0100"},
+        {"email": "rep2@test.com", "name": "Second Rep", "phone": "555-0101"},
     ]

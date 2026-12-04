@@ -42,6 +42,7 @@ class VenueOwnerInfo(BaseModel):
 
     email: str
     name: str | None = None
+    phone: str | None = None
 
 
 class VenueContactResponse(BaseModel):
@@ -247,7 +248,11 @@ class VenueResponse(BaseModel):
             shows_have_external_promoter=venue.shows_have_external_promoter,
             owner_emails=[o.promotions_staff_email for o in venue.owners],
             owner_details=[
-                VenueOwnerInfo(email=o.staff.email, name=o.staff.name)
+                VenueOwnerInfo(
+                    email=o.staff.email,
+                    name=o.staff.name,
+                    phone=o.staff.phone or None,
+                )
                 for o in venue.owners
                 if o.staff
             ],

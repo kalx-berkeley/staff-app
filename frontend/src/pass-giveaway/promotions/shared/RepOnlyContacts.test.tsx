@@ -67,7 +67,7 @@ describe('venueReps', () => {
     expect(
       venueReps({
         owner_emails: ['alex@kalx.berkeley.edu', 'gone@kalx.berkeley.edu'],
-        owner_details: [{ email: 'alex@kalx.berkeley.edu', name: 'Alex Kim' }],
+        owner_details: [{ email: 'alex@kalx.berkeley.edu', name: 'Alex Kim', phone: null }],
       }),
     ).toEqual([
       { email: 'alex@kalx.berkeley.edu', name: 'Alex Kim' },

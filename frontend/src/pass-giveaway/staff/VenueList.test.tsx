@@ -16,8 +16,8 @@ const venues = [
     name: 'The Fox Theater',
     address: '1807 Telegraph Ave',
     owner_details: [
-      { name: 'Ana Lopez', email: 'ana@kalx.berkeley.edu' },
-      { name: 'Ben Ito', email: 'ben@kalx.berkeley.edu' },
+      { name: 'Ana Lopez', email: 'ana@kalx.berkeley.edu', phone: '5105551234' },
+      { name: 'Ben Ito', email: 'ben@kalx.berkeley.edu', phone: null },
     ],
   },
   { id: 2, name: 'Cornerstone', address: '2367 Shattuck Ave', owner_details: [] },
@@ -34,7 +34,7 @@ describe('staff VenueList', () => {
     cleanup();
   });
 
-  it('lists every rep of a venue, each with a mailto link', async () => {
+  it('lists every rep of a venue, each with a mailto link and any phone number', async () => {
     await renderAndSettle(<MemoryRouter><VenueList /></MemoryRouter>);
 
     const fox = within(rowFor('The Fox Theater'));
@@ -44,6 +44,11 @@ describe('staff VenueList', () => {
       'href',
       'mailto:ben@kalx.berkeley.edu',
     );
+    expect(fox.getByRole('link', { name: '(510) 555-1234' })).toHaveAttribute(
+      'href',
+      'tel:5105551234',
+    );
+    expect(fox.queryAllByRole('link', { name: /^\(/ })).toHaveLength(1);
     expect(within(rowFor('Cornerstone')).getByText('No rep')).toBeInTheDocument();
   });
 

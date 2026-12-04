@@ -184,6 +184,7 @@ export interface VenueContactCreate {
 export interface VenueOwnerInfo {
   email: string;
   name: string | null;
+  phone: string | null;
 }
 
 export interface VenueContactResponse extends VenueContactCreate {

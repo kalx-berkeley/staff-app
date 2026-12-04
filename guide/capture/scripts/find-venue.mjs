@@ -9,7 +9,7 @@ export default {
     await s.click(page.getByRole('button', { name: 'All Venues' }));
     await s.type(page.getByPlaceholder(/Filter by venue/), 'dana');
     await s.highlight(s.card('The UC Theatre'));
-    await s.click(s.card('The UC Theatre').getByRole('button', { name: 'Edit' }));
+    await s.click(s.card('The UC Theatre').getByRole('link', { name: 'Edit' }));
     await s.click(page.getByText('Show venue contacts'));
     await s.highlight(page.getByRole('note'), 2500);
   },

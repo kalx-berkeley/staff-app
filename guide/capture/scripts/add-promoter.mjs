@@ -18,7 +18,7 @@ export default {
     await s.click(page.getByRole('button', { name: 'Create Promoter' }));
     await page.getByRole('heading', { name: 'Promoters' }).waitFor();
     await s.nav('Venues');
-    await s.click(s.card('Ivy Room').getByRole('button', { name: 'Edit' }));
+    await s.click(s.card('Ivy Room').getByRole('link', { name: 'Edit' }));
     await s.select(page.getByLabel('Default Promoter'), 'Golden Hour Presents');
     await s.click(page.getByRole('button', { name: 'Update Venue' }));
     await page.getByRole('heading', { name: 'Venues' }).waitFor();
