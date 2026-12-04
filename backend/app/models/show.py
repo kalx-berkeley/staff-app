@@ -135,6 +135,17 @@ class Show(Base):
         return self.promoter or self.venue
 
     @property
+    def effective_win_frequency_days(self) -> int | None:
+        """The win frequency limit for this show's on-air winners.
+
+        The show's promoter's limit, when it has one, replaces the venue's.
+        Either way, wins count at the venue and the venues sharing its limit.
+        """
+        if self.promoter is not None and self.promoter.win_frequency_days:
+            return self.promoter.win_frequency_days
+        return self.venue.effective_win_frequency_days if self.venue else None
+
+    @property
     def close_notifications_pending(self) -> bool:
         """Whether held close emails can still be sent.
 

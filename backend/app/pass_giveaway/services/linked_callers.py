@@ -35,6 +35,7 @@ from app.models.on_air_caller import (
     OnAirCallerPhone,
 )
 from app.models.on_air_winner import OnAirWinner
+from app.models.promoter import Promoter
 from app.models.venue import Venue
 from app.pass_giveaway.services.caller_names import group_similar_names, is_same_caller_name
 
@@ -148,44 +149,75 @@ class LinkState:
 class _WinLike(Protocol):
     phone: str
     venue_id: int
+    promoter_id: Optional[int]
     show_date: Optional[date]
 
 
-def venue_win_limits(db: Session) -> dict[int, tuple[int, Optional[int]]]:
-    """Venue ID → (the ID of the venue whose win limit applies, that limit)."""
+@dataclass
+class WinLimits:
+    """The win frequency limits that apply to on-air wins.
+
+    venues: Venue ID → (the ID of the venue whose limit applies, that limit).
+        Venues sharing a limit count wins as one venue.
+    promoters: Promoter ID → its limit, for the promoters that have one. It
+        replaces the venue's limit for the promoter's shows.
+    """
+
+    venues: dict[int, tuple[int, Optional[int]]]
+    promoters: dict[int, int] = field(default_factory=dict)
+
+    def family(self, w: _WinLike) -> int:
+        """The ID of the venue whose limit the win's venue shares."""
+        return self.venues.get(w.venue_id, (w.venue_id, None))[0]
+
+    def limit(self, w: _WinLike) -> Optional[int]:
+        """The limit for the win's show: its promoter's, or else its venue's."""
+        if w.promoter_id is not None and w.promoter_id in self.promoters:
+            return self.promoters[w.promoter_id]
+        return self.venues.get(w.venue_id, (w.venue_id, None))[1]
+
+
+def promoter_win_limits(db: Session) -> dict[int, int]:
+    """Promoter ID → its win frequency limit, for promoters that have one."""
+    rows = db.query(Promoter.id, Promoter.win_frequency_days).all()
+    return {promoter_id: days for promoter_id, days in rows if days}
+
+
+def venue_win_limits(db: Session) -> WinLimits:
+    """Every venue's and promoter's win frequency limit."""
     rows = db.query(Venue.id, Venue.parent_venue_id, Venue.win_frequency_days).all()
     own = {venue_id: days for venue_id, _, days in rows}
-    return {
-        venue_id: (parent_id, own.get(parent_id)) if parent_id else (venue_id, days)
-        for venue_id, parent_id, days in rows
-    }
+    return WinLimits(
+        venues={
+            venue_id: (parent_id, own.get(parent_id)) if parent_id else (venue_id, days)
+            for venue_id, parent_id, days in rows
+        },
+        promoters=promoter_win_limits(db),
+    )
 
 
-def bypasses_win_limit(
-    ws: Iterable[_WinLike], win_limits: dict[int, tuple[int, Optional[int]]]
-) -> bool:
+def bypasses_win_limit(ws: Iterable[_WinLike], win_limits: WinLimits) -> bool:
     """
     Whether two different phones won within one win limit.
 
+    Venues sharing a limit are compared as one venue. Each pair of wins is
+    checked against the limit of the later one's show (as the DJ's check
+    does when recording it), which is its promoter's when it has one.
+
     Args:
-        ws: One name's wins
-        win_limits: Venue ID → (the ID of the venue whose limit applies, that
-            limit). Venues sharing a limit are compared as one venue.
+        ws: One name's wins, in the order they were won
+        win_limits: The limits (`venue_win_limits`)
     """
     by_family: dict[int, list[_WinLike]] = defaultdict(list)
-    limits: dict[int, Optional[int]] = {}
     for w in ws:
-        family_id, limit = win_limits.get(w.venue_id, (w.venue_id, None))
-        by_family[family_id].append(w)
-        limits[family_id] = limit
-    for family_id, vws in by_family.items():
-        limit = limits[family_id]
-        if not limit:
-            continue
+        by_family[win_limits.family(w)].append(w)
+    for vws in by_family.values():
         for i, a in enumerate(vws):
             for b in vws[i + 1:]:  # fmt: skip
+                limit = win_limits.limit(b)
                 if (
-                    a.phone != b.phone
+                    limit
+                    and a.phone != b.phone
                     and a.show_date
                     and b.show_date
                     and abs((a.show_date - b.show_date).days) < limit
@@ -207,6 +239,7 @@ class _Win:
     email: Optional[str]
     venue_id: int
     venue: str
+    promoter_id: Optional[int]
     show_id: int
     show: str
     show_date: Optional[date]
@@ -229,6 +262,7 @@ def _all_wins(db: Session) -> list[_Win]:
             email=(w.recipient_email or "").strip() or None,
             venue_id=w.venue_id,
             venue=w.venue.name if w.venue else "",
+            promoter_id=w.show.promoter_id if w.show else None,
             show_id=w.show_id,
             show=w.show.event_name if w.show else "",
             show_date=w.show.show_date if w.show else None,

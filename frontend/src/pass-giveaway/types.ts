@@ -126,7 +126,25 @@ export interface GuestListRequirements {
   staff_guest_requires_name: boolean;
 }
 
-export interface PromoterCreate {
+// A promoter's win frequency limit and new show defaults. Each, when set,
+// replaces the venue's for shows with the promoter; null uses the venue's.
+// The defaults only pre-fill the show form for a new show.
+export interface PromoterDefaults {
+  win_frequency_days: number | null;
+  default_num_pass_pairs: number | null;
+  default_staff_pass_adjustment: number | null;
+  default_on_air_description: string | null;
+  default_caller_special_instructions: string | null;
+  default_staff_instructions: string | null;
+  // true or false replaces the venue's lottery default
+  default_lottery_enabled: boolean | null;
+  // Only used when default_lottery_enabled is true
+  default_lottery_window_hours: number | null;
+  default_dj_preassign_prohibition_days: number | null;
+  default_close_hours_before_show: number | null;
+}
+
+export interface PromoterCreate extends Partial<PromoterDefaults> {
   name: string;
   show_sourcing_instructions?: string | null;
   pass_call_instructions?: string | null;
@@ -140,7 +158,7 @@ export interface PromoterCreate {
   contacts?: PromoterContactCreate[];
 }
 
-export interface PromoterUpdate {
+export interface PromoterUpdate extends Partial<PromoterDefaults> {
   name?: string;
   show_sourcing_instructions?: string | null;
   pass_call_instructions?: string | null;
@@ -154,7 +172,7 @@ export interface PromoterUpdate {
   contacts?: PromoterContactCreate[];
 }
 
-export interface PromoterResponse {
+export interface PromoterResponse extends PromoterDefaults {
   id: number;
   name: string;
   show_sourcing_instructions: string | null;

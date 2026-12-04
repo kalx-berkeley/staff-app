@@ -1,12 +1,58 @@
 """Pydantic schemas for Promoter API."""
 
-from typing import Literal
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, Field, ConfigDict
 
 # Which winners' email addresses the guest list needs: none, staff claimants
 # only, or every winner (DJs then collect one from each on-air winner)
 EmailAddressRequirement = Literal["none", "staff_passes", "all"]
+
+
+# The win frequency limit and new show defaults a promoter can set. Each is
+# optional: None uses the venue's. The ranges match the venue form's and the
+# show form's.
+PositiveDays = Annotated[int | None, Field(ge=1)]
+DefaultNumPassPairs = Annotated[int | None, Field(ge=1, le=5)]
+# See schemas/venue.py DefaultStaffPassAdjustment
+DefaultStaffPassAdjustment = Annotated[int | None, Field(ge=-5, le=10)]
+LotteryWindowHours = Annotated[int | None, Field(ge=1, le=168)]
+PositiveHours = Annotated[int | None, Field(ge=1)]
+
+# Fields set on PromoterUpdate (even to None) replace the stored value
+PROMOTER_DEFAULT_FIELDS = (
+    "win_frequency_days",
+    "default_num_pass_pairs",
+    "default_staff_pass_adjustment",
+    "default_on_air_description",
+    "default_caller_special_instructions",
+    "default_staff_instructions",
+    "default_lottery_enabled",
+    "default_lottery_window_hours",
+    "default_dj_preassign_prohibition_days",
+    "default_close_hours_before_show",
+)
+
+
+class PromoterDefaults(BaseModel):
+    """A promoter's win frequency limit and new show defaults.
+
+    Each, when set, replaces the venue's for shows with this promoter. The
+    defaults only pre-fill the show form for a new show.
+    """
+
+    win_frequency_days: PositiveDays = None
+    default_num_pass_pairs: DefaultNumPassPairs = None
+    default_staff_pass_adjustment: DefaultStaffPassAdjustment = None
+    default_on_air_description: str | None = Field(None, max_length=2000)
+    default_caller_special_instructions: str | None = Field(None, max_length=1000)
+    default_staff_instructions: str | None = Field(None, max_length=2000)
+    # True or False replaces the venue's lottery default; None uses it
+    default_lottery_enabled: bool | None = None
+    # Only used when default_lottery_enabled is True
+    default_lottery_window_hours: LotteryWindowHours = None
+    default_dj_preassign_prohibition_days: PositiveDays = None
+    default_close_hours_before_show: PositiveHours = None
 
 
 class PromoterContactCreate(BaseModel):
@@ -26,7 +72,7 @@ class PromoterContactResponse(BaseModel):
     phone: str | None = None
 
 
-class PromoterCreate(BaseModel):
+class PromoterCreate(PromoterDefaults):
     """Schema for creating a new promoter."""
 
     name: str = Field(
@@ -44,7 +90,7 @@ class PromoterCreate(BaseModel):
     contacts: list[PromoterContactCreate] = Field(default_factory=list)
 
 
-class PromoterUpdate(BaseModel):
+class PromoterUpdate(PromoterDefaults):
     """Schema for updating an existing promoter."""
 
     name: str | None = Field(None, min_length=1, max_length=200)
@@ -60,7 +106,7 @@ class PromoterUpdate(BaseModel):
     contacts: list[PromoterContactCreate] | None = None
 
 
-class PromoterResponse(BaseModel):
+class PromoterResponse(PromoterDefaults):
     """Schema for promoter response."""
 
     model_config = ConfigDict(from_attributes=True)
@@ -95,6 +141,7 @@ class PromoterResponse(BaseModel):
             hold_close_notifications=promoter.hold_close_notifications,
             track_pass_call_in=promoter.track_pass_call_in,
             expects_band_tags=promoter.expects_band_tags,
+            **{f: getattr(promoter, f) for f in PROMOTER_DEFAULT_FIELDS},
             deleted=promoter.deleted,
             owner_emails=[o.promotions_staff_email for o in promoter.owners],
             contacts=[PromoterContactResponse.model_validate(c) for c in promoter.contacts],

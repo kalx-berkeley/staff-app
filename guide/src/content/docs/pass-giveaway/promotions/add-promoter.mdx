@@ -15,17 +15,27 @@ import Clip from '../../../../components/Clip.astro';
 Some shows are put on by a promoter rather than the venue itself, and it's
 the promoter who gives KALX the passes. A promoter has its own contacts, its
 own KALX promotions reps and its own guest list requirements, which apply to
-its shows instead of the venue's.
+its shows instead of the venue's. It can also have its own win frequency
+limit and New Show Defaults, which replace the venue's for its shows.
 
-<Clip name="add-promoter" alt="Opening Promoters, clicking New Promoter, adding Golden Hour Presents with a contact, then editing Ivy Room to make it the default promoter." />
+<Clip name="add-promoter" alt="Opening Promoters, clicking New Promoter, adding Golden Hour Presents with 2 default on-air pass pairs and a contact, then editing Ivy Room to make it the default promoter." />
 
 ## Steps
 
 1. In the Promotions view, click **Promoters**, then **New Promoter**.
 2. Fill in the **Promoter Name**, its **Promoter Call-In Instructions**, its
    contacts and its **Guest List Requirements**.
-3. Click **Create Promoter**.
-4. To make it a venue's usual promoter, edit the venue and pick it as the
+3. If the promoter has its own rules, fill them in. Leave any of these blank
+   to use the venue's:
+   - **Win Frequency Limit (days)**: the fewest days between two wins by the
+     same phone number, for this promoter's shows.
+   - **New Show Defaults**: **Default On-Air Pass Pairs**, **Default Staff
+     Pass Adjustment**, **Default On-Air Description**, **Default Caller
+     Special Instructions**, **Default Staff Instructions**, **Lottery**,
+     **DJ Self-Assignment Restriction** and **Planned Close**. They work like
+     a [venue's New Show Defaults](/guide/pass-giveaway/promotions/venue-defaults/).
+4. Click **Create Promoter**.
+5. To make it a venue's usual promoter, edit the venue and pick it as the
    **Default Promoter** under **New Show Defaults**. For a venue that works
    with several promoters, tick **Shows at this venue can have a promoter
    different from the venue** instead, so the show form asks each time.
@@ -35,6 +45,12 @@ its shows instead of the venue's.
 - A show with a promoter belongs to the promoter's KALX promotions reps, who
   get its emails and its guest list, instead of the venue's reps.
 - The promoter's guest list requirements apply to its shows.
+- When someone creates a show with the promoter, at any venue, the show form
+  fills in the promoter's New Show Defaults, and the venue's for anything the
+  promoter leaves blank. Changing them doesn't change shows that already
+  exist.
+- The promoter's win frequency limit replaces the venue's for its shows. Wins
+  still count only at the show's venue and the venues that share its limit.
 
 ## Related
 

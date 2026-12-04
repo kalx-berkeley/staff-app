@@ -70,7 +70,9 @@ from app.pass_giveaway.services.linked_callers import (
     RESOLVED,
     STATUS_LABELS,
     LinkState,
+    WinLimits,
     bypasses_win_limit,
+    promoter_win_limits,
     venue_win_limits,
 )
 from app.pass_giveaway.services.tracking import (
@@ -530,6 +532,7 @@ class _Win:
     email: Optional[str]
     venue_id: int
     venue: str
+    promoter_id: Optional[int]
     show_id: int
     show: str
     show_date: Optional[date]
@@ -552,6 +555,7 @@ def _wins(db: Session, venue_id: Optional[int] = None) -> list[_Win]:
             email=(w.recipient_email or "").strip().lower() or None,
             venue_id=w.venue_id,
             venue=w.venue.name if w.venue else "",
+            promoter_id=w.show.promoter_id if w.show else None,
             show_id=w.show_id,
             show=w.show.event_name if w.show else "",
             show_date=w.show.show_date if w.show else None,
@@ -651,7 +655,7 @@ def _repeat_winners_table(
 def _same_name_table(
     wins: list[_Win],
     window: Window,
-    win_limits: dict[int, tuple[int, Optional[int]]],
+    win_limits: WinLimits,
     state: LinkState,
     metric_id: str,
 ) -> dict:
@@ -715,7 +719,8 @@ def _same_name_table(
                 help=(
                     "Yes when two of its numbers won at the same venue, or at venues"
                     " sharing a win limit, closer together (days between show dates)"
-                    " than the limit allows: how someone could get around it."
+                    " than the limit allows (the later show's promoter's limit, when it"
+                    " has one, or else the venue's): how someone could get around it."
                 ),
             ),
             column(
@@ -2099,7 +2104,10 @@ def build_venue(db: Session, window: Window, params: Params) -> list[dict]:
         _same_name_table(
             wins,
             window,
-            {venue.id: (venue.id, venue.effective_win_frequency_days)},
+            WinLimits(
+                {venue.id: (venue.id, venue.effective_win_frequency_days)},
+                promoter_win_limits(db),
+            ),
             links,
             "venue_same_name",
         ),

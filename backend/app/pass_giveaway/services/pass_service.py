@@ -284,9 +284,10 @@ class PassService:
         """
         Find a previous win that breaks the show's venue's win-frequency limit.
 
-        The limit is the venue's own, or the one it shares with its parent
-        venue. Wins at every venue sharing that limit count, under the phone
-        number or any number linked to it (`linked_callers`).
+        The limit is the show's promoter's, when it has one, or else the
+        venue's own or the one it shares with its parent venue. Wins at every
+        venue sharing the venue's limit count, under the phone number or any
+        number linked to it (`linked_callers`).
 
         Args:
             db: Database session
@@ -299,8 +300,8 @@ class PassService:
             The override details to audit-log, or None when the phone is eligible
         """
         venue = show.venue
-        limit = venue.effective_win_frequency_days if venue else None
-        if not limit:
+        limit = show.effective_win_frequency_days
+        if not venue or not limit:
             return None
         query = (
             db.query(OnAirWinner)

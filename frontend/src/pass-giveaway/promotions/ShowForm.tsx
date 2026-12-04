@@ -16,6 +16,7 @@ import {
 } from './enteredWinners';
 import type { OnAirWinnerRow, StaffWinnerRow } from './enteredWinners';
 import { describeDayOffset, formatClockTime } from './splitShow';
+import { showDefaults, type ShowDefaults } from './showDefaults';
 import { addCalendarDays, calendarDaysBetween, formatCalendarDate, pacificDateString } from '../../common/dateTime';
 
 interface DeleteConfirmModalProps {
@@ -395,18 +396,22 @@ const ShowForm = () => {
           if (only.default_movie_rating) {
             setMovieRating(only.default_movie_rating);
           }
-          if (only.default_num_pass_pairs != null) {
-            setNumPassPairs(only.default_num_pass_pairs);
+          const defaults = showDefaults(
+            only,
+            promotersData.find((p) => p.id === only.promoter_id)
+          );
+          if (defaults.numPassPairs != null) {
+            setNumPassPairs(defaults.numPassPairs);
           }
-          setStaffPassAdjustment(only.default_staff_pass_adjustment ?? 0);
-          setOnAirDescription(only.default_on_air_description ?? '');
-          setCallerSpecialInstructions(only.default_caller_special_instructions ?? '');
-          setStaffInstructions(only.default_staff_instructions ?? '');
-          setLotteryEnabled(only.default_lottery_enabled ?? false);
-          setLotteryWindowHours(String(only.default_lottery_window_hours ?? 24));
+          setStaffPassAdjustment(defaults.staffPassAdjustment);
+          setOnAirDescription(defaults.onAirDescription);
+          setCallerSpecialInstructions(defaults.callerSpecialInstructions);
+          setStaffInstructions(defaults.staffInstructions);
+          setLotteryEnabled(defaults.lotteryEnabled);
+          setLotteryWindowHours(String(defaults.lotteryWindowHours));
           setDjPreassignProhibitionDays(
-            only.default_dj_preassign_prohibition_days != null
-              ? String(only.default_dj_preassign_prohibition_days)
+            defaults.djPreassignProhibitionDays != null
+              ? String(defaults.djPreassignProhibitionDays)
               : ''
           );
         }
@@ -515,59 +520,92 @@ const ShowForm = () => {
     setPlannedCloseTime(closeTime);
   };
 
+  // The defaults from the venue and promoter picked now
+  const currentShowDefaults = (): ShowDefaults =>
+    showDefaults(
+      venueId !== '' ? venues.find((v) => v.id === venueId) : undefined,
+      promoterId !== null ? promotersList.find((p) => p.id === promoterId) : undefined
+    );
+
   const handleShowDateChange = (newDate: string) => {
     setShowDate(newDate);
-    if (!plannedCloseDate && !plannedCloseTime && newDate && showTime) {
-      const selected = venueId !== '' ? venues.find((v) => v.id === venueId) : undefined;
-      if (selected?.default_close_hours_before_show != null) {
-        applyVenueCloseDefault(newDate, showTime, selected.default_close_hours_before_show);
-      }
+    const closeHours = currentShowDefaults().closeHoursBeforeShow;
+    if (!plannedCloseDate && !plannedCloseTime && newDate && showTime && closeHours != null) {
+      applyVenueCloseDefault(newDate, showTime, closeHours);
     }
   };
 
   const handleShowTimeChange = (newTime: string) => {
     setShowTime(newTime);
-    if (!plannedCloseDate && !plannedCloseTime && showDate && newTime) {
-      const selected = venueId !== '' ? venues.find((v) => v.id === venueId) : undefined;
-      if (selected?.default_close_hours_before_show != null) {
-        applyVenueCloseDefault(showDate, newTime, selected.default_close_hours_before_show);
-      }
+    const closeHours = currentShowDefaults().closeHoursBeforeShow;
+    if (!plannedCloseDate && !plannedCloseTime && showDate && newTime && closeHours != null) {
+      applyVenueCloseDefault(showDate, newTime, closeHours);
     }
   };
 
-  // Fill the on-air description, caller special instructions and staff
-  // instructions from the venue's defaults, but only when the field is empty or still holds the
-  // previous venue's default, so text the user wrote is kept.
-  const applyVenueTextDefaults = (
-    previous: VenueResponse | undefined,
-    selected: VenueResponse | undefined
-  ) => {
-    const pick = (current: string, oldDefault?: string | null, newDefault?: string | null) =>
-      !current.trim() || current === (oldDefault ?? '') ? (newDefault ?? '') : current;
+  // Fill the form from the venue's and promoter's defaults (showDefaults).
+  // The on-air description, caller special instructions and staff
+  // instructions are only filled when the field is empty or still holds the
+  // previous default, so text the user wrote is kept.
+  const applyShowDefaults = (previous: ShowDefaults | undefined, next: ShowDefaults) => {
+    const pick = (current: string, oldDefault: string | undefined, newDefault: string) =>
+      !current.trim() || current === (oldDefault ?? '') ? newDefault : current;
     setOnAirDescription((current) =>
-      pick(current, previous?.default_on_air_description, selected?.default_on_air_description)
+      pick(current, previous?.onAirDescription, next.onAirDescription)
     );
     setCallerSpecialInstructions((current) =>
-      pick(
-        current,
-        previous?.default_caller_special_instructions,
-        selected?.default_caller_special_instructions
-      )
+      pick(current, previous?.callerSpecialInstructions, next.callerSpecialInstructions)
     );
     setStaffInstructions((current) =>
-      pick(current, previous?.default_staff_instructions, selected?.default_staff_instructions)
+      pick(current, previous?.staffInstructions, next.staffInstructions)
     );
+    if (next.numPassPairs != null) {
+      setNumPassPairs(next.numPassPairs);
+    }
+    // An existing show keeps its staff passes, which may already be claimed
+    if (!isEditing) {
+      setStaffPassAdjustment(next.staffPassAdjustment);
+    }
+    setLotteryEnabled(next.lotteryEnabled);
+    setLotteryWindowHours(String(next.lotteryWindowHours));
+    setDjPreassignProhibitionDays(
+      next.djPreassignProhibitionDays != null ? String(next.djPreassignProhibitionDays) : ''
+    );
+    if (
+      !plannedCloseDate &&
+      !plannedCloseTime &&
+      showDate &&
+      showTime &&
+      next.closeHoursBeforeShow != null
+    ) {
+      applyVenueCloseDefault(showDate, showTime, next.closeHoursBeforeShow);
+    }
+  };
+
+  // A new show's promoter's defaults replace the venue's
+  const handlePromoterChange = (newPromoterId: number | null) => {
+    const previous = currentShowDefaults();
+    setPromoterId(newPromoterId);
+    if (!isEditing) {
+      applyShowDefaults(
+        previous,
+        showDefaults(
+          venueId !== '' ? venues.find((v) => v.id === venueId) : undefined,
+          newPromoterId !== null ? promotersList.find((p) => p.id === newPromoterId) : undefined
+        )
+      );
+    }
   };
 
   const handleVenueChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     const newId = e.target.value ? parseInt(e.target.value) : '';
-    const previous = venueId !== '' ? venues.find((v) => v.id === venueId) : undefined;
+    const previous = currentShowDefaults();
     setVenueId(newId);
     resetStaffShowOverrides();
     if (newId !== '') {
       const selected = venues.find((v) => v.id === newId);
-      applyVenueTextDefaults(previous, selected);
-      setPromoterId(selected?.promoter_id ?? null);
+      const newPromoterId = selected?.promoter_id ?? null;
+      setPromoterId(newPromoterId);
       if (selected?.default_wheelchair_accessible !== null && selected?.default_wheelchair_accessible !== undefined) {
         setWheelchairAccessible(selected.default_wheelchair_accessible);
       }
@@ -583,29 +621,13 @@ const ShowForm = () => {
       if (selected?.default_movie_rating) {
         setMovieRating(selected.default_movie_rating);
       }
-      if (selected?.default_num_pass_pairs != null) {
-        setNumPassPairs(selected.default_num_pass_pairs);
-      }
-      // An existing show keeps its staff passes, which may already be claimed
-      if (!isEditing) {
-        setStaffPassAdjustment(selected?.default_staff_pass_adjustment ?? 0);
-      }
-      setLotteryEnabled(selected?.default_lottery_enabled ?? false);
-      setLotteryWindowHours(String(selected?.default_lottery_window_hours ?? 24));
-      setDjPreassignProhibitionDays(
-        selected?.default_dj_preassign_prohibition_days != null
-          ? String(selected.default_dj_preassign_prohibition_days)
-          : ''
+      applyShowDefaults(
+        previous,
+        showDefaults(
+          selected,
+          newPromoterId !== null ? promotersList.find((p) => p.id === newPromoterId) : undefined
+        )
       );
-      if (
-        !plannedCloseDate &&
-        !plannedCloseTime &&
-        showDate &&
-        showTime &&
-        selected?.default_close_hours_before_show != null
-      ) {
-        applyVenueCloseDefault(showDate, showTime, selected.default_close_hours_before_show);
-      }
     }
   };
 
@@ -1086,7 +1108,7 @@ const ShowForm = () => {
               <select
                 id="promoter_id"
                 value={promoterId ?? ''}
-                onChange={(e) => setPromoterId(e.target.value ? Number(e.target.value) : null)}
+                onChange={(e) => handlePromoterChange(e.target.value ? Number(e.target.value) : null)}
                 disabled={submitting}
               >
                 <option value="">
@@ -1621,7 +1643,7 @@ const ShowForm = () => {
               <div className="form-group">
                 <div className="label-with-help">
                   <label id="staff_pass_adjustment_label">Staff Pass Adjustment</label>
-                  <Tooltip text="Every show gets the standard one staff pass per pass pair. Only change this when the venue or promoter gives us more or fewer than that. A new show starts with its venue's default adjustment, which is set on the venue's page." />
+                  <Tooltip text="Every show gets the standard one staff pass per pass pair. Only change this when the venue or promoter gives us more or fewer than that. A new show starts with its promoter's default adjustment, when the promoter has one, or else its venue's. Both are set on the promoter's and venue's pages." />
                 </div>
                 <div
                   role="group"

@@ -12,7 +12,11 @@ from app.models.promoter_owner import PromoterOwner
 from app.models.promoter_contact import PromoterContact
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
-from app.pass_giveaway.schemas.promoter import PromoterCreate, PromoterUpdate
+from app.pass_giveaway.schemas.promoter import (
+    PROMOTER_DEFAULT_FIELDS,
+    PromoterCreate,
+    PromoterUpdate,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -62,6 +66,7 @@ class PromoterService:
                 hold_close_notifications=promoter_data.hold_close_notifications,
                 track_pass_call_in=promoter_data.track_pass_call_in,
                 expects_band_tags=promoter_data.expects_band_tags,
+                **{f: getattr(promoter_data, f) for f in PROMOTER_DEFAULT_FIELDS},
             )
             db.add(promoter)
             db.flush()
@@ -160,6 +165,9 @@ class PromoterService:
                 promoter.track_pass_call_in = promoter_data.track_pass_call_in
             if promoter_data.expects_band_tags is not None:
                 promoter.expects_band_tags = promoter_data.expects_band_tags
+            for f in PROMOTER_DEFAULT_FIELDS:
+                if f in promoter_data.model_fields_set:
+                    setattr(promoter, f, getattr(promoter_data, f))
 
             if promoter_data.owner_emails is not None:
                 for owner in promoter.owners:

@@ -466,7 +466,7 @@ const VenueForm = ({ venue, onClose, onSuccess, onDelete }: VenueFormProps) => {
           <div className="form-group">
             <div className="label-with-help">
               <label htmlFor="venue-win-frequency">Win Frequency Limit (days)</label>
-              <Tooltip text="Stops the same listener from winning on-air passes to this venue too often. When a DJ records a winner, the caller's phone number is checked against earlier on-air winners at this venue and any venues sharing its limit. If their last win was for a show fewer than this many days from this show's date, the DJ sees a warning with the earlier show, its venue and its date. The DJ can still override the warning and give the passes away, and each override is recorded in the audit log. The days count between show dates, not the days the passes were won. Staff passes don't count. Leave blank for no limit." />
+              <Tooltip text="Stops the same listener from winning on-air passes to this venue too often. When a DJ records a winner, the caller's phone number is checked against earlier on-air winners at this venue and any venues sharing its limit. If their last win was for a show fewer than this many days from this show's date, the DJ sees a warning with the earlier show, its venue and its date. The DJ can still override the warning and give the passes away, and each override is recorded in the audit log. The days count between show dates, not the days the passes were won. Staff passes don't count. A show whose promoter has its own Win Frequency Limit uses the promoter's number of days instead. Leave blank for no limit." />
             </div>
             {parentVenueId != null ? (
               <p className="field-hint" id="venue-win-frequency">
@@ -510,9 +510,10 @@ const VenueForm = ({ venue, onClose, onSuccess, onDelete }: VenueFormProps) => {
           <fieldset className="form-fieldset show-defaults-fieldset">
             <legend>New Show Defaults</legend>
             <p className="field-hint">
-              These fill in the show form when someone creates a new show at this venue. They can
-              still be changed on each show. Changing them here doesn&apos;t change shows that
-              already exist.
+              These fill in the show form when someone creates a new show at this venue. When the
+              new show has a promoter, the defaults set on the promoter&apos;s page replace these.
+              They can still be changed on each show. Changing them here doesn&apos;t change shows
+              that already exist.
             </p>
 
           <div className="form-group">

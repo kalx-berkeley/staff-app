@@ -85,7 +85,8 @@ sidebar:
 
 **Promoter**
 : The company putting on a show, when it isn't the venue itself. A promoter
-  can have its own contacts and KALX promotions reps.
+  can have its own contacts, KALX promotions reps, win frequency limit and New
+  Show Defaults.
 
 **Specialty Music Show**
 : A music show with its own name and DJs, such as a genre show. Its DJs can
@@ -122,4 +123,5 @@ sidebar:
 
 **Win frequency limit**
 : How often the same caller can win passes at a venue, checked against their
-  phone number.
+  phone number. A show's promoter can have its own limit, which replaces the
+  venue's.

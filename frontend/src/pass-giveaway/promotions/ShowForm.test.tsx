@@ -2,8 +2,8 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import ShowForm from './ShowForm';
-import { showsAPI, venuesAPI, venuesMyAPI } from '../api';
-import type { DescriptionAnalysis, PassResponse, ShowResponse, VenueResponse } from '../types';
+import { showsAPI, venuesAPI, venuesMyAPI, promotersAPI } from '../api';
+import type { DescriptionAnalysis, PassResponse, PromoterResponse, ShowResponse, VenueResponse } from '../types';
 import { addCalendarDays, pacificDateString } from '../../common/dateTime';
 
 // Mock the API
@@ -53,6 +53,7 @@ describe('ShowForm', () => {
     vi.mocked(venuesAPI.list).mockResolvedValue(mockVenues);
     vi.mocked(venuesMyAPI.listMy).mockResolvedValue(mockVenues);
     vi.mocked(showsAPI.listGenres).mockResolvedValue([]);
+    vi.mocked(promotersAPI.list).mockResolvedValue([]);
   });
 
   const renderShowForm = (initialPath = '/promotions/shows/new') => {
@@ -733,6 +734,70 @@ describe('ShowForm', () => {
       expect(
         screen.queryByText('This description may not be value neutral')
       ).not.toBeInTheDocument();
+    });
+  });
+
+  describe('Promoter defaults', () => {
+    const promoter = {
+      id: 7,
+      name: 'Big Promoter',
+      win_frequency_days: null,
+      default_num_pass_pairs: null,
+      default_staff_pass_adjustment: 2,
+      default_on_air_description: 'Promoter description',
+      default_caller_special_instructions: null,
+      default_staff_instructions: null,
+      default_lottery_enabled: null,
+      default_lottery_window_hours: null,
+      default_dj_preassign_prohibition_days: null,
+      default_close_hours_before_show: null,
+    } as PromoterResponse;
+
+    const loaded = async (venues: VenueResponse[]) => {
+      vi.mocked(promotersAPI.list).mockResolvedValue([promoter]);
+      vi.mocked(venuesMyAPI.listMy).mockResolvedValue(venues);
+      renderShowForm();
+      await waitFor(() => {
+        expect(screen.queryByText('Loading...')).not.toBeInTheDocument();
+      });
+    };
+
+    it("replaces the venue's defaults with its default promoter's", async () => {
+      await loaded([
+        mockVenues[0],
+        {
+          ...mockVenues[1],
+          promoter_id: 7,
+          default_on_air_description: 'Venue B description',
+          default_caller_special_instructions: 'Venue B instructions',
+          default_staff_pass_adjustment: -1,
+        },
+      ]);
+      fireEvent.click(screen.getByRole('button', { name: /advanced/i }));
+      fireEvent.change(screen.getByRole('combobox', { name: /Venue/ }), { target: { value: '2' } });
+
+      expect(await screen.findByLabelText(/on-air description/i)).toHaveValue('Promoter description');
+      // The promoter has none of its own, so the venue's is kept
+      expect(screen.getByLabelText(/caller special instructions/i)).toHaveValue('Venue B instructions');
+      expect(screen.getByRole('status')).toHaveTextContent('+2');
+    });
+
+    it("fills the defaults of a promoter picked for a new show", async () => {
+      await loaded([
+        {
+          ...mockVenues[0],
+          shows_have_external_promoter: true,
+          default_on_air_description: 'Venue A description',
+        },
+      ]);
+      expect(await screen.findByLabelText(/on-air description/i)).toHaveValue('Venue A description');
+
+      fireEvent.change(screen.getByRole('combobox', { name: /Promoter/ }), { target: { value: '7' } });
+      expect(screen.getByLabelText(/on-air description/i)).toHaveValue('Promoter description');
+
+      // Back to the venue as its own promoter
+      fireEvent.change(screen.getByRole('combobox', { name: /Promoter/ }), { target: { value: '' } });
+      expect(screen.getByLabelText(/on-air description/i)).toHaveValue('Venue A description');
     });
   });
 

@@ -41,6 +41,23 @@ class Promoter(Base):
     # publish a show with this promoter. Off for promoters whose shows don't
     # typically have taggable bands or artists. See Show.promoted_by.
     expects_band_tags = Column(Boolean, nullable=False, default=True, server_default="true")
+    # Replaces the venue's win frequency limit for this promoter's shows. Wins
+    # still count at the show's venue and the venues sharing its limit. Null
+    # uses the venue's limit. See Show.effective_win_frequency_days.
+    win_frequency_days = Column(Integer, nullable=True)
+    # New show defaults. Each one, when set, replaces the venue's default when
+    # a new show at any venue is created with this promoter. Null uses the
+    # venue's default. See the Venue columns of the same names.
+    default_num_pass_pairs = Column(Integer, nullable=True)
+    default_staff_pass_adjustment = Column(Integer, nullable=True)
+    default_on_air_description = Column(Text, nullable=True)
+    default_caller_special_instructions = Column(Text, nullable=True)
+    default_staff_instructions = Column(Text, nullable=True)
+    default_lottery_enabled = Column(Boolean, nullable=True)
+    # Only used when default_lottery_enabled is true
+    default_lottery_window_hours = Column(Integer, nullable=True)
+    default_dj_preassign_prohibition_days = Column(Integer, nullable=True)
+    default_close_hours_before_show = Column(Integer, nullable=True)
     deleted = Column(Boolean, nullable=False, default=False)
     created_at = Column(
         DateTime, default=lambda: datetime.now(timezone.utc), nullable=False
