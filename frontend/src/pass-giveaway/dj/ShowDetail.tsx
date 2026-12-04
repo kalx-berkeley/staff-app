@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useParams, useNavigate, useLocation } from 'react-router-dom';
+import { Link, useParams, useNavigate, useLocation } from 'react-router-dom';
 import { showsAPI } from '../api';
 import { EnrichedShowName, FeatureBinBadge, KalxLiveBadge } from '../components';
 import MarkdownContent from '../../common/components/MarkdownContent';
@@ -242,9 +242,9 @@ const ShowDetailPage = () => {
             {availableAgainAt && ` You can give away a pair for this show again after ${formatDateTime(availableAgainAt.toISOString())}.`}
           </p>
           <div className="dj-preassigned-gate-actions">
-            <button onClick={() => navigate('/dj/shows')} className="btn-primary">
+            <Link to="/dj/shows" className="btn-primary">
               ← Pick a different show
-            </button>
+            </Link>
             <button
               onClick={() => setAcknowledgedRecentGiveaway(true)}
               className="btn-secondary"
@@ -281,9 +281,9 @@ const ShowDetailPage = () => {
             different show.
           </p>
           <div className="dj-preassigned-gate-actions">
-            <button onClick={() => navigate('/dj/shows')} className="btn-primary">
+            <Link to="/dj/shows" className="btn-primary">
               ← Pick a different show
-            </button>
+            </Link>
             <button
               onClick={() => setAcknowledgedOthersPreassigned(true)}
               className="btn-secondary"

@@ -53,7 +53,7 @@ describe('promotions PromoterList', () => {
       });
       expect(screen.queryByText('Goldenvoice')).not.toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+      fireEvent.click(screen.getByRole('link', { name: 'Edit' }));
       fireEvent.click(await screen.findByRole('button', { name: back }));
 
       expect(await screen.findByText('Another Planet')).toBeInTheDocument();

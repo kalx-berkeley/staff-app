@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Navigate, useParams, useNavigate } from 'react-router-dom';
+import { Link, Navigate, useParams } from 'react-router-dom';
 import { specialtyShowsAPI } from '../api';
 import { useAuth } from '../../common/contexts/authHooks';
 import { usePageTitle } from '../../common/hooks/usePageTitle';
@@ -20,7 +20,6 @@ interface SpecialtyShowDetailProps {
  */
 const SpecialtyShowDetail = ({ category = 'music' }: SpecialtyShowDetailProps) => {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const { user } = useAuth();
   const kind = SPECIALTY_SHOW_KINDS[category];
 
@@ -254,9 +253,9 @@ const SpecialtyShowDetail = ({ category = 'music' }: SpecialtyShowDetailProps) =
     return (
       <div className="error">
         <p>Error: {error || `${kind.label} not found`}</p>
-        <button onClick={() => navigate(kind.path)} className="btn-secondary">
+        <Link to={kind.path} className="btn-secondary">
           Back
-        </button>
+        </Link>
       </div>
     );
   }
@@ -268,9 +267,9 @@ const SpecialtyShowDetail = ({ category = 'music' }: SpecialtyShowDetailProps) =
   return (
     <div className="show-detail">
       <div className="page-header">
-        <button onClick={() => navigate(kind.path)} className="btn-secondary">
+        <Link to={kind.path} className="btn-secondary">
           ← Back to {kind.plural}
-        </button>
+        </Link>
         <h2>
           {canEdit && editingName ? (
             <form onSubmit={handleRename} style={{ display: 'inline-flex', gap: '0.5rem', alignItems: 'center' }}>

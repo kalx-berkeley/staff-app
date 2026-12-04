@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { promotersAPI } from '../api';
 import type { PromoterResponse } from '../types';
 import type { APIError } from '../../common/types';
@@ -11,7 +11,6 @@ const URL_DEFAULTS = { q: '' } as const;
 
 const PromoterList = () => {
   usePageTitle('Promoters · Promotions');
-  const navigate = useNavigate();
   const [promoters, setPromoters] = useState<PromoterResponse[]>([]);
   const [params, setParams] = useUrlParams(URL_DEFAULTS);
   const filter = params.q;
@@ -61,9 +60,9 @@ const PromoterList = () => {
     <div className="venue-list">
       <div className="venue-list-header">
         <h2>Promoters</h2>
-        <button onClick={() => navigate('/promotions/promoters/new', { state: returnState })} className="btn-primary">
+        <Link to="/promotions/promoters/new" state={returnState} className="btn-primary">
           New Promoter
-        </button>
+        </Link>
       </div>
 
       <div className="venue-filter">
@@ -97,12 +96,13 @@ const PromoterList = () => {
                     : `${promoter.owner_emails.length} KALX reps`}
                 </p>
               )}
-              <button
-                onClick={() => navigate(`/promotions/promoters/${promoter.id}/edit`, { state: returnState })}
+              <Link
+                to={`/promotions/promoters/${promoter.id}/edit`}
+                state={returnState}
                 className="btn-primary"
               >
                 Edit
-              </button>
+              </Link>
             </div>
           ))}
         </div>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Link, useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams } from 'react-router-dom';
 import { showsAPI, passesAPI, lotteryAPI, alternatesAPI } from '../api';
 import { Tooltip, EnrichedShowName, FeatureBinBadge, KalxLiveBadge, DatePicker, AlternateQueueList, AlternateGuestForm, WaitingGuestsList, GuestFallbackOptions, ClaimGuestActions, TablerPassesSection, ShowInfoCards, AddToCalendar } from '../components';
 import { formatPhone, formatLeave, isOnLeave, leaveCoversShow, formatDateValue } from '../../common/utils';
@@ -13,7 +13,6 @@ import { useMyAgeChecks } from '../useMyAgeChecks';
 
 const ShowDetail = () => {
   const { id } = useParams<{ id: string }>();
-  const navigate = useNavigate();
   const { user } = useAuth();
   const ageChecks = useMyAgeChecks(!!user?.profile);
   const [show, setShow] = useState<ShowResponse | null>(null);
@@ -486,9 +485,9 @@ const ShowDetail = () => {
     return (
       <div className="error">
         <p>Error: {error || 'Show not found'}</p>
-        <button onClick={() => navigate('/staff/shows')} className="btn-secondary">
+        <Link to="/staff/shows" className="btn-secondary">
           Back to Shows
-        </button>
+        </Link>
       </div>
     );
   }
@@ -727,9 +726,9 @@ const ShowDetail = () => {
   return (
     <div className="show-detail">
       <div className="page-header">
-        <button onClick={() => navigate('/staff/shows')} className="btn-secondary">
+        <Link to="/staff/shows" className="btn-secondary">
           ← Back to Shows
-        </button>
+        </Link>
         <h2><EnrichedShowName eventName={show.event_name} bands={show.bands ?? []} /></h2>
         {show.in_feature_bin && (
           <div style={{ marginTop: '0.25rem' }}>

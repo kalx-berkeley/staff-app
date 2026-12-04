@@ -644,6 +644,17 @@ body.staging-active .dj-layout {
   white-space: nowrap;
 }
 
+/* Buttons that go to another page are <Link>s (so Ctrl/Cmd-click and
+   middle-click open a new tab). Make them look like <button>s. */
+a.btn-primary,
+a.btn-secondary,
+a.btn-danger {
+  display: inline-block;
+  line-height: normal;
+  text-align: center;
+  text-decoration: none;
+}
+
 .btn-primary {
   background-color: var(--primary-color);
   color: white;

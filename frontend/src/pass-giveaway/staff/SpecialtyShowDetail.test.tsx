@@ -67,7 +67,7 @@ describe('SpecialtyShowDetail', () => {
     expect(screen.getByRole('heading', { name: 'Staff Members' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'DJs' })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Nia News' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '← Back to Talk & Info Shows' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '← Back to Talk & Info Shows' })).toBeInTheDocument();
     expect(specialtyShowsAPI.getDjOptions).not.toHaveBeenCalled();
 
     const inputs = screen.getAllByPlaceholderText('Staff name or email address');
@@ -84,7 +84,7 @@ describe('SpecialtyShowDetail', () => {
     await renderAt('/staff/specialty-shows/7');
 
     expect(await screen.findByRole('heading', { name: 'Staff Members' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: '← Back to Talk & Info Shows' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '← Back to Talk & Info Shows' })).toBeInTheDocument();
   });
 
   describe('a music show’s DJs', () => {

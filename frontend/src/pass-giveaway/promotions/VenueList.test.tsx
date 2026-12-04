@@ -62,7 +62,7 @@ describe('promotions VenueList', () => {
       localStorage.setItem('kalx_venue_view_mode', mode);
       await renderList();
 
-      fireEvent.click(screen.getAllByRole('button', { name: 'Shows' })[0]);
+      fireEvent.click(screen.getAllByRole('link', { name: 'Shows' })[0]);
 
       expect(await screen.findByTestId('shows-page')).toHaveTextContent('/staff/shows?venue=7');
     },
@@ -79,7 +79,7 @@ describe('promotions VenueList', () => {
       });
       expect(screen.queryByText('Cornerstone')).not.toBeInTheDocument();
 
-      fireEvent.click(screen.getByRole('button', { name: 'Edit' }));
+      fireEvent.click(screen.getByRole('link', { name: 'Edit' }));
       fireEvent.click(await screen.findByRole('button', { name: back }));
 
       expect(await screen.findByText('The Fox Theater')).toBeInTheDocument();

@@ -394,7 +394,7 @@ describe('DJ ShowDetail for a show whose giveaway has closed', () => {
     const notice = await screen.findByRole('alert');
     expect(notice).toHaveTextContent("Don't announce this show on air");
     expect(notice).toHaveTextContent('The pass giveaway for Test Band has closed.');
-    expect(screen.getByRole('button', { name: '← Pick a different show' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: '← Pick a different show' })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: "I'm off the mic" })).not.toBeInTheDocument();
     // Nor the on-air instructions, which read as if the passes can be announced
     expect(screen.queryByText(/to win\./)).not.toBeInTheDocument();

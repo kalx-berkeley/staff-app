@@ -1,4 +1,4 @@
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { formatCalendarDate } from '../../common/dateTime';
 import type { ShowResponse } from '../types';
 
@@ -36,7 +36,6 @@ const GiveawayClosedNotice = ({
 }: {
   show: Pick<ShowResponse, 'event_name' | 'status' | 'planned_close_date' | 'planned_close_time'>;
 }) => {
-  const navigate = useNavigate();
   return (
     <div className="dj-giveaway-closed" role="alert">
       <h2>Don&apos;t announce this show on air</h2>
@@ -45,9 +44,9 @@ const GiveawayClosedNotice = ({
         passes left to give away, so listeners who call in can&apos;t win.
       </p>
       <div className="dj-preassigned-gate-actions">
-        <button onClick={() => navigate('/dj/shows')} className="btn-primary">
+        <Link to="/dj/shows" className="btn-primary">
           ← Pick a different show
-        </button>
+        </Link>
       </div>
     </div>
   );

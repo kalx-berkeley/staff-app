@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { venuesAPI, venuesMyAPI } from '../api';
 import type { VenueResponse } from '../types';
 import { VenueRepList } from '../components';
@@ -15,7 +15,6 @@ const URL_DEFAULTS = { q: '', mine: '1' } as const;
 
 const VenueList = () => {
   usePageTitle('Venues · Promotions');
-  const navigate = useNavigate();
   const [venues, setVenues] = useState<VenueResponse[]>([]);
   const [params, setParams] = useUrlParams(URL_DEFAULTS);
   const venueFilter = params.q;
@@ -51,18 +50,10 @@ const VenueList = () => {
     loadVenues();
   }, [loadVenues]);
 
-  const handleCreateClick = () => {
-    navigate('/promotions/venues/new', { state: returnState });
-  };
-
-  const handleEditClick = (venue: VenueResponse) => {
-    navigate(`/promotions/venues/${venue.id}/edit`, { state: returnState });
-  };
+  const editPath = (venue: VenueResponse) => `/promotions/venues/${venue.id}/edit`;
 
   // The staff shows page, with its venue filter set to this venue.
-  const handleShowsClick = (venue: VenueResponse) => {
-    navigate(`/staff/shows?venue=${venue.id}`);
-  };
+  const showsPath = (venue: VenueResponse) => `/staff/shows?venue=${venue.id}`;
 
   const handleViewMode = (mode: 'card' | 'compact') => {
     setViewMode(mode);
@@ -102,9 +93,9 @@ const VenueList = () => {
             All Venues
           </button>
         </div>
-        <button onClick={handleCreateClick} className="btn-primary">
+        <Link to="/promotions/venues/new" state={returnState} className="btn-primary">
           New Venue
-        </button>
+        </Link>
       </div>
 
       <div className="venue-filter">
@@ -166,19 +157,20 @@ const VenueList = () => {
                     <VenueRepList reps={venue.owner_details} />
                   </td>
                   <td>
-                    <button
-                      onClick={() => handleEditClick(venue)}
+                    <Link
+                      to={editPath(venue)}
+                      state={returnState}
                       className="btn-primary btn-small"
                     >
                       Edit
-                    </button>
-                    <button
-                      onClick={() => handleShowsClick(venue)}
+                    </Link>
+                    <Link
+                      to={showsPath(venue)}
                       className="btn-secondary btn-small"
                       style={{ marginLeft: '0.5rem' }}
                     >
                       Shows
-                    </button>
+                    </Link>
                   </td>
                 </tr>
               ))}
@@ -197,19 +189,20 @@ const VenueList = () => {
                 </span>
                 <VenueRepList reps={venue.owner_details} />
               </div>
-              <button
-                onClick={() => handleEditClick(venue)}
+              <Link
+                to={editPath(venue)}
+                state={returnState}
                 className="btn-primary"
               >
                 Edit
-              </button>
-              <button
-                onClick={() => handleShowsClick(venue)}
+              </Link>
+              <Link
+                to={showsPath(venue)}
                 className="btn-secondary"
                 style={{ marginLeft: '0.5rem' }}
               >
                 Shows
-              </button>
+              </Link>
             </div>
           ))}
         </div>
