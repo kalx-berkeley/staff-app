@@ -6,6 +6,31 @@ The format is based on [Common Changelog](https://common-changelog.org/).
 
 ---
 
+## [1.24.0] - 2026-12-04
+
+### Changed
+
+- Place every pass giveaway metric in KALX Staff Analytics by its show's date, and open on a new "This month" window, with each "This …" window running to the end of its period. Every table column gets an ⓘ, section anchors can be shared, and lead times are shown in whole days ([a3cb409](https://github.com/kalx-berkeley/staff-app/commit/a3cb409)), ([9e684fd](https://github.com/kalx-berkeley/staff-app/commit/9e684fd))
+- Hide a venue's or promoter's contacts from promotions reps who aren't its rep behind a "Show contacts" section, which asks them to work with its reps instead of contacting the people themselves ([87cc4ca](https://github.com/kalx-berkeley/staff-app/commit/87cc4ca))
+- Show closed-show winners in Winner Search, after the shows whose passes can still be released, with a notice that their passes can't be released, so a winner calling to ask which show they won can be told ([9a3dfc2](https://github.com/kalx-berkeley/staff-app/commit/9a3dfc2))
+- Make navigation buttons on the venue, promoter, show and Specialty Music Show pages real links, so Ctrl-click or middle-click opens them in a new tab ([957486a](https://github.com/kalx-berkeley/staff-app/commit/957486a))
+- Hide the feedback button from signed-out guests in the DJ studio and station office, since feedback needs a login. The on-air description check no longer moves the show form's buttons out from under a click, the delete-show dialog says the show can be restored from Promotions → Admin, and on phones spin-match pop-ups drop in at the top instead of covering "I'm off the mic" ([b2bba7e](https://github.com/kalx-berkeley/staff-app/commit/b2bba7e))
+- Check for new staging deploys every 5 minutes instead of every 2 ([2c70265](https://github.com/kalx-berkeley/staff-app/commit/2c70265))
+
+### Added
+
+- Add the KALX Staff Guide at `/guide/`, task-by-task help for the staff site with short screen-recorded clips of each task, covering the basics, the pass giveaway, KALX Staff Admin and KALX Staff Analytics. Each page of the site has a Help link to its guide page, and DJ studio and station office guests can read it too ([de76396](https://github.com/kalx-berkeley/staff-app/commit/de76396)), ([eba0ca3](https://github.com/kalx-berkeley/staff-app/commit/eba0ca3)), ([8c13cf8](https://github.com/kalx-berkeley/staff-app/commit/8c13cf8)), ([6fbf480](https://github.com/kalx-berkeley/staff-app/commit/6fbf480)), ([7b9c554](https://github.com/kalx-berkeley/staff-app/commit/7b9c554)), ([537636a](https://github.com/kalx-berkeley/staff-app/commit/537636a)), ([8638d40](https://github.com/kalx-berkeley/staff-app/commit/8638d40))
+- Remind promotions reps to tag bands when publishing a show (or updating a published one) with no bands tagged in its event name, with a "Publish anyway" button. Movie theaters never remind, and venues and promoters can turn the reminder off ([3089e8e](https://github.com/kalx-berkeley/staff-app/commit/3089e8e))
+- Give promoters a win frequency limit and New Show Defaults (pass pairs, staff pass adjustment, on-air description, caller and staff instructions, lottery, DJ self-assignment restriction and planned close), which replace the venue's for that promoter's shows ([aacb8d4](https://github.com/kalx-berkeley/staff-app/commit/aacb8d4))
+- Add an On-air winners tab to KALX Staff Analytics, with a page per winner showing their wins, win-limit blocks and what happened next, plus "announced on air" metrics on the overview, venues, venue page and Promotions reps tabs, and a "Given away + tried" column on the DJs tab ([a3cb409](https://github.com/kalx-berkeley/staff-app/commit/a3cb409))
+- Show promotions reps' phone numbers on the Venues pages ([a963b4c](https://github.com/kalx-berkeley/staff-app/commit/a963b4c))
+- Add `backend/scripts/enrich_station_ids.py`, which looks up the artists behind the automation system's station IDs on MusicBrainz, ahead of station ID spin notifications. It caches every response so it can be stopped and re-run, and waits out MusicBrainz being busy before exiting with a message saying where it stopped ([3824e54](https://github.com/kalx-berkeley/staff-app/commit/3824e54)), ([a660369](https://github.com/kalx-berkeley/staff-app/commit/a660369))
+- Download the KALX Staff Guide's clips, which are stored in Git LFS, during deploys ([986fd67](https://github.com/kalx-berkeley/staff-app/commit/986fd67))
+
+### Removed
+
+- Remove the "Top DJs by pass pairs given away" and "Utilization by promoter" metrics from KALX Staff Analytics ([a3cb409](https://github.com/kalx-berkeley/staff-app/commit/a3cb409))
+
 ## [1.23.0] - 2026-11-28
 
 ### Changed
@@ -574,6 +599,7 @@ The format is based on [Common Changelog](https://common-changelog.org/).
 
 _Initial production release._
 
+[1.24.0]: https://github.com/kalx-berkeley/staff-app/compare/v1.23.0...v1.24.0
 [1.23.0]: https://github.com/kalx-berkeley/staff-app/compare/v1.22.0...v1.23.0
 [1.22.0]: https://github.com/kalx-berkeley/staff-app/compare/v1.21.0...v1.22.0
 [1.21.0]: https://github.com/kalx-berkeley/staff-app/compare/v1.20.0...v1.21.0
