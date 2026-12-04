@@ -15,6 +15,10 @@ const sidebar = Object.entries(SECTIONS)
 
 // https://starlight.astro.build/reference/configuration/
 export default defineConfig({
+  // The production site, which Starlight uses for each page's canonical URL
+  // and the sitemap. Staging builds use it too; the guide is behind the login,
+  // so neither is ever crawled.
+  site: 'https://staff.kalx.berkeley.edu',
   // Apache serves the built site at /guide/ (apache/sites/staff.conf)
   base: '/guide',
   trailingSlash: 'always',
@@ -28,6 +32,10 @@ export default defineConfig({
       components: { PageTitle: './src/components/PageTitle.astro' },
       sidebar: [{ label: 'KALX Staff Site', link: '/', attrs: { target: '_self' } }, ...sidebar],
       lastUpdated: false,
+      // The 404 page is src/content/docs/404.md, built at /guide/404/ like any
+      // other page, which Apache's ErrorDocument shows (apache/sites/staff.conf).
+      // Starlight's own 404 route would build the same page a second time.
+      disable404Route: true,
       pagination: true,
       plugins: [
         // Fails the build on a broken link inside the guide. Links to the
