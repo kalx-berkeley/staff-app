@@ -43,6 +43,8 @@ const makePromoter = (overrides: Partial<PromoterResponse> = {}): PromoterRespon
   default_close_hours_before_show: null,
   deleted: false,
   owner_emails: [],
+  contacts_restricted: false,
+  contacts_hidden: false,
   contacts: [],
   ...overrides,
 });

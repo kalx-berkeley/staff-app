@@ -103,6 +103,8 @@ class VenueCreate(BaseModel):
     shows_have_external_promoter: bool = False
     show_name_with_logo: bool = False
     owner_emails: list[str] = Field(default_factory=list)
+    # Site admins only
+    contacts_restricted: bool = False
     contacts: list[VenueContactCreate] = Field(default_factory=list)
 
 
@@ -140,6 +142,8 @@ class VenueUpdate(BaseModel):
     shows_have_external_promoter: bool | None = None
     show_name_with_logo: bool | None = None
     owner_emails: list[str] | None = None
+    # Site admins only
+    contacts_restricted: bool | None = None
     contacts: list[VenueContactCreate] | None = None
 
 
@@ -195,6 +199,11 @@ class VenueResponse(BaseModel):
     owner_emails: list[str] = Field(default_factory=list)
     # The owners are the venue's KALX promotions reps
     owner_details: list[VenueOwnerInfo] = Field(default_factory=list)
+    # Only site admins and the owners (reps) can see restricted contacts.
+    # contacts_hidden is set, and contacts emptied, for everyone else by
+    # GuestRedactingRoute (see app/pass_giveaway/contacts_visibility.py).
+    contacts_restricted: bool = False
+    contacts_hidden: bool = False
     contacts: list[VenueContactResponse] = Field(default_factory=list)
 
     @classmethod
@@ -256,5 +265,6 @@ class VenueResponse(BaseModel):
                 for o in venue.owners
                 if o.staff
             ],
+            contacts_restricted=venue.contacts_restricted,
             contacts=[VenueContactResponse.model_validate(c) for c in venue.contacts],
         )

@@ -41,6 +41,12 @@ class Promoter(Base):
     # publish a show with this promoter. Off for promoters whose shows don't
     # typically have taggable bands or artists. See Show.promoted_by.
     expects_band_tags = Column(Boolean, nullable=False, default=True, server_default="true")
+    # Set by a site admin: only site admins and this promoter's own promotions
+    # reps (owners) can see its contacts. See
+    # app/pass_giveaway/contacts_visibility.py.
+    contacts_restricted = Column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     # Replaces the venue's win frequency limit for this promoter's shows. Wins
     # still count at the show's venue and the venues sharing its limit. Null
     # uses the venue's limit. See Show.effective_win_frequency_days.

@@ -14,6 +14,8 @@ from app.pass_giveaway.services.promoter_service import PromoterService
 from app.common.services import audit_service
 from app.auth import get_promotions_staff
 from app.models.staff import Staff
+from app.models.promoter import Promoter
+from app.pass_giveaway.contacts_visibility import ContactsViewer, get_contacts_viewer
 from app.pass_giveaway.guest_redaction import GuestRedactingRoute
 
 router = APIRouter(
@@ -46,9 +48,12 @@ def list_deleted_promoters(
 def create_promoter(
     promoter_data: PromoterCreate,
     promotions: Staff = Depends(get_promotions_staff),
+    viewer: ContactsViewer = Depends(get_contacts_viewer),
     db: Session = Depends(get_db),
 ):
     """Create a new promoter. The creating user is automatically added as an owner."""
+    if promoter_data.contacts_restricted:
+        viewer.check_can_restrict("promoter")
     promoter = PromoterService.create_promoter(
         db, promoter_data, owner_email=promotions.email
     )
@@ -80,10 +85,26 @@ def update_promoter(
     promoter_id: int,
     promoter_data: PromoterUpdate,
     promotions: Staff = Depends(get_promotions_staff),
+    viewer: ContactsViewer = Depends(get_contacts_viewer),
     db: Session = Depends(get_db),
 ):
     """Update a promoter (promotions staff only)."""
+    existing = db.query(Promoter).filter(Promoter.id == promoter_id).first()
+    restricted_before = existing.contacts_restricted if existing else None
+    if existing and not viewer.check_can_change(
+        existing, promoter_data.contacts_restricted, promoter_data.owner_emails, "promoter"
+    ):
+        # Contacts they can't see: keep the saved ones
+        promoter_data = promoter_data.model_copy(update={"contacts": None})
     promoter = PromoterService.update_promoter(db, promoter_id, promoter_data)
+    details: dict = {"name": promoter.name}
+    if restricted_before is not None and restricted_before != promoter.contacts_restricted:
+        details["changed_fields"] = {
+            "contacts_restricted": {
+                "before": restricted_before,
+                "after": promoter.contacts_restricted,
+            }
+        }
     audit_service.log_event(
         db,
         event_type="promoter_updated",
@@ -92,7 +113,7 @@ def update_promoter(
         actor_role="promotions",
         entity_type="promoter",
         entity_id=promoter.id,
-        details={"name": promoter.name},
+        details=details,
     )
     return _promoter_response(promoter)
 

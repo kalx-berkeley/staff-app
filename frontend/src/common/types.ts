@@ -67,6 +67,12 @@ export interface UserResponse {
    * user, not anyone they're impersonating.
    */
   is_promotions_admin?: boolean;
+  /**
+   * Whether the user, or whoever they're impersonating, is a site admin. For
+   * the few pages that show exactly what the impersonated person sees, such as
+   * who can restrict venue and promoter contacts.
+   */
+  sees_as_site_admin?: boolean;
   profile?: PromotionsStaffProfile | StaffProfile | null;
 }
 

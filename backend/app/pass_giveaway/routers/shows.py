@@ -459,6 +459,8 @@ def _build_show_response(
             "show_name_with_logo": show.venue.show_name_with_logo,
             "deleted": show.venue.deleted,
             "owner_emails": [o.promotions_staff_email for o in show.venue.owners],
+            # Emptied by GuestRedactingRoute for those who can't see them
+            "contacts_restricted": show.venue.contacts_restricted,
             "contacts": [
                 {
                     "id": c.id,

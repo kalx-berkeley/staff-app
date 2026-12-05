@@ -6,7 +6,7 @@ export default {
   async run(s) {
     const { page } = s;
     await s.open('/pass-giveaway/promotions/venues');
-    await s.click(page.getByRole('button', { name: 'New Venue' }));
+    await s.click(page.getByRole('link', { name: 'New Venue' }));
     await s.type(page.getByLabel(/^Venue Name/), 'Ashkenaz');
     await s.type(page.getByLabel(/^Address/), '1317 San Pablo Ave, Berkeley');
     await s.type(

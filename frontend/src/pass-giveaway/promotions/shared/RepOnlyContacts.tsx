@@ -10,6 +10,10 @@ interface RepOnlyContactsProps {
   reps: ContactsRep[];
   /** The contacts themselves (a list, or the contacts form field). */
   children: ReactNode;
+  /** A site admin restricted the contacts to the reps and site admins. */
+  restricted?: boolean;
+  /** The contacts are restricted and the backend left them out for this user. */
+  hidden?: boolean;
 }
 
 const repNames = (reps: ContactsRep[]) => {
@@ -23,11 +27,44 @@ const repNames = (reps: ContactsRep[]) => {
  * promotions reps. Anyone else sees them only after opening a section that
  * asks them to work with the reps instead of contacting the people directly.
  * With no reps yet there's nobody to work with, so the contacts show as is.
+ *
+ * A site admin can restrict the contacts, so that only the reps and site
+ * admins get them at all. Everyone else gets a note naming whom to work with
+ * instead (contacts_visibility.py on the backend).
  */
-const RepOnlyContacts = ({ noun, reps, children }: RepOnlyContactsProps) => {
+const RepOnlyContacts = ({ noun, reps, children, restricted, hidden }: RepOnlyContactsProps) => {
   const { user } = useAuth();
   const isRep = !!user?.email && reps.some((r) => r.email === user.email);
-  if (isRep || reps.length === 0) return <>{children}</>;
+
+  if (hidden) {
+    return (
+      <p className="field-warning" role="note">
+        Only this {noun}&apos;s KALX promotions reps and site admins can see its contacts.{' '}
+        {reps.length > 0 ? (
+          <>
+            Work with the {noun}&apos;s promotions rep{reps.length > 1 ? 's' : ''},{' '}
+            <strong>{repNames(reps)}</strong>, or a site admin.
+          </>
+        ) : (
+          <>Work with a site admin.</>
+        )}
+      </p>
+    );
+  }
+
+  const restrictedNote = restricted && (
+    <p className="field-hint" role="note">
+      Restricted: only this {noun}&apos;s promotions reps and site admins can see these contacts.
+    </p>
+  );
+  if (isRep || reps.length === 0) {
+    return (
+      <>
+        {restrictedNote}
+        {children}
+      </>
+    );
+  }
 
   return (
     <details className="rep-only-contacts">
@@ -40,6 +77,7 @@ const RepOnlyContacts = ({ noun, reps, children }: RepOnlyContactsProps) => {
         <strong>{repNames(reps)}</strong>, so the {noun} keeps hearing from the same person at
         KALX.
       </p>
+      {restrictedNote}
       {children}
     </details>
   );

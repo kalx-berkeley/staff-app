@@ -119,6 +119,8 @@ const makeShow = (passes: PassResponse[]): ShowResponse => ({
     shows_have_external_promoter: false,
     owner_emails: [],
     owner_details: [],
+    contacts_restricted: false,
+    contacts_hidden: false,
     contacts: [],
   },
   show_date: '2099-12-31',

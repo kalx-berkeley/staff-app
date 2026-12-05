@@ -8,13 +8,13 @@ import GuestListRequirementsFields from './shared/GuestListRequirementsFields';
 import BandTagReminderField from './shared/BandTagReminderField';
 import PromotionsRepsField from './shared/PromotionsRepsField';
 import ContactsField from './shared/ContactsField';
-import RepOnlyContacts from './shared/RepOnlyContacts';
 import {
   DEFAULT_GUEST_LIST_REQUIREMENTS,
   NEW_CONTACT_ROWS,
   contactRowsFrom,
   contactsToSave,
   guestListRequirementsFrom,
+  repsLockedNote,
 } from './shared/formValues';
 
 // The range the backend allows (schemas/promoter.py DefaultStaffPassAdjustment)
@@ -46,6 +46,7 @@ const PromoterForm = ({ promoter, onClose, onSuccess, onDelete }: PromoterFormPr
   const [expectsBandTags, setExpectsBandTags] = useState(true);
   const [ownerEmails, setOwnerEmails] = useState<string[]>([]);
   const [contacts, setContacts] = useState(NEW_CONTACT_ROWS);
+  const [contactsRestricted, setContactsRestricted] = useState(false);
   const [winFrequencyDays, setWinFrequencyDays] = useState('');
   const [defaultNumPassPairs, setDefaultNumPassPairs] = useState('');
   // null uses the venue's adjustment
@@ -71,6 +72,7 @@ const PromoterForm = ({ promoter, onClose, onSuccess, onDelete }: PromoterFormPr
       setExpectsBandTags(promoter.expects_band_tags ?? true);
       setOwnerEmails(promoter.owner_emails || []);
       setContacts(contactRowsFrom(promoter.contacts));
+      setContactsRestricted(promoter.contacts_restricted ?? false);
       setWinFrequencyDays(numberText(promoter.win_frequency_days));
       setDefaultNumPassPairs(numberText(promoter.default_num_pass_pairs));
       setDefaultStaffPassAdjustment(promoter.default_staff_pass_adjustment ?? null);
@@ -154,7 +156,9 @@ const PromoterForm = ({ promoter, onClose, onSuccess, onDelete }: PromoterFormPr
         default_dj_preassign_prohibition_days: numberOrNull(defaultDjPreassignProhibitionDays),
         default_close_hours_before_show: numberOrNull(defaultCloseHoursBeforeShow),
         owner_emails: ownerEmails,
-        contacts: contactsToSave(contacts),
+        contacts_restricted: contactsRestricted,
+        // Hidden contacts came back empty; leave the saved ones alone
+        ...(promoter?.contacts_hidden ? {} : { contacts: contactsToSave(contacts) }),
       };
       if (promoter) {
         await promotersAPI.update(promoter.id, data);
@@ -545,20 +549,21 @@ const PromoterForm = ({ promoter, onClose, onSuccess, onDelete }: PromoterFormPr
         ownerEmails={ownerEmails}
         onChange={setOwnerEmails}
         disabled={submitting}
+        lockedNote={repsLockedNote('promoter', promoter)}
       />
 
-      <RepOnlyContacts
+      <ContactsField
         noun="promoter"
+        title="Contacts"
+        hint="Contact people at this promoter (for reference)."
         reps={(promoter?.owner_emails ?? []).map((email) => ({ email }))}
-      >
-        <ContactsField
-          title="Contacts"
-          hint="Contact people at this promoter (for reference)."
-          contacts={contacts}
-          onChange={setContacts}
-          disabled={submitting}
-        />
-      </RepOnlyContacts>
+        contacts={contacts}
+        onChange={setContacts}
+        restricted={contactsRestricted}
+        onRestrictedChange={setContactsRestricted}
+        hidden={!!promoter?.contacts_hidden}
+        disabled={submitting}
+      />
     </EntityFormPage>
   );
 };

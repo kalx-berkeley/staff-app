@@ -46,7 +46,7 @@ const venue = (id: number, name: string, overrides: Partial<VenueResponse> = {})
   staff_pass_day_offset: null, default_on_air_description: null,
   default_caller_special_instructions: null, default_staff_instructions: null, has_logo: false,
   show_name_with_logo: false, deleted: false, shows_have_external_promoter: false,
-  owner_emails: [], owner_details: [], contacts: [],
+  owner_emails: [], owner_details: [], contacts_restricted: false, contacts_hidden: false, contacts: [],
   ...overrides,
 });
 
@@ -54,7 +54,7 @@ const promoter = (id: number, name: string, expects_band_tags: boolean): Promote
   id, name, show_sourcing_instructions: null, pass_call_instructions: null,
   requires_phone_number: false, email_address_requirement: 'none', requires_email_address: false,
   staff_guest_requires_name: false, hold_close_notifications: false, track_pass_call_in: false,
-  expects_band_tags, deleted: false, owner_emails: [], owner_details: [], contacts: [],
+  expects_band_tags, deleted: false, owner_emails: [], owner_details: [], contacts_restricted: false, contacts_hidden: false, contacts: [],
 } as unknown as PromoterResponse);
 
 const venues = [

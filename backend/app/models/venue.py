@@ -79,6 +79,12 @@ class Venue(Base):
     # publish a show here. Off for venues whose shows don't typically have
     # taggable bands or artists. See Show.promoted_by.
     expects_band_tags = Column(Boolean, nullable=False, default=True, server_default="true")
+    # Set by a site admin: only site admins and this venue's own promotions
+    # reps (owners) can see its contacts. See
+    # app/pass_giveaway/contacts_visibility.py.
+    contacts_restricted = Column(
+        Boolean, nullable=False, default=False, server_default="false"
+    )
     default_lottery_enabled = Column(
         Boolean, nullable=False, default=False, server_default="false"
     )

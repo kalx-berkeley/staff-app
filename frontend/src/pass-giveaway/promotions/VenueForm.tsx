@@ -10,7 +10,6 @@ import GuestListRequirementsFields from './shared/GuestListRequirementsFields';
 import BandTagReminderField from './shared/BandTagReminderField';
 import PromotionsRepsField from './shared/PromotionsRepsField';
 import ContactsField from './shared/ContactsField';
-import RepOnlyContacts from './shared/RepOnlyContacts';
 import {
   DEFAULT_GUEST_LIST_REQUIREMENTS,
   NEW_CONTACT_ROWS,
@@ -18,6 +17,7 @@ import {
   contactsToSave,
   venueReps,
   guestListRequirementsFrom,
+  repsLockedNote,
 } from './shared/formValues';
 
 const venueLogoUrl = (id: number) => `/api/venues/${id}/logo`;
@@ -91,6 +91,7 @@ const VenueForm = ({ venue, onClose, onSuccess, onDelete }: VenueFormProps) => {
   const [promotersList, setPromotersList] = useState<PromoterResponse[]>([]);
   const [ownerEmails, setOwnerEmails] = useState<string[]>([]);
   const [contacts, setContacts] = useState(NEW_CONTACT_ROWS);
+  const [contactsRestricted, setContactsRestricted] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submitting, setSubmitting] = useState(false);
   const [apiError, setApiError] = useState<string | null>(null);
@@ -138,6 +139,7 @@ const VenueForm = ({ venue, onClose, onSuccess, onDelete }: VenueFormProps) => {
       setRarelyUsedOpen(!!venue.staff_pass_day_offset);
       setOwnerEmails(venue.owner_emails || []);
       setContacts(contactRowsFrom(venue.contacts));
+      setContactsRestricted(venue.contacts_restricted ?? false);
       setPromoterId(venue.promoter_id ?? null);
       setShowsHaveExternalPromoter(venue.shows_have_external_promoter ?? false);
       setHasLogo(venue.has_logo);
@@ -256,7 +258,9 @@ const VenueForm = ({ venue, onClose, onSuccess, onDelete }: VenueFormProps) => {
           shows_have_external_promoter: showsHaveExternalPromoter,
           show_name_with_logo: showNameWithLogo,
           owner_emails: ownerEmails,
-          contacts: contactsToSave(contacts),
+          contacts_restricted: contactsRestricted,
+          // Hidden contacts came back empty; leave the saved ones alone
+          ...(venue.contacts_hidden ? {} : { contacts: contactsToSave(contacts) }),
         };
         savedVenue = await venuesAPI.update(venue.id, updateData);
       } else {
@@ -286,6 +290,7 @@ const VenueForm = ({ venue, onClose, onSuccess, onDelete }: VenueFormProps) => {
           promoter_id: promoterId,
           shows_have_external_promoter: showsHaveExternalPromoter,
           owner_emails: ownerEmails,
+          contacts_restricted: contactsRestricted,
           contacts: contactsToSave(contacts),
         };
         savedVenue = await venuesAPI.create(createData);
@@ -950,17 +955,21 @@ const VenueForm = ({ venue, onClose, onSuccess, onDelete }: VenueFormProps) => {
             ownerEmails={ownerEmails}
             onChange={setOwnerEmails}
             disabled={submitting}
+            lockedNote={repsLockedNote('venue', venue)}
           />
 
-          <RepOnlyContacts noun="venue" reps={venue ? venueReps(venue) : []}>
-            <ContactsField
-              title="Venue Contacts"
-              hint="Contact people at this venue (for reference)."
-              contacts={contacts}
-              onChange={setContacts}
-              disabled={submitting}
-            />
-          </RepOnlyContacts>
+          <ContactsField
+            noun="venue"
+            title="Venue Contacts"
+            hint="Contact people at this venue (for reference)."
+            reps={venue ? venueReps(venue) : []}
+            contacts={contacts}
+            onChange={setContacts}
+            restricted={contactsRestricted}
+            onRestrictedChange={setContactsRestricted}
+            hidden={!!venue?.contacts_hidden}
+            disabled={submitting}
+          />
     </EntityFormPage>
   );
 };

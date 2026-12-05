@@ -65,6 +65,19 @@ export interface ContactsRep {
 }
 
 /** A venue's reps: its owners, named where they have a staff record. */
+/**
+ * Why the reps field is locked for this user, or undefined if it isn't: while
+ * the contacts are restricted, only the reps and site admins (who are the
+ * people the backend sends the contacts to) can change the reps.
+ */
+export const repsLockedNote = (
+  noun: 'venue' | 'promoter',
+  saved: { contacts_hidden?: boolean } | null | undefined,
+): string | undefined =>
+  saved?.contacts_hidden
+    ? `This ${noun}'s contacts are restricted, so only its promotions reps and site admins can change its reps.`
+    : undefined;
+
 export const venueReps = (venue: Pick<VenueResponse, 'owner_emails' | 'owner_details'>): ContactsRep[] =>
   venue.owner_emails.map((email) => ({
     email,

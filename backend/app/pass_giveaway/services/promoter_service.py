@@ -66,6 +66,7 @@ class PromoterService:
                 hold_close_notifications=promoter_data.hold_close_notifications,
                 track_pass_call_in=promoter_data.track_pass_call_in,
                 expects_band_tags=promoter_data.expects_band_tags,
+                contacts_restricted=promoter_data.contacts_restricted,
                 **{f: getattr(promoter_data, f) for f in PROMOTER_DEFAULT_FIELDS},
             )
             db.add(promoter)
@@ -165,6 +166,8 @@ class PromoterService:
                 promoter.track_pass_call_in = promoter_data.track_pass_call_in
             if promoter_data.expects_band_tags is not None:
                 promoter.expects_band_tags = promoter_data.expects_band_tags
+            if promoter_data.contacts_restricted is not None:
+                promoter.contacts_restricted = promoter_data.contacts_restricted
             for f in PROMOTER_DEFAULT_FIELDS:
                 if f in promoter_data.model_fields_set:
                     setattr(promoter, f, getattr(promoter_data, f))

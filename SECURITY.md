@@ -82,6 +82,13 @@ This application implements several security best practices:
     with the audit log filtered by its `area` column).
   Both groups can use KALX Staff Analytics (`/analytics/`), which shows pass giveaway winners'
   names and phone numbers, signed-in staff's active days and short link use (counts only).
+- **Restricted venue and promoter contacts**: a site admin can restrict a venue's or promoter's
+  contacts (`contacts_restricted`). Only site admins and that venue's or promoter's own
+  promotions reps then get the contacts in any API response; `GuestRedactingRoute` removes them
+  from everyone else's (`pass_giveaway/contacts_visibility.py`). While they're restricted, only
+  those people can change the contacts or the reps list, so nobody can add themselves as a rep to
+  read them. Unlike the admin groups above, these checks use the impersonated user, so staging
+  impersonation shows exactly what that person sees.
 - **Defense-in-depth authentication check**: the backend independently verifies that every `/api/`
   request carries a Google identity (`X-Forwarded-User`) or comes from the DJ studio or station
   office network. If neither is present, the request is rejected with HTTP 400 and a CRITICAL

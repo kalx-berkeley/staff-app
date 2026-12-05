@@ -992,7 +992,7 @@ const ShowDetail = () => {
         </div>
       )}
 
-      {show.status === 'closed' && (show.venue.pass_call_instructions || show.venue.contacts.length > 0) && (
+      {show.status === 'closed' && (show.venue.pass_call_instructions || show.venue.contacts.length > 0 || show.venue.contacts_hidden) && (
         <div className="show-info">
           {show.venue.pass_call_instructions && (
             <div className="info-section">
@@ -1000,10 +1000,15 @@ const ShowDetail = () => {
               <p style={{ whiteSpace: 'pre-wrap' }}>{show.venue.pass_call_instructions}</p>
             </div>
           )}
-          {show.venue.contacts.length > 0 && (
+          {(show.venue.contacts.length > 0 || show.venue.contacts_hidden) && (
             <div className="info-section">
-              <h3>Venue Contact{show.venue.contacts.length > 1 ? 's' : ''}</h3>
-              <RepOnlyContacts noun="venue" reps={venueReps(show.venue)}>
+              <h3>Venue Contact{show.venue.contacts.length === 1 ? '' : 's'}</h3>
+              <RepOnlyContacts
+                noun="venue"
+                reps={venueReps(show.venue)}
+                restricted={show.venue.contacts_restricted}
+                hidden={show.venue.contacts_hidden}
+              >
                 {show.venue.contacts.map((contact) => (
                   <dl key={contact.id}>
                     {contact.name && <><dt>Name:</dt><dd>{contact.name}</dd></>}

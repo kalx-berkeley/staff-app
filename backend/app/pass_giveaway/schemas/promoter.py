@@ -87,6 +87,8 @@ class PromoterCreate(PromoterDefaults):
     track_pass_call_in: bool = False
     expects_band_tags: bool = True
     owner_emails: list[str] = Field(default_factory=list)
+    # Site admins only
+    contacts_restricted: bool = False
     contacts: list[PromoterContactCreate] = Field(default_factory=list)
 
 
@@ -103,6 +105,8 @@ class PromoterUpdate(PromoterDefaults):
     track_pass_call_in: bool | None = None
     expects_band_tags: bool | None = None
     owner_emails: list[str] | None = None
+    # Site admins only
+    contacts_restricted: bool | None = None
     contacts: list[PromoterContactCreate] | None = None
 
 
@@ -125,6 +129,11 @@ class PromoterResponse(PromoterDefaults):
     expects_band_tags: bool = True
     deleted: bool = False
     owner_emails: list[str] = Field(default_factory=list)
+    # Only site admins and the owners (reps) can see restricted contacts.
+    # contacts_hidden is set, and contacts emptied, for everyone else by
+    # GuestRedactingRoute (see app/pass_giveaway/contacts_visibility.py).
+    contacts_restricted: bool = False
+    contacts_hidden: bool = False
     contacts: list[PromoterContactResponse] = Field(default_factory=list)
 
     @classmethod
@@ -144,5 +153,6 @@ class PromoterResponse(PromoterDefaults):
             **{f: getattr(promoter, f) for f in PROMOTER_DEFAULT_FIELDS},
             deleted=promoter.deleted,
             owner_emails=[o.promotions_staff_email for o in promoter.owners],
+            contacts_restricted=promoter.contacts_restricted,
             contacts=[PromoterContactResponse.model_validate(c) for c in promoter.contacts],
         )

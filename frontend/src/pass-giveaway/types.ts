@@ -155,6 +155,8 @@ export interface PromoterCreate extends Partial<PromoterDefaults> {
   track_pass_call_in?: boolean;
   expects_band_tags?: boolean;
   owner_emails?: string[];
+  // Site admins only
+  contacts_restricted?: boolean;
   contacts?: PromoterContactCreate[];
 }
 
@@ -169,6 +171,8 @@ export interface PromoterUpdate extends Partial<PromoterDefaults> {
   track_pass_call_in?: boolean;
   expects_band_tags?: boolean;
   owner_emails?: string[];
+  // Site admins only
+  contacts_restricted?: boolean;
   contacts?: PromoterContactCreate[];
 }
 
@@ -187,6 +191,10 @@ export interface PromoterResponse extends PromoterDefaults {
   expects_band_tags: boolean;
   deleted: boolean;
   owner_emails: string[];
+  // Only site admins and the owners (reps) can see restricted contacts. For
+  // everyone else the backend empties contacts and sets contacts_hidden.
+  contacts_restricted: boolean;
+  contacts_hidden: boolean;
   contacts: PromoterContactResponse[];
 }
 
@@ -248,6 +256,8 @@ export interface VenueCreate {
   shows_have_external_promoter?: boolean;
   show_name_with_logo?: boolean;
   owner_emails?: string[];
+  // Site admins only
+  contacts_restricted?: boolean;
   contacts?: VenueContactCreate[];
 }
 
@@ -285,6 +295,8 @@ export interface VenueUpdate {
   shows_have_external_promoter?: boolean;
   show_name_with_logo?: boolean;
   owner_emails?: string[];
+  // Site admins only
+  contacts_restricted?: boolean;
   contacts?: VenueContactCreate[];
 }
 
@@ -343,6 +355,10 @@ export interface VenueResponse {
   owner_emails: string[];
   // The venue's KALX promotions reps
   owner_details: VenueOwnerInfo[];
+  // Only site admins and the owners (reps) can see restricted contacts. For
+  // everyone else the backend empties contacts and sets contacts_hidden.
+  contacts_restricted: boolean;
+  contacts_hidden: boolean;
   contacts: VenueContactResponse[];
 }
 

@@ -214,8 +214,10 @@ def get_current_user(
     is_department_head = False
     claims_staff_passes = False
     claims_tabler_passes = False
+    sees_as_site_admin = False
     if role in ("promotions", "staff"):
         effective_staff = db.query(Staff).filter(Staff.email == effective_email).first()
+        sees_as_site_admin = is_site_admin(db, effective_staff)
         claims_staff_passes = can_claim_staff_passes(effective_staff)
         claims_tabler_passes = can_claim_tabler_passes(effective_staff)
         record_id = effective_staff.airtable_record_id if effective_staff else None
@@ -242,6 +244,7 @@ def get_current_user(
         is_department_head=is_department_head,
         can_claim_staff_passes=claims_staff_passes,
         can_claim_tabler_passes=claims_tabler_passes,
+        sees_as_site_admin=sees_as_site_admin,
         **admin_flags,
         profile=profile,
     )

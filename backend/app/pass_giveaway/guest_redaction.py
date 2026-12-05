@@ -16,6 +16,9 @@ removes the contact details guests don't need:
   with :func:`keeps_winner_email` (the winner the on-air DJ may still correct,
   which that endpoint checks).
 
+Signed-in users' responses lose the venue and promoter contacts that are
+restricted from them instead (see ``contacts_visibility.py``).
+
 Each pass giveaway router uses :class:`GuestRedactingRoute`, so new endpoints
 are covered without extra code.
 """
@@ -23,11 +26,15 @@ are covered without extra code.
 import json
 from typing import Any, Callable
 
-from fastapi import Request, Response
+from fastapi import Depends, Request, Response
 from fastapi.routing import APIRoute
 
 from app.auth import is_ip_in_network
 from app.config import settings
+from app.pass_giveaway.contacts_visibility import (
+    record_contacts_viewer,
+    redact_restricted_contacts,
+)
 
 # Keys whose value is removed (set to None) in every guest response.
 _HIDDEN_VALUES = {
@@ -69,6 +76,19 @@ def _is_dj_studio_guest(request: Request) -> bool:
     return bool(client_ip) and is_ip_in_network(client_ip, settings.dj_studio_network)
 
 
+def _has_restricted_contacts(data: Any) -> bool:
+    """Whether any object in *data* has contacts_restricted set."""
+    if isinstance(data, list):
+        return any(_has_restricted_contacts(item) for item in data)
+    if isinstance(data, dict):
+        return bool(data.get("contacts_restricted")) or any(
+            _has_restricted_contacts(v)
+            for v in data.values()
+            if isinstance(v, (list, dict))
+        )
+    return False
+
+
 def _redact(data: Any, hidden_values: set[str]) -> Any:
     if isinstance(data, list):
         return [_redact(item, hidden_values) for item in data]
@@ -85,8 +105,28 @@ def _redact(data: Any, hidden_values: set[str]) -> Any:
     return redacted
 
 
+def _json_response(response: Response, data: Any) -> Response:
+    """A copy of *response* with *data* as its JSON body."""
+    headers = {k: v for k, v in response.headers.items() if k.lower() != "content-length"}
+    return Response(
+        content=json.dumps(data).encode(),
+        status_code=response.status_code,
+        headers=headers,
+        media_type="application/json",
+        background=response.background,
+    )
+
+
 class GuestRedactingRoute(APIRoute):
-    """An APIRoute that removes contact details from guests' JSON responses."""
+    """
+    An APIRoute that removes contact details from guests' JSON responses, and
+    restricted venue and promoter contacts from everyone who can't see them.
+    """
+
+    def __init__(self, path: str, endpoint: Callable, **kwargs: Any) -> None:
+        dependencies = [*(kwargs.pop("dependencies", None) or [])]
+        dependencies.append(Depends(record_contacts_viewer))
+        super().__init__(path, endpoint, dependencies=dependencies, **kwargs)
 
     def get_route_handler(self) -> Callable:
         handler = super().get_route_handler()
@@ -95,28 +135,24 @@ class GuestRedactingRoute(APIRoute):
 
         async def redacting_handler(request: Request) -> Response:
             response = await handler(request)
+            if response.media_type != "application/json" or not response.body:
+                return response
             # Signed-in users, including anyone impersonating in staging, carry
             # X-Forwarded-User; network guests never do.
             if request.headers.get("X-Forwarded-User"):
-                return response
-            if response.media_type != "application/json" or not response.body:
-                return response
+                if b'"contacts_restricted"' not in response.body:
+                    return response
+                data = json.loads(response.body)
+                if not _has_restricted_contacts(data):
+                    return response
+                viewer = request.state.contacts_viewer
+                return _json_response(response, redact_restricted_contacts(data, viewer))
             hidden = set(_HIDDEN_VALUES)
             dj_studio_guest = _is_dj_studio_guest(request)
             if not keeps_winner and not dj_studio_guest:
                 hidden |= _WINNER_CONTACT
             if keeps_email and dj_studio_guest:
                 hidden.discard("recipient_email")
-            body = json.dumps(_redact(json.loads(response.body), hidden)).encode()
-            headers = {
-                k: v for k, v in response.headers.items() if k.lower() != "content-length"
-            }
-            return Response(
-                content=body,
-                status_code=response.status_code,
-                headers=headers,
-                media_type="application/json",
-                background=response.background,
-            )
+            return _json_response(response, _redact(json.loads(response.body), hidden))
 
         return redacting_handler

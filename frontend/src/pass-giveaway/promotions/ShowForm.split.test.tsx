@@ -45,7 +45,7 @@ const venue = (id: number, name: string, offset: number | null): VenueResponse =
   staff_pass_day_offset: offset, default_on_air_description: null,
   default_caller_special_instructions: null, default_staff_instructions: null, has_logo: false,
   show_name_with_logo: false, deleted: false, shows_have_external_promoter: false,
-  owner_emails: [], owner_details: [], contacts: [],
+  owner_emails: [], owner_details: [], contacts_restricted: false, contacts_hidden: false, contacts: [],
 });
 
 const venues = [venue(1, 'Normal Hall', null), venue(2, 'Split Club', 1)];

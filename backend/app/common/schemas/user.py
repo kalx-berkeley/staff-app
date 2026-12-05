@@ -71,6 +71,10 @@ class UserInfo(BaseModel):
     # can use the pass giveaway's admin tools.
     is_site_admin: bool = False
     is_promotions_admin: bool = False
+    # Whether the user, or whoever they're impersonating, is a site admin. For
+    # the few pages that show exactly what the impersonated person sees, such
+    # as who can restrict venue and promoter contacts.
+    sees_as_site_admin: bool = False
     profile: PromotionsStaffResponse | StaffResponse | None = None
 
 

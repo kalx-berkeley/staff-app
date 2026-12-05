@@ -9,10 +9,19 @@ interface PromotionsRepsFieldProps {
   ownerEmails: string[];
   onChange: (ownerEmails: string[]) => void;
   disabled: boolean;
+  /** Set when this user can't change the reps: why, shown under the hint. */
+  lockedNote?: string;
 }
 
 /** The KALX promotions reps picker on the venue and promoter forms. */
-const PromotionsRepsField = ({ hint, ownerEmails, onChange, disabled }: PromotionsRepsFieldProps) => {
+const PromotionsRepsField = ({
+  hint,
+  ownerEmails,
+  onChange,
+  disabled: disabledProp,
+  lockedNote,
+}: PromotionsRepsFieldProps) => {
+  const disabled = disabledProp || !!lockedNote;
   const [input, setInput] = useState('');
   const [promotionsStaff, setPromotionsStaff] = useState<PromotionsStaffOption[]>([]);
 
@@ -34,6 +43,11 @@ const PromotionsRepsField = ({ hint, ownerEmails, onChange, disabled }: Promotio
     <div className="form-section">
       <h4>KALX Promotions Reps</h4>
       <p className="field-hint">{hint}</p>
+      {lockedNote && (
+        <p className="field-hint" role="note">
+          {lockedNote}
+        </p>
+      )}
       <div className="tag-input-row">
         <PersonAutocomplete
           value={input}

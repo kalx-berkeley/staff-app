@@ -20,6 +20,7 @@ from app.common.services import audit_service
 from app.auth import get_promotions_staff, get_site_or_promotions_admin
 from app.models.staff import Staff
 from app.models.venue import Venue
+from app.pass_giveaway.contacts_visibility import ContactsViewer, get_contacts_viewer
 from app.pass_giveaway.guest_redaction import GuestRedactingRoute
 
 _LOGO_MAX_BYTES = 5 * 1024 * 1024  # 5 MB
@@ -87,9 +88,12 @@ def list_my_venues(
 def create_venue(
     venue_data: VenueCreate,
     promotions: Staff = Depends(get_promotions_staff),
+    viewer: ContactsViewer = Depends(get_contacts_viewer),
     db: Session = Depends(get_db),
 ):
     """Create a new venue. The creating user is automatically added as an owner."""
+    if venue_data.contacts_restricted:
+        viewer.check_can_restrict("venue")
     venue = VenueService.create_venue(db, venue_data, owner_email=promotions.email)
     audit_service.log_event(
         db,
@@ -275,6 +279,7 @@ def update_venue(
     venue_id: int,
     venue_data: VenueUpdate,
     promotions: Staff = Depends(get_promotions_staff),
+    viewer: ContactsViewer = Depends(get_contacts_viewer),
     db: Session = Depends(get_db),
 ):
     """Update a venue."""
@@ -282,6 +287,11 @@ def update_venue(
     existing = db.query(Venue).filter(Venue.id == venue_id).first()
     before: dict = {}
     if existing:
+        if not viewer.check_can_change(
+            existing, venue_data.contacts_restricted, venue_data.owner_emails, "venue"
+        ):
+            # Contacts they can't see: keep the saved ones
+            venue_data = venue_data.model_copy(update={"contacts": None})
         before = {
             "name": existing.name,
             "address": existing.address,
@@ -294,6 +304,7 @@ def update_venue(
             "default_staff_instructions": existing.default_staff_instructions,
             "win_frequency_days": existing.win_frequency_days,
             "parent_venue_id": existing.parent_venue_id,
+            "contacts_restricted": existing.contacts_restricted,
         }
 
     venue = VenueService.update_venue(db, venue_id, venue_data)
@@ -308,6 +319,7 @@ def update_venue(
         "default_staff_instructions": venue.default_staff_instructions,
         "win_frequency_days": venue.win_frequency_days,
         "parent_venue_id": venue.parent_venue_id,
+        "contacts_restricted": venue.contacts_restricted,
     }
     changed_fields = {
         k: {"before": before[k], "after": after[k]}
