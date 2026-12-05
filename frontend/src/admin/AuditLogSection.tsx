@@ -14,8 +14,8 @@ const defaultSince = (): string => {
   return toPacificDateInputValue(d);
 };
 
-// The audit log of every sub-site, filtered by date, area, event type and
-// actor. Promotions admins who aren't site admins get only the pass
+// The audit log of every sub-site, filtered by date, area, event type, actor
+// and role. Promotions admins who aren't site admins get only the pass
 // giveaway's entries, so they aren't shown the area.
 export default function AuditLogSection() {
   const { user } = useAuth();
@@ -28,15 +28,18 @@ export default function AuditLogSection() {
   const [hasMore, setHasMore] = useState(false);
   const [eventType, setEventType] = useState('');
   const [actorEmail, setActorEmail] = useState('');
+  const [actorRole, setActorRole] = useState('');
   const [since, setSince] = useState(defaultSince);
   const [until, setUntil] = useState(() => toPacificDateInputValue(new Date()));
   const [filterOptions, setFilterOptions] = useState<AuditLogFilterOptions>({
     event_types: [],
     actor_emails: [],
+    actor_roles: [],
   });
 
-  // Suggestions for the event type and actor email filters. Without them the
-  // filters still work as plain text fields, so a failure is ignored.
+  // Suggestions for the event type and actor email filters, and the role
+  // menu's roles. Without them the text filters still work and the role menu
+  // offers only "All roles", so a failure is ignored.
   useEffect(() => {
     let cancelled = false;
     adminAPI
@@ -59,6 +62,7 @@ export default function AuditLogSection() {
         event_type: eventType || undefined,
         area: area || undefined,
         actor_email: actorEmail || undefined,
+        actor_role: actorRole || undefined,
         since: since || undefined,
         until: until || undefined,
         limit: PAGE_SIZE,
@@ -119,6 +123,14 @@ export default function AuditLogSection() {
           onChange={(e) => setActorEmail(e.target.value)}
           onKeyDown={loadOnEnter}
         />
+        <select aria-label="Role" value={actorRole} onChange={(e) => setActorRole(e.target.value)}>
+          <option value="">All roles</option>
+          {filterOptions.actor_roles.map((role) => (
+            <option key={role} value={role}>
+              {role}
+            </option>
+          ))}
+        </select>
         <datalist id="audit-log-event-types">
           {filterOptions.event_types.map((t) => (
             <option key={t} value={t} />

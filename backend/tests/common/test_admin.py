@@ -212,16 +212,42 @@ def test_promotions_admins_see_only_the_pass_giveaways_audit_log(
     assert workforms.json() == []
 
 
+def test_audit_log_filters_by_actor_role(client: TestClient, db: Session):
+    _make_staff(db, "head@example.com", head_of="Music")
+    log_event(
+        db, event_type="show_created", actor_role="promotions", area=PASS_GIVEAWAY_AREA
+    )
+    log_event(db, event_type="pass_claimed", actor_role="staff", area=PASS_GIVEAWAY_AREA)
+    log_event(db, event_type="airtable_sync_added", actor_role="system", area=COMMON_AREA)
+
+    response = client.get(
+        "/api/admin/audit-log",
+        params={"actor_role": "staff"},
+        headers=_as("head@example.com"),
+    )
+
+    assert response.status_code == 200
+    assert [e["event_type"] for e in response.json()] == ["pass_claimed"]
+
+
 def test_audit_log_filter_options_list_event_types_and_actors(
     client: TestClient, db: Session
 ):
     _make_staff(db, "head@example.com", head_of="Music")
     _log_one_event_per_area(db)
     log_event(
-        db, event_type="show_created", actor_email="b@example.com", area=PASS_GIVEAWAY_AREA
+        db,
+        event_type="show_created",
+        actor_email="b@example.com",
+        actor_role="promotions",
+        area=PASS_GIVEAWAY_AREA,
     )
     log_event(
-        db, event_type="show_closed", actor_email="a@example.com", area=PASS_GIVEAWAY_AREA
+        db,
+        event_type="show_closed",
+        actor_email="a@example.com",
+        actor_role="dj",
+        area=PASS_GIVEAWAY_AREA,
     )
 
     response = client.get(
@@ -237,6 +263,7 @@ def test_audit_log_filter_options_list_event_types_and_actors(
             "workform_decision",
         ],
         "actor_emails": ["a@example.com", "b@example.com"],
+        "actor_roles": ["dj", "promotions"],
     }
 
 
@@ -249,6 +276,7 @@ def test_promotions_admins_get_only_the_pass_giveaways_filter_options(
         db,
         event_type="workform_decision",
         actor_email="head@example.com",
+        actor_role="department_head",
         area=WORKFORMS_AREA,
     )
 
@@ -256,7 +284,11 @@ def test_promotions_admins_get_only_the_pass_giveaways_filter_options(
         "/api/admin/audit-log/filter-options", headers=_as("promo@example.com")
     )
 
-    assert response.json() == {"event_types": ["show_created"], "actor_emails": []}
+    assert response.json() == {
+        "event_types": ["show_created"],
+        "actor_emails": [],
+        "actor_roles": [],
+    }
 
 
 def test_staff_cannot_get_audit_log_filter_options(client: TestClient, db: Session):

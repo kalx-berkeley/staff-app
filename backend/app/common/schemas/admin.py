@@ -57,3 +57,5 @@ class AuditLogFilterOptions(BaseModel):
     event_types: list[str]
     # Every actor email in those entries, alphabetical
     actor_emails: list[str]
+    # Every actor role in those entries, alphabetical
+    actor_roles: list[str]

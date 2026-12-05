@@ -97,6 +97,7 @@ describe('KALX Staff Admin', () => {
     vi.mocked(adminAPI.getAuditLogFilterOptions).mockResolvedValue({
       event_types: ['show_created', 'workform_decision'],
       actor_emails: ['head@example.com'],
+      actor_roles: ['promotions', 'staff'],
     });
     vi.mocked(adminAPI.listShortLinks).mockResolvedValue([]);
     vi.mocked(adminAPI.listDjQuizDeadlines).mockResolvedValue([
@@ -140,6 +141,26 @@ describe('KALX Staff Admin', () => {
     expect(await screen.findByRole('columnheader', { name: 'Area' })).toBeInTheDocument();
     expect(adminAPI.getAuditLog).toHaveBeenCalledWith(
       expect.objectContaining({ area: 'KALX Workforms' }),
+    );
+  });
+
+  it('filters the audit log by the roles in it', async () => {
+    vi.mocked(adminAPI.getAuditLog).mockResolvedValue([auditEntry]);
+    await renderAdmin(promotionsAdmin());
+    await screen.findByText('Sync users from Airtable');
+
+    const role = screen.getByRole('combobox', { name: 'Role' });
+    expect(within(role).getAllByRole('option').map((o) => o.textContent)).toEqual([
+      'All roles',
+      'promotions',
+      'staff',
+    ]);
+    fireEvent.change(role, { target: { value: 'staff' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Load' }));
+
+    expect(await screen.findByRole('columnheader', { name: 'Role' })).toBeInTheDocument();
+    expect(adminAPI.getAuditLog).toHaveBeenCalledWith(
+      expect.objectContaining({ actor_role: 'staff' }),
     );
   });
 

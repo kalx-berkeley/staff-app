@@ -201,8 +201,8 @@ def get_audit_log_filter_options(
     db: Session = Depends(get_db),
 ) -> AuditLogFilterOptions:
     """
-    The event types and actor emails in the audit log entries the admin can
-    see, for the filters' autocomplete.
+    The event types, actor emails and actor roles in the audit log entries the
+    admin can see, for the filters' autocomplete and role menu.
     """
     visible = _visible_audit_log(db, admin)
 
@@ -213,6 +213,7 @@ def get_audit_log_filter_options(
     return AuditLogFilterOptions(
         event_types=distinct(AuditLog.event_type),
         actor_emails=distinct(AuditLog.actor_email),
+        actor_roles=distinct(AuditLog.actor_role),
     )
 
 
@@ -223,6 +224,7 @@ def get_audit_log(
     event_type: str | None = Query(None),
     area: str | None = Query(None),
     actor_email: str | None = Query(None),
+    actor_role: str | None = Query(None),
     entity_type: str | None = Query(None),
     entity_id: int | None = Query(None),
     since: date | None = Query(None),
@@ -233,7 +235,8 @@ def get_audit_log(
     """
     Query the audit log.
 
-    Supports filtering by event_type, area, actor_email, entity_type/id, and date range.
+    Supports filtering by event_type, area, actor_email, actor_role,
+    entity_type/id, and date range.
     since/until are interpreted as Pacific-time calendar dates (inclusive on both ends).
     Returns entries newest-first. Promotions admins who aren't site admins only
     get the pass giveaway's entries.
@@ -245,6 +248,8 @@ def get_audit_log(
         query = query.filter(AuditLog.area == area)
     if actor_email:
         query = query.filter(AuditLog.actor_email == actor_email)
+    if actor_role:
+        query = query.filter(AuditLog.actor_role == actor_role)
     if entity_type:
         query = query.filter(AuditLog.entity_type == entity_type)
     if entity_id is not None:

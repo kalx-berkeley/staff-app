@@ -50,12 +50,14 @@ export interface AuditLogItem {
 export interface AuditLogFilterOptions {
   event_types: string[];
   actor_emails: string[];
+  actor_roles: string[];
 }
 
 export interface AuditLogFilters {
   event_type?: string;
   area?: string;
   actor_email?: string;
+  actor_role?: string;
   since?: string;
   until?: string;
   limit?: number;
