@@ -3,7 +3,7 @@ import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderAndSettle } from '../../test/render';
 import DJLayout from './DJLayout';
-import { onAirAPI } from '../api';
+import { onAirAPI, prohibitedCallersAPI } from '../api';
 
 const auth = vi.hoisted(() => ({ user: null as Record<string, unknown> | null }));
 
@@ -56,6 +56,7 @@ describe('DJLayout', () => {
       can_switch_early: false,
     } as never);
     vi.mocked(onAirAPI.getSpinMatches).mockReset().mockResolvedValue([]);
+    vi.mocked(prohibitedCallersAPI.list).mockClear();
   });
 
   it("doesn't ask who's on air for a station office guest, whom it would refuse", async () => {
@@ -78,5 +79,32 @@ describe('DJLayout', () => {
     auth.user = { ...guest('station_office'), email: 'rep@kalx.berkeley.edu', role: 'promotions' };
     await renderAt('/dj/winner-search');
     expect(onAirAPI.getCurrent).toHaveBeenCalled();
+  });
+
+  // Caller ID is on when the page loads the abusive callers list ahead
+  describe('caller ID', () => {
+    it('is on in the DJ studio', async () => {
+      auth.user = guest('dj');
+      await renderAt('/dj/shows');
+      expect(prohibitedCallersAPI.list).toHaveBeenCalled();
+    });
+
+    it('is on for a site admin impersonating the studio on staging', async () => {
+      auth.user = { ...guest('dj'), is_impersonating_dj_network: true, is_staging: true };
+      await renderAt('/dj/shows');
+      expect(prohibitedCallersAPI.list).toHaveBeenCalled();
+    });
+
+    it('is off when impersonating the studio anywhere but staging', async () => {
+      auth.user = { ...guest('dj'), is_impersonating_dj_network: true, is_staging: false };
+      await renderAt('/dj/shows');
+      expect(prohibitedCallersAPI.list).not.toHaveBeenCalled();
+    });
+
+    it('is off in the station office', async () => {
+      auth.user = guest('station_office');
+      await renderAt('/dj/winner-search');
+      expect(prohibitedCallersAPI.list).not.toHaveBeenCalled();
+    });
   });
 });

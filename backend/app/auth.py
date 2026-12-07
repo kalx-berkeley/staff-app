@@ -470,6 +470,23 @@ def get_staff_member(
     return staff
 
 
+def _impersonating_dj_network(db: Session, real_email: str | None) -> bool:
+    """
+    Whether *real_email* is impersonating the DJ studio network in KALX Staff
+    Admin. Only in staging, where impersonation exists.
+    """
+    if not real_email or settings.environment != "staging":
+        return False
+    from app.models.impersonation_session import ImpersonationSession
+
+    imp = (
+        db.query(ImpersonationSession)
+        .filter(ImpersonationSession.real_email == real_email)
+        .first()
+    )
+    return bool(imp and imp.impersonate_dj_network)
+
+
 def check_dj_access(
     x_forwarded_user: str | None = Header(None, alias="X-Forwarded-User"),
     x_forwarded_for: str | None = Header(None, alias="X-Forwarded-For"),
@@ -483,7 +500,10 @@ def check_dj_access(
     2. User is authenticated and has the promotions role (for testing/support), OR
     3. In staging, user is an authenticated staff member with active Sublist DJ
        status (lets Sublist DJ staff test the DJ view remotely before this is
-       rolled out to production)
+       rolled out to production), OR
+    4. In staging, the signed-in user is impersonating the DJ studio network
+       (KALX Staff Admin), as `check_dj_giveaway_access` allows, so caller ID
+       can be tried with the studio agent's simulated lines
 
     :param x_forwarded_user: Email from Apache mod_auth_openidc Google authentication
         (optional)
@@ -505,6 +525,9 @@ def check_dj_access(
             staff = db.query(Staff).filter(Staff.email == x_forwarded_user).first()
             if staff and _is_sublist_dj(staff):
                 return True
+
+        if _impersonating_dj_network(db, x_forwarded_user):
+            return True
 
     raise HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
@@ -552,13 +575,13 @@ def check_dj_giveaway_access(
     if x_forwarded_user and settings.environment == "staging":
         from app.models.impersonation_session import ImpersonationSession
 
+        if _impersonating_dj_network(db, x_forwarded_user):
+            return True
         imp = (
             db.query(ImpersonationSession)
             .filter(ImpersonationSession.real_email == x_forwarded_user)
             .first()
         )
-        if imp and imp.impersonate_dj_network:
-            return True
         effective_email = (
             imp.impersonated_email if imp and imp.impersonated_email else x_forwarded_user
         )

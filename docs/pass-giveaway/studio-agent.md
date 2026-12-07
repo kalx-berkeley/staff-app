@@ -112,6 +112,35 @@ ring and rings every 6 seconds (`--rings`, default 3), like a real line.
 The browser has to trust the CA in `--data-dir` (`ca.pem`). Playwright's
 `ignoreHTTPSErrors` covers it for the Staff Guide's capture scripts.
 
+## Trying it on staging
+
+A site admin can try caller ID on the staging site from their own computer,
+with the simulated lines:
+
+1. Run the agent with simulated modems, allowing the staging site (replace
+   the suffix), and trust its CA once so the browser accepts
+   `wss://localhost:8765`:
+
+   ```sh
+   cd studio-agent
+   go run . run --simulate --data-dir /tmp/sa --allow-origin https://staff.stage.example.edu
+   security add-trusted-cert -r trustRoot -k ~/Library/Keychains/login.keychain-db /tmp/sa/ca.pem
+   ```
+
+   (Or, after a release, run the downloaded `studio-agent` binary the same
+   way.)
+2. In staging's KALX Staff Admin, impersonate the DJ studio network. The DJ
+   pages then connect to the agent, as they do in the studio.
+3. Ring a line: `go run . fake-call --data-dir /tmp/sa --line 2 --number 4155555555`.
+   Use a staff member's number for the staff toast, a number on the abusive
+   callers list for the warning, or a recent winner's for the frequent-caller
+   notice.
+
+Everything on the DJ pages works this way, but the call log and the status
+reports only count the real studio network, so the Calls tab and KALX Staff
+Admin's Studio Caller ID don't change. Remove the CA afterwards in Keychain
+Access ("KALX Studio Agent local CA"), or keep it for next time.
+
 ## Releasing
 
 1. Bump `Version` in `studio-agent/version.go` and `STUDIO_AGENT_VERSION`

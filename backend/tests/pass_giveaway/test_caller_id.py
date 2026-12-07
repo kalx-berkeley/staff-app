@@ -334,3 +334,68 @@ def test_a_common_name_hides_only_name_suggestions(client: TestClient, db: Sessi
     groups = client.get(SUGGESTIONS, headers=promo).json()
     assert [g["reasons"] for g in groups] == [["same_caller_id"]]
     assert [p["phone"] for p in groups[0]["phones"]] == ["4155550003", "4155550004"]
+
+
+# ---------------------------------------------------------------------------
+# Trying caller ID on staging: a site admin impersonating the DJ studio
+# network can use its routes (with the studio agent's simulated lines), but
+# what they do there is never logged as studio calls or status.
+
+
+def _impersonating_studio(db: Session, monkeypatch, environment="staging") -> dict:
+    from app import config
+    from app.models.impersonation_session import ImpersonationSession
+
+    monkeypatch.setattr(config.settings, "environment", environment)
+    staff = Staff(email="head@test.com", name="Dee Head", phone="5105550000")
+    db.add(staff)
+    db.flush()
+    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    db.add(ImpersonationSession(real_email=staff.email, impersonate_dj_network=True))
+    db.commit()
+    return {"X-Forwarded-User": staff.email, "X-Forwarded-For": "203.0.113.5"}
+
+
+def test_impersonating_the_studio_on_staging_uses_caller_id_routes(
+    client: TestClient, db: Session, monkeypatch, on_air
+):
+    on_air(persona_id=7, name="DJ Foo")
+    headers = _impersonating_studio(db, monkeypatch)
+    _staff(db, "Alex Kim", "4155555555")
+    assert client.get(LOOKUP, params={"phone": "4155555555"}, headers=headers).json() == {
+        "staff": [{"name": "Alex Kim", "dj_names": []}]
+    }
+    added = client.post(
+        "/api/dj/prohibited-callers",
+        json={"number": "5105551234", "note": "Testing"},
+        headers=headers,
+    )
+    assert added.status_code == 201
+    assert client.get("/api/dj/prohibited-callers", headers=headers).status_code == 200
+
+    # Never counted as the studio's calls or status
+    client.post(
+        "/api/pass-giveaway/analytics/studio-calls",
+        json={
+            "call_id": "call-9001",
+            "started_at": "2026-12-07T20:15:00Z",
+            "number_status": "none",
+        },
+        headers=headers,
+    )
+    client.post("/api/dj/caller-id-status", json={"state": "ok"}, headers=headers)
+    from app.models.analytics_event import AnalyticsEvent
+    from app.models.studio_agent_status import StudioAgentStatus
+
+    assert db.query(AnalyticsEvent).filter(AnalyticsEvent.ref == "call-9001").count() == 0
+    assert db.get(StudioAgentStatus, 1) is None
+
+
+def test_impersonating_the_studio_counts_only_on_staging(
+    client: TestClient, db: Session, monkeypatch
+):
+    headers = _impersonating_studio(db, monkeypatch, environment="production")
+    assert (
+        client.get(LOOKUP, params={"phone": "4155555555"}, headers=headers).status_code
+        == 401
+    )
