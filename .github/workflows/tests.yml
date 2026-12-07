@@ -36,6 +36,7 @@ jobs:
       working-directory: ./backend
       run: |
         black --check .
+        flake8
         pytest -n 4 --cov=app --cov-report=xml
 
     - name: Run deploy script tests
