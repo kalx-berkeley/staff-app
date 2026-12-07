@@ -5,8 +5,10 @@ A caller who gives a different phone number each time could get around a
 venue's win frequency limit. Promotions admins link those numbers into one
 caller (`OnAirCaller`) in Promotions → Admin, and the limit check then looks
 at wins on every one of them (`linked_phones`). Suggestions come from the same
-similar-name grouping as KALX Staff Analytics (`caller_names`); a suggestion
-can be dismissed ("not the same person", stored as pairs of numbers) or its
+similar-name grouping as KALX Staff Analytics (`caller_names`), and from
+caller ID: winners who called the studio from the same number, or from
+another winner's number (docs/pass-giveaway/specs/caller-id/plan.md, decision
+19). A suggestion can be dismissed ("not the same person", stored as pairs of numbers) or its
 name marked too common to suggest. Design:
 docs/pass-giveaway/specs/linked-callers/plan.md.
 
@@ -244,6 +246,8 @@ class _Win:
     show: str
     show_date: Optional[date]
     won_at: datetime
+    # The number they called the studio from (caller ID), or ""
+    called_from: str = ""
 
 
 def _all_wins(db: Session) -> list[_Win]:
@@ -267,6 +271,7 @@ def _all_wins(db: Session) -> list[_Win]:
             show=w.show.event_name if w.show else "",
             show_date=w.show.show_date if w.show else None,
             won_at=w.created_at,
+            called_from=w.called_from or "",
         )
         for w in q.all()
     ]
@@ -283,6 +288,7 @@ def _win_dict(w: _Win) -> dict:
         "show": w.show,
         "show_date": w.show_date,
         "venue": w.venue,
+        "called_from": w.called_from or None,
     }
 
 
@@ -305,16 +311,51 @@ def _phone_summary(phone: str, ws: list[_Win], state: LinkState) -> dict:
     }
 
 
+# Why a group is suggested
+SIMILAR_NAME = "similar_name"
+SAME_CALLER_ID = "same_caller_id"
+
+
+def _caller_id_groups(wins: list[_Win]) -> list[list[_Win]]:
+    """
+    Wins connected through caller ID: a win's phone and the number it was
+    called from are the same caller's, so wins whose numbers connect that
+    way, directly or through other wins, are one group. Only groups with two
+    or more different winner phones are returned, oldest win first.
+    """
+    parent: dict[str, str] = {}
+
+    def find(k: str) -> str:
+        parent.setdefault(k, k)
+        while parent[k] != k:
+            parent[k] = parent[parent[k]]
+            k = parent[k]
+        return k
+
+    for w in wins:
+        phone, called = phone_key(w.phone), phone_key(w.called_from)
+        if phone and called and phone != called:
+            parent[find(phone)] = find(called)
+    by_root: dict[str, list[_Win]] = defaultdict(list)
+    for w in wins:
+        phone = phone_key(w.phone)
+        if phone and phone in parent:
+            by_root[find(phone)].append(w)
+    return [ws for ws in by_root.values() if len({phone_key(w.phone) for w in ws}) >= 2]
+
+
 def suggestions(
     db: Session, include_resolved: bool = False, name: Optional[str] = None
 ) -> list[dict]:
     """
-    Groups of similar names with two or more phone numbers.
+    Groups of one caller's wins under two or more phone numbers: similar
+    names, and winners connected by caller ID (`_caller_id_groups`). A group
+    found both ways is listed once, with both reasons.
 
     Args:
         db: Database session
         include_resolved: Also list linked, dismissed and common-name groups
-        name: Only the group this name belongs to (resolved or not)
+        name: Only the groups this name belongs to (resolved or not)
 
     Returns:
         Groups that would have broken a venue limit first, then latest win first
@@ -328,15 +369,32 @@ def suggestions(
             by_group[groups[w.normalized]].append(w)
     wanted = normalize_person_name(name) if name else None
     limits = venue_win_limits(db)
+
+    def phone_set(ws: list[_Win]) -> frozenset[str]:
+        return frozenset(phone_key(w.phone) for w in ws if phone_key(w.phone))
+
+    # Name groups first; a caller ID group with the same numbers joins one
+    candidates: list[tuple[str, list[_Win], list[str]]] = [
+        (key, ws, [SIMILAR_NAME]) for key, ws in by_group.items() if len(phone_set(ws)) >= 2
+    ]
+    by_phones = {phone_set(ws): reasons for _, ws, reasons in candidates}
+    for ws in _caller_id_groups(wins):
+        phones = phone_set(ws)
+        if phones in by_phones:
+            by_phones[phones].append(SAME_CALLER_ID)
+        else:
+            reasons = [SAME_CALLER_ID]
+            by_phones[phones] = reasons
+            candidates.append(("called-from:" + ",".join(sorted(phones)), ws, reasons))
+
     out = []
-    for key, ws in by_group.items():
+    for key, ws, reasons in candidates:
         phones = sorted({w.phone for w in ws})
-        if len({phone_key(p) for p in phones}) < 2:
-            continue
         names = {w.normalized for w in ws}
         if wanted is not None and not any(is_same_caller_name(wanted, n) for n in names):
             continue
-        status = state.status(phones, names)
+        # A common name stops name suggestions only: caller ID isn't a guess
+        status = state.status(phones, names if SAME_CALLER_ID not in reasons else ())
         if status in RESOLVED and not include_resolved and wanted is None:
             continue
         by_phone: dict[str, list[_Win]] = defaultdict(list)
@@ -350,6 +408,8 @@ def suggestions(
             "status_label": STATUS_LABELS[status],
             "flagged": bypasses_win_limit(ws, limits),
             "common_names": sorted(n for n in names if n in state.common),
+            "reasons": reasons,
+            "called_from": sorted({w.called_from for w in ws if w.called_from}),
             "phones": [_phone_summary(p, by_phone[p], state) for p in phones],
             "wins": [_win_dict(w) for w in reversed(ws)],
         })

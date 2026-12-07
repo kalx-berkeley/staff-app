@@ -14,8 +14,8 @@ const AGE_REFRESH_MS = 30 * 1000;
 interface RecentCallsTrayProps {
   venueId: number;
   showId: number;
-  /** Fill Winner Phone with a caller's 10-digit number */
-  onFill: (phone: string) => void;
+  /** Fill Winner Phone with a call's 10-digit number (`call.phone`) */
+  onFill: (call: CallerIdCall) => void;
   disabled?: boolean;
 }
 
@@ -137,7 +137,7 @@ const RecentCallsTray = ({ venueId, showId, onFill, disabled }: RecentCallsTrayP
                   <button
                     type="button"
                     className={className}
-                    onClick={() => onFill(call.phone!)}
+                    onClick={() => onFill(call)}
                     disabled={disabled}
                     title="Fill in Winner Phone with this number"
                   >

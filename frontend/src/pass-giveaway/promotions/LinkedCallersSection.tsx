@@ -268,6 +268,12 @@ const LinkedCallersSection = () => {
               {g.spellings.length > 1 && (
                 <p className="field-hint">Spellings: {g.spellings.join(', ')}</p>
               )}
+              {g.reasons.includes('same_caller_id') && (
+                <p className="field-hint">
+                  Same caller ID: called the studio from{' '}
+                  {g.called_from.map((n) => formatPhone(n)).join(', ')}
+                </p>
+              )}
               <fieldset className="linked-callers-phones">
                 <legend>Phone numbers</legend>
                 {g.phones.map((p) => (
@@ -299,6 +305,7 @@ const LinkedCallersSection = () => {
                         <th>Show</th>
                         <th>Show date</th>
                         <th>Venue</th>
+                        <th>Called from</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -313,6 +320,7 @@ const LinkedCallersSection = () => {
                           </td>
                           <td>{w.show_date ? formatCalendarDate(w.show_date) : ''}</td>
                           <td>{w.venue}</td>
+                          <td>{w.called_from ? formatPhone(w.called_from) : ''}</td>
                         </tr>
                       ))}
                     </tbody>

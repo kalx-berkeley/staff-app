@@ -45,6 +45,16 @@ class GiveawayData(BaseModel):
     visit_id: str | None = Field(
         None, max_length=64, description="The giveaway page visit, for KALX Staff Analytics"
     )
+    # Caller ID (decision 18 of docs/pass-giveaway/specs/caller-id/plan.md)
+    called_from: str | None = Field(
+        None, max_length=20, description="The number the winner called the studio from"
+    )
+    called_on_line: int | None = Field(
+        None, ge=1, le=9, description="The studio phone line the winner called"
+    )
+    filled_from_caller_id: bool | None = Field(
+        None, description="Whether the phone was filled in from the recent calls"
+    )
 
 
 class WinnerUpdateData(BaseModel):

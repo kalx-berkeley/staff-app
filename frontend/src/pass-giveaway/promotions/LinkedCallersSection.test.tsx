@@ -41,6 +41,8 @@ const suggestion = (overrides: Partial<CallerSuggestion> = {}): CallerSuggestion
   status_label: 'Unreviewed',
   flagged: true,
   common_names: [],
+  reasons: ['similar_name'],
+  called_from: [],
   phones: [phone('2125555555'), phone('2128888888')],
   wins: [
     {
@@ -53,6 +55,7 @@ const suggestion = (overrides: Partial<CallerSuggestion> = {}): CallerSuggestion
       show: 'The Chainsmokers',
       show_date: '2026-06-17',
       venue: 'The Greek Theater',
+      called_from: null,
     },
   ],
   ...overrides,
@@ -220,5 +223,15 @@ describe('LinkedCallersSection', () => {
     await renderSection();
 
     expect(screen.getByText('Nope')).toBeInTheDocument();
+  });
+
+  it('says when numbers are suggested because of caller ID', async () => {
+    vi.mocked(callersAPI.getSuggestions).mockResolvedValue([
+      suggestion({ reasons: ['same_caller_id'], called_from: ['4155559999'], spellings: ['John Doe'] }),
+    ]);
+    await renderSection();
+    expect(
+      await screen.findByText('Same caller ID: called the studio from (415) 555-9999'),
+    ).toBeInTheDocument();
   });
 });

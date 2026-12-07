@@ -1,6 +1,6 @@
 """Tests for studio caller ID (docs/pass-giveaway/specs/caller-id/plan.md)."""
 
-from datetime import date, time
+from datetime import date, datetime, time, timedelta, timezone
 
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -11,6 +11,7 @@ from app.models.pass_model import Pass
 from app.models.show import Show
 from app.models.spinitron_persona import SpinitronPersona
 from app.models.staff import Staff
+from app.models.staff_department import StaffDepartment
 from app.models.staff_status import StaffStatus
 from app.models.venue import Venue
 
@@ -161,3 +162,175 @@ def test_form_check_still_logs(client: TestClient, db: Session):
     )
     assert response.json()["last_winner_name"] == "Jane Doe"
     assert _warnings(db) == 1
+
+
+# ---------------------------------------------------------------------------
+# Winners' caller ID (decision 18)
+
+
+def _open_show(db: Session) -> Pass:
+    venue = Venue(name="The Hall", address="2 Main St")
+    db.add(venue)
+    db.commit()
+    show = _show(db, venue, date.today() + timedelta(days=5), "Band Z")
+    p = Pass(show_id=show.id, pass_type="pair", status="available")
+    db.add(p)
+    db.commit()
+    return p
+
+
+def _give_away(client: TestClient, pass_id: int, **caller_id):
+    return client.post(
+        f"/api/passes/{pass_id}/giveaway",
+        json={
+            "recipient_name": "Dakota Reyes",
+            "recipient_phone": "510-555-0177",
+            **caller_id,
+        },
+        headers=DJ_STUDIO,
+    )
+
+
+def test_giveaway_records_the_number_called_from(client: TestClient, db: Session, on_air):
+    on_air(persona_id=7, name="DJ Foo")
+    p = _open_show(db)
+    response = _give_away(
+        client,
+        p.id,
+        called_from="1-415-555-1234",
+        called_on_line=2,
+        filled_from_caller_id=True,
+    )
+    assert response.status_code == 200, response.text
+    winner = db.query(OnAirWinner).filter(OnAirWinner.pass_id == p.id).one()
+    assert winner.recipient_phone == "5105550177"
+    assert winner.called_from == "14155551234"
+    assert winner.called_on_line == 2
+    assert winner.filled_from_caller_id is True
+
+
+def test_giveaway_without_caller_id(client: TestClient, db: Session, on_air):
+    on_air(persona_id=7, name="DJ Foo")
+    p = _open_show(db)
+    assert _give_away(client, p.id, called_on_line=1).status_code == 200
+    winner = db.query(OnAirWinner).filter(OnAirWinner.pass_id == p.id).one()
+    assert (winner.called_from, winner.called_on_line, winner.filled_from_caller_id) == (
+        None,
+        None,
+        None,
+    )
+
+
+# ---------------------------------------------------------------------------
+# "Same caller ID" linked-caller suggestions (decision 19)
+
+SUGGESTIONS = "/api/pass-giveaway/admin/callers/suggestions"
+
+
+def _promo(db: Session) -> dict:
+    staff = Staff(email="promo@test.com", name="Pat Promo", phone="5105550000")
+    db.add(staff)
+    db.flush()
+    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    db.add(StaffDepartment(staff_id=staff.id, department="Promotions"))
+    db.commit()
+    return {"X-Forwarded-User": staff.email}
+
+
+_won = 0
+
+
+def _winner(db: Session, name: str, phone: str, called_from: str | None = None):
+    global _won
+    _won += 1
+    venue = db.query(Venue).filter(Venue.name == "The Arena").first()
+    if venue is None:
+        venue = Venue(name="The Arena", address="3 Main St", win_frequency_days=30)
+        db.add(venue)
+        db.commit()
+    show = _show(db, venue, date(2026, 6, 1) + timedelta(days=40 * _won), f"Show {_won}")
+    p = Pass(show_id=show.id, pass_type="pair", status="given_away")
+    db.add(p)
+    db.flush()
+    db.add(
+        OnAirWinner(
+            pass_id=p.id,
+            venue_id=venue.id,
+            show_id=show.id,
+            recipient_name=name,
+            recipient_phone=phone,
+            called_from=called_from,
+            created_at=datetime.now(timezone.utc) - timedelta(days=100 - _won),
+        )
+    )
+    db.commit()
+
+
+def test_different_names_calling_from_one_number(client: TestClient, db: Session):
+    promo = _promo(db)
+    _winner(db, "Jane Doe", "4155550001", called_from="4155559999")
+    _winner(db, "Mary Smith", "4155550002", called_from="4155559999")
+    _winner(db, "Someone Else", "4155550003")
+    [group] = client.get(SUGGESTIONS, headers=promo).json()
+    assert group["reasons"] == ["same_caller_id"]
+    assert group["called_from"] == ["4155559999"]
+    assert [p["phone"] for p in group["phones"]] == ["4155550001", "4155550002"]
+    assert group["status"] == "unreviewed"
+    assert {w["called_from"] for w in group["wins"]} == {"4155559999"}
+
+
+def test_calling_from_another_winners_number(client: TestClient, db: Session):
+    promo = _promo(db)
+    _winner(db, "Jane Doe", "4155550001")
+    # Gave another number, but called from Jane's (with a leading 1)
+    _winner(db, "J Doe", "4155550002", called_from="14155550001")
+    [group] = client.get(SUGGESTIONS, headers=promo).json()
+    assert [p["phone"] for p in group["phones"]] == ["4155550001", "4155550002"]
+    assert "same_caller_id" in group["reasons"]
+
+
+def test_one_suggestion_when_names_and_caller_id_agree(client: TestClient, db: Session):
+    promo = _promo(db)
+    _winner(db, "Jamie Torres", "4155550001", called_from="4155559999")
+    _winner(db, "Jamie Tores", "4155550002", called_from="4155559999")
+    [group] = client.get(SUGGESTIONS, headers=promo).json()
+    assert group["reasons"] == ["similar_name", "same_caller_id"]
+
+
+def test_calling_from_their_own_number_suggests_nothing(client: TestClient, db: Session):
+    promo = _promo(db)
+    _winner(db, "Jane Doe", "4155550001", called_from="4155550001")
+    _winner(db, "Mary Smith", "4155550002", called_from="4155550002")
+    assert client.get(SUGGESTIONS, headers=promo).json() == []
+
+
+def test_dismissing_a_caller_id_suggestion(client: TestClient, db: Session):
+    promo = _promo(db)
+    _winner(db, "Jane Doe", "4155550001", called_from="4155559999")
+    _winner(db, "Mary Smith", "4155550002", called_from="4155559999")
+    response = client.post(
+        "/api/pass-giveaway/admin/callers/dismissals",
+        json={"phones": ["4155550001", "4155550002"]},
+        headers=promo,
+    )
+    assert response.status_code == 200, response.text
+    assert client.get(SUGGESTIONS, headers=promo).json() == []
+    [resolved] = client.get(SUGGESTIONS, params={"resolved": True}, headers=promo).json()
+    assert resolved["status"] == "dismissed"
+
+
+def test_a_common_name_hides_only_name_suggestions(client: TestClient, db: Session):
+    promo = _promo(db)
+    _winner(db, "John Smith", "4155550001")
+    _winner(db, "John Smith", "4155550002")
+    _winner(db, "Jon Smith", "4155550003", called_from="4155559999")
+    _winner(db, "Jane Doe", "4155550004", called_from="4155559999")
+    response = client.post(
+        "/api/pass-giveaway/admin/callers/common-names",
+        json={"name": "John Smith"},
+        headers=promo,
+    )
+    assert response.status_code == 200, response.text
+    groups = client.get(SUGGESTIONS, headers=promo).json()
+    assert [g["reasons"] for g in groups] == [["same_caller_id"]]
+    assert [p["phone"] for p in groups[0]["phones"]] == ["4155550003", "4155550004"]

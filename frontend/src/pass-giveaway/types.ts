@@ -855,6 +855,11 @@ export interface GiveawayData {
   recipient_email?: string | null;
   /** The giveaway page visit, for KALX Staff Analytics. */
   visit_id?: string | null;
+  /** Caller ID: the number the winner called the studio from, and its line */
+  called_from?: string | null;
+  called_on_line?: number | null;
+  /** Whether Winner Phone was filled in from the recent calls */
+  filled_from_caller_id?: boolean;
 }
 
 /** Corrected details for an on-air winner (only who is on air may correct their own). */
@@ -1031,7 +1036,12 @@ export interface CallerSuggestionWin {
   show: string;
   show_date: string | null;
   venue: string;
+  /** The number they called the studio from (caller ID), when it was recorded */
+  called_from: string | null;
 }
+
+/** Why a group is suggested */
+export type CallerSuggestionReason = 'similar_name' | 'same_caller_id';
 
 export interface CallerSuggestion {
   key: string;
@@ -1043,6 +1053,9 @@ export interface CallerSuggestion {
   flagged: boolean;
   /** Its spellings marked too common. */
   common_names: string[];
+  reasons: CallerSuggestionReason[];
+  /** The numbers its winners called the studio from (caller ID). */
+  called_from: string[];
   phones: CallerPhone[];
   /** Latest first. */
   wins: CallerSuggestionWin[];

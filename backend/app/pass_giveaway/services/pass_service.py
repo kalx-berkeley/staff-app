@@ -53,6 +53,21 @@ def normalize_phone(phone: str) -> str:
     return re.sub(r"\D", "", phone)
 
 
+def _called_from(giveaway_data) -> dict:
+    """
+    A giveaway's caller ID columns: the number (digits only) and line, and
+    whether the phone was filled in from them. Nothing without a number.
+    """
+    number = normalize_phone(giveaway_data.called_from or "")
+    if not number:
+        return {}
+    return {
+        "called_from": number,
+        "called_on_line": giveaway_data.called_on_line,
+        "filled_from_caller_id": bool(giveaway_data.filled_from_caller_id),
+    }
+
+
 def format_phone(phone: str) -> str:
     digits = re.sub(r"\D", "", phone)
     if len(digits) == 10:
@@ -254,6 +269,7 @@ class PassService:
                 recipient_email=giveaway_data.recipient_email,
                 given_away_persona_id=persona_id,
                 given_away_specialty_show_id=specialty_show_id,
+                **_called_from(giveaway_data),
             )
             db.add(winner)
 

@@ -48,7 +48,7 @@ describe('RecentCallsTray', () => {
     expect(within(fillable).getByText('Caller ID name: SMITH JOHN')).toBeInTheDocument();
     expect(within(fillable).getByText('ringing')).toBeInTheDocument();
     fireEvent.click(fillable);
-    expect(onFill).toHaveBeenCalledWith('4155555555');
+    expect(onFill).toHaveBeenCalledWith(expect.objectContaining({ id: 'a', phone: '4155555555' }));
 
     // No number to fill in: no button (only Mark as abusive, for the known number)
     expect(screen.getAllByRole('button', { name: /^(?!Mark)/ })).toHaveLength(1);
