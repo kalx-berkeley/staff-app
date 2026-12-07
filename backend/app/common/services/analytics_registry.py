@@ -29,6 +29,7 @@ TABS = (
     "winner",
     "reps",
     "short_links",
+    "calls",
     "usage",
 )
 

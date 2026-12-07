@@ -4,6 +4,7 @@ import type { ProhibitedCaller, StaffCaller } from '../../types';
 import { connectToAgent, type AgentConnector } from './agentConnection';
 import { CallerIdContext, type CallerIdCall } from './callerIdContext';
 import { callerNumberKey, callerPhone, isCompatible, parseAgentMessage, type AgentCall } from './protocol';
+import { useCallerIdReporting, type AgentHealth } from './useCallerIdReporting';
 
 /** Calls are shown for this long after they stop ringing. */
 export const RECENT_CALL_MS = 15 * 60 * 1000;
@@ -32,6 +33,7 @@ const isRecent = (call: AgentCall, now: number) =>
  */
 const CallerIdProvider = ({ enabled, connect = connectToAgent, children }: CallerIdProviderProps) => {
   const [connected, setConnected] = useState(false);
+  const [health, setHealth] = useState<AgentHealth>({ kind: 'waiting' });
   const [calls, setCalls] = useState<Map<string, AgentCall>>(new Map());
   const [staffByPhone, setStaffByPhone] = useState<Map<string, StaffCaller[]>>(new Map());
   const lookedUp = useRef<Set<string>>(new Set());
@@ -63,14 +65,24 @@ const CallerIdProvider = ({ enabled, connect = connectToAgent, children }: Calle
         if (msg.type === 'hello') {
           compatible = isCompatible(msg.protocol);
           setConnected(compatible);
+          setHealth(
+            compatible
+              ? { kind: 'connected', version: msg.agent_version, modems: msg.status?.modems ?? [] }
+              : { kind: 'too_old', version: msg.agent_version, protocol: msg.protocol },
+          );
           setCalls(new Map(compatible ? msg.calls.map((c) => [c.id, c]) : []));
         } else if (msg.type === 'call' && compatible) {
           setCalls((prev) => new Map(prev).set(msg.call.id, msg.call));
+        } else if (msg.type === 'status' && compatible) {
+          setHealth((prev) =>
+            prev.kind === 'connected' ? { ...prev, modems: msg.status.modems ?? [] } : prev,
+          );
         }
       },
       onDisconnect: () => {
         compatible = false;
         setConnected(false);
+        setHealth({ kind: 'waiting' });
         // The agent sends its recent calls again on reconnect
         setCalls(new Map());
       },
@@ -78,9 +90,13 @@ const CallerIdProvider = ({ enabled, connect = connectToAgent, children }: Calle
     return () => {
       close();
       setConnected(false);
+      setHealth({ kind: 'waiting' });
       setCalls(new Map());
     };
   }, [enabled, connect]);
+
+  // The call log and the agent's health, for the server
+  useCallerIdReporting(enabled, health, calls.values());
 
   // Forget calls once they're 15 minutes past
   useEffect(() => {

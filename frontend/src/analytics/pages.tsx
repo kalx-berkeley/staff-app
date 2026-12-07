@@ -92,6 +92,16 @@ export function ShortLinksPage() {
   );
 }
 
+export function CallsPage() {
+  return (
+    <TabPage
+      tab="calls"
+      heading="Calls"
+      intro="Calls to the DJ studio's phone lines, from caller ID on the studio computer, including calls from numbers on the abusive callers list."
+    />
+  );
+}
+
 export function UsagePage() {
   return <TabPage tab="usage" heading="Site usage" />;
 }

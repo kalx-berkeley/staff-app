@@ -3,7 +3,7 @@
 import { act, type ReactNode } from 'react';
 import type { AgentConnectionHandlers, AgentConnector } from './agentConnection';
 import { CallerIdContext, type CallerIdCall, type CallerIdState } from './callerIdContext';
-import type { AgentCall } from './protocol';
+import type { AgentCall, AgentModem } from './protocol';
 import { callerPhone } from './protocol';
 import type { ProhibitedCaller, ProhibitedCallerNote } from '../../types';
 
@@ -59,6 +59,11 @@ export const withCallerId = (ui: ReactNode, state: Partial<CallerIdState> = {}) 
   </CallerIdContext.Provider>
 );
 
+const STUDIO_MODEMS: AgentModem[] = [
+  { id: 'usb:A', device: '/dev/cu.usbmodem14101', line: 1, connected: true },
+  { id: 'usb:B', device: '/dev/cu.usbmodem14201', line: 2, connected: true },
+];
+
 /** A studio agent the test drives: pass `connect` to CallerIdProvider. */
 export function fakeAgent() {
   let handlers: AgentConnectionHandlers | null = null;
@@ -77,8 +82,9 @@ export function fakeAgent() {
     get isOpen() {
       return handlers !== null;
     },
-    hello: (calls: AgentCall[] = [], protocol = '1.0') =>
-      send({ type: 'hello', agent_version: '0.1.0', protocol, status: { modems: [] }, calls }),
+    /** Two calibrated, connected modems unless *modems* says otherwise */
+    hello: (calls: AgentCall[] = [], protocol = '1.0', modems: AgentModem[] = STUDIO_MODEMS) =>
+      send({ type: 'hello', agent_version: '0.1.0', protocol, status: { modems }, calls }),
     call: (call: AgentCall) => send({ type: 'call', call }),
     send,
     drop: () =>

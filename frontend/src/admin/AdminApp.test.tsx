@@ -29,6 +29,16 @@ vi.mock('./api', () => ({
     listDjQuizDeadlines: vi.fn(),
     setDjQuizDeadline: vi.fn(),
     deleteDjQuizDeadline: vi.fn(),
+    getStudioAgentStatus: vi.fn().mockResolvedValue({
+      state: null,
+      state_label: null,
+      detail: null,
+      since: null,
+      last_report_at: null,
+      agent_version: null,
+      expected_version: '0.1.0',
+      update_available: false,
+    }),
   },
 }));
 

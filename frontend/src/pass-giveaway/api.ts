@@ -1799,3 +1799,33 @@ export const adminProhibitedCallersAPI = {
     }
   },
 };
+
+/** Caller ID status the DJ pages report (see dj/callerId/useCallerIdReporting.ts). */
+export type CallerIdState = 'ok' | 'agent_unreachable' | 'modem_disconnected' | 'agent_too_old';
+
+/** A call that stopped ringing, for the call log. */
+export interface StudioCallReport {
+  call_id: string;
+  line: number | null;
+  started_at: string;
+  number: string;
+  number_status: 'known' | 'private' | 'unavailable' | 'none';
+}
+
+/** What the DJ studio's pages tell the server about caller ID. */
+export const callerIdAPI = {
+  reportStatus: async (state: CallerIdState, detail: string | null, agentVersion: string | null): Promise<void> => {
+    try {
+      await apiClient.post('/dj/caller-id-status', { state, detail, agent_version: agentVersion });
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+  reportCall: async (call: StudioCallReport): Promise<void> => {
+    try {
+      await apiClient.post('/pass-giveaway/analytics/studio-calls', call);
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+};

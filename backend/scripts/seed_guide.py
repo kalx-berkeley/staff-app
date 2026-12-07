@@ -31,6 +31,8 @@ from app.models.external_api_cache import ExternalApiCache  # noqa: E402
 from app.models.feature_bin_release import FeatureBinRelease  # noqa: E402
 from app.models.job_log import JobLog  # noqa: E402
 from app.models.kalx_live_appearance import KalxLiveAppearance  # noqa: E402
+from app.models.prohibited_caller import ProhibitedCaller  # noqa: E402
+from app.models.studio_agent_status import StudioAgentStatus  # noqa: E402
 from app.models.promoter import Promoter  # noqa: E402
 from app.models.promoter_contact import PromoterContact  # noqa: E402
 from app.models.promoter_owner import PromoterOwner  # noqa: E402
@@ -641,6 +643,46 @@ def history(db: Session) -> None:
                 ref=f"office-{offset}",
             )
 
+    # Calls to the studio's phone lines (caller ID's call log): a few each
+    # evening, some private, and the seeded abusive caller now and then
+    abusive = (
+        db.query(ProhibitedCaller).filter(ProhibitedCaller.number == "5105550166").one()
+    )
+    for offset in range(1, 22):
+        date = day(-offset)
+        for index, hour in enumerate((10, 14, 17, 19, 20, 21, 22)[: 3 + offset % 5]):
+            line = 1 + (offset + index) % 2
+            minute = (offset * 7 + index * 13) % 60
+            if index == 2 and offset % 4 == 0:
+                number, status, prohibited = "5105550166", "known", abusive.id
+            elif (offset + index) % 6 == 0:
+                number, status, prohibited = "", "private", None
+            else:
+                number, status, prohibited = f"415555{offset:02d}{index:02d}", "known", None
+            event(
+                pacific(date, hour, minute),
+                "studio_call",
+                "pass_giveaway",
+                network="dj_studio",
+                ref=f"guide-call-{offset}-{index}",
+                dimension=f"{line}:{status}",
+                entity_type="prohibited_caller" if prohibited else None,
+                entity_id=prohibited,
+                details={"number": number} if number else None,
+            )
+
+    # The DJ studio's pages report caller ID working (KALX Staff Admin)
+    db.add(
+        StudioAgentStatus(
+            id=1,
+            reported_state="ok",
+            notified_state="ok",
+            reported_since=(GUIDE_NOW - datetime.timedelta(days=2)).replace(tzinfo=None),
+            last_report_at=(GUIDE_NOW - datetime.timedelta(minutes=1)).replace(tzinfo=None),
+            agent_version="0.1.0",
+        )
+    )
+
     links = {link.slug: link for link in db.query(ShortLink).all()}
     for offset in range(1, 15):
         for slug, every in (("schedule", 1), ("volunteer", 3)):
@@ -766,11 +808,11 @@ def act(client, db: Session) -> None:
     def passes(name: str, kind: str) -> list[int]:
         return [p["id"] for p in shows[name]["passes"] if p["pass_type"] == kind]
 
-    def give_away(pass_id: int, name: str, phone: str) -> None:
+    def give_away(pass_id: int, name: str, phone: str, **caller_id) -> None:
         _ok(
             client.post(
                 f"/api/passes/{pass_id}/giveaway",
-                json={"recipient_name": name, "recipient_phone": phone},
+                json={"recipient_name": name, "recipient_phone": phone, **caller_id},
                 headers=DJ_STUDIO,
             ),
             "give away a pass pair",
@@ -823,9 +865,25 @@ def act(client, db: Session) -> None:
         ),
         "record a try",
     )
-    give_away(passes("Lowlight Parade", "pair")[0], "Alex Rivera", "510-555-0190")
+    # Filled in from the giveaway page's Recent calls (caller ID)
+    filled = {"filled_from_caller_id": True}
+    give_away(
+        passes("Lowlight Parade", "pair")[0],
+        "Alex Rivera",
+        "510-555-0190",
+        called_from="5105550190",
+        called_on_line=1,
+        **filled,
+    )
     # One pair per show per DJ per shift, so DJ Sammo gives away one each
-    give_away(passes("Dune Choir", "pair")[0], "Chris Okoye", "510-555-0191")
+    give_away(
+        passes("Dune Choir", "pair")[0],
+        "Chris Okoye",
+        "510-555-0191",
+        called_from="5105550191",
+        called_on_line=2,
+        **filled,
+    )
 
     # Staff passes: Sam and a +1 at Paper Lanterns, a full Ruby Ansel Trio and
     # Lowlight Parade with an alternate waiting

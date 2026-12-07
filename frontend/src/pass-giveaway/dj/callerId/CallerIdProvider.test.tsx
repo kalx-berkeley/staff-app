@@ -9,6 +9,7 @@ import { agentCall, fakeAgent, prohibitedEntry } from './testAgent';
 vi.mock('../../api', () => ({
   onAirAPI: { callerLookup: vi.fn() },
   prohibitedCallersAPI: { list: vi.fn() },
+  callerIdAPI: { reportStatus: vi.fn().mockResolvedValue(undefined), reportCall: vi.fn().mockResolvedValue(undefined) },
 }));
 
 const Calls = () => {

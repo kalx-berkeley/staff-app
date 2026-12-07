@@ -1,0 +1,44 @@
+---
+title: Check that caller ID works in the studio
+description: See whether the DJ studio's caller ID is working, and whether the studio computer's agent needs updating.
+sidebar:
+  order: 4
+roles: [site-admins, promotions-admins]
+covers: ['/admin']
+---
+
+import Clip from '../../../components/Clip.astro';
+
+Caller ID on the DJ pages comes from a small program on the DJ studio
+computer, the studio agent, which reads the two phone lines. The DJ pages
+there tell the site whether it's working. **Studio Caller ID** in KALX Staff
+Admin shows what they last said.
+
+<Clip name="studio-caller-id" alt="KALX Staff Admin's Studio Caller ID section, saying whether caller ID is working and which version of the studio agent the DJ pages expect." />
+
+## Steps
+
+1. Open KALX Staff Admin and find **Studio Caller ID**.
+2. It says whether caller ID is working, or what's wrong and since when:
+   - **The DJ pages can't reach the studio agent**: it isn't running, or
+     nobody is logged in to the studio computer.
+   - **A phone line's modem is disconnected**: calls on that line don't show.
+   - **The studio agent is too old for the DJ pages**: caller ID is off until
+     it's updated.
+3. If it says a newer studio agent is available, run the install command on
+   the studio computer again. Whoever looks after the studio computer has the
+   steps.
+
+## What happens next
+
+- When a problem lasts 5 minutes, the webmaster gets one email about it,
+  and another when it's fixed. Short blips, like the computer restarting,
+  aren't emailed.
+- Each change is in the audit log as **studio_agent_status_changed**.
+- With no DJ page open in the studio, nothing is reported, so the status
+  can be old. **Last reported** says when a DJ page last checked in.
+
+## Related
+
+- [See scheduled jobs and run one now](/guide/admin/jobs/)
+- [Search the audit log](/guide/admin/audit-log/)

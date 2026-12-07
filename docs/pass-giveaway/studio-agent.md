@@ -71,6 +71,28 @@ modem's calls show as "Line ?".
   agent sends `AT+VCID=1` every time it opens a modem, so unplugging and
   replugging one is safe.
 
+## What the DJ pages report
+
+The agent has no credential for the staff site, so the DJ pages on the
+studio Mac report for it:
+
+- **Each call**, once it stops ringing, to the call log behind KALX Staff
+  Analytics' Calls tab (`POST /api/pass-giveaway/analytics/studio-calls`).
+  Every open window reports it; it's stored once. Calls while no DJ page is
+  open aren't recorded.
+- **Its health**, on every change and once a minute
+  (`POST /api/dj/caller-id-status`): working, the agent unreachable (for 30
+  seconds), a calibrated modem disconnected (or no modems at all), or the
+  agent too old for the page's protocol. KALX Staff Admin's **Studio Caller
+  ID** shows the latest, and the agent version against the one the web app
+  expects (`STUDIO_AGENT_VERSION` in
+  `backend/app/pass_giveaway/services/studio_agent.py`, which a test keeps in
+  step with `studio-agent/version.go`).
+
+A change that lasts 5 minutes is audit-logged (`studio_agent_status_changed`)
+and, on production, emailed to `WEBMASTER_EMAIL` once, and again when it
+changes back. Staging only writes the audit log.
+
 ## Developing without phones
 
 Run the agent with simulated modems (line 1 and line 2). In simulate mode
@@ -92,7 +114,8 @@ The browser has to trust the CA in `--data-dir` (`ca.pem`). Playwright's
 
 ## Releasing
 
-1. Bump `Version` in `studio-agent/version.go` and add its section to
+1. Bump `Version` in `studio-agent/version.go` and `STUDIO_AGENT_VERSION`
+   in `backend/app/pass_giveaway/services/studio_agent.py`, and add its section to
    `studio-agent/CHANGELOG.md`. Bump `ProtocolVersion` too if the messages
    changed (see its comment), and the frontend's
    `pass-giveaway/dj/callerId/protocol.ts` to match.

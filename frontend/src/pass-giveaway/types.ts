@@ -1186,6 +1186,9 @@ export interface ProhibitedCaller {
   removed_by: string | null;
   /** Newest first */
   notes: ProhibitedCallerNote[];
+  /** Its calls to the studio in the call log, and when the latest started (in lists) */
+  call_count?: number | null;
+  last_called_at?: string | null;
 }
 
 export interface CallerLookup {

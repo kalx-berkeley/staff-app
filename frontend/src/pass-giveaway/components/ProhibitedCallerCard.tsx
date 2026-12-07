@@ -77,6 +77,15 @@ const ProhibitedCallerCard = ({ caller, client, onChange, admin }: ProhibitedCal
             {formatPhone(caller.number)}
           </h3>
         )}
+        {caller.call_count != null && (
+          <span className="prohibited-caller-calls">
+            {caller.call_count === 0
+              ? 'No calls since caller ID started'
+              : `${caller.call_count === 1 ? '1 call' : `${caller.call_count} calls`}${
+                  caller.last_called_at ? `, last ${formatPacific(caller.last_called_at)}` : ''
+                }`}
+          </span>
+        )}
         {removed && (
           <span className="prohibited-caller-removed-label">
             Removed by {caller.removed_by ?? 'someone'}, {formatPacific(caller.removed_at!)}

@@ -101,6 +101,7 @@ export const GUIDE_LINKS: Record<string, GuideLink> = {
   '/analytics/winners/:winId': link('analytics/winners', 'On-air winners and repeat winners'),
   '/analytics/reps': link('analytics/reps', "Promotions reps' workload"),
   '/analytics/short-links': link('analytics/usage', 'Short link clicks and site usage'),
+  '/analytics/calls': link('analytics/calls', 'Calls to the studio and abusive callers'),
   '/analytics/usage': link('analytics/usage', 'Short link clicks and site usage'),
 };
 

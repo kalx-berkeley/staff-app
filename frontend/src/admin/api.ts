@@ -1,5 +1,6 @@
 import apiClient, { handleAPIError } from '../common/api';
 import type {
+  StudioAgentStatus,
   AuditLogFilterOptions,
   AuditLogFilters,
   AuditLogItem,
@@ -17,6 +18,16 @@ import type {
  * since every sub-site offers it.
  */
 export const adminAPI = {
+  /** Caller ID's studio agent (the pass giveaway's, under its own admin API) */
+  getStudioAgentStatus: async (): Promise<StudioAgentStatus> => {
+    try {
+      const response = await apiClient.get<StudioAgentStatus>('/pass-giveaway/admin/studio-agent');
+      return response.data;
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+
   getJobStatuses: async (): Promise<JobStatus[]> => {
     try {
       const response = await apiClient.get<JobStatus[]>('/admin/job-statuses');

@@ -89,3 +89,16 @@ export interface DjQuizDeadline {
   year: number;
   deadline: string; // "YYYY-MM-DD"
 }
+
+/** Caller ID in the DJ studio, as its pages report it (the pass giveaway's studio agent). */
+export interface StudioAgentStatus {
+  /** Null until a DJ page has reported */
+  state: 'ok' | 'agent_unreachable' | 'modem_disconnected' | 'agent_too_old' | null;
+  state_label: string | null;
+  detail: string | null;
+  since: string | null;
+  last_report_at: string | null;
+  agent_version: string | null;
+  expected_version: string;
+  update_available: boolean;
+}

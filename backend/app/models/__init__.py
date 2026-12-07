@@ -50,6 +50,7 @@ from .on_air_caller import (
     OnAirCallerPhone,
 )
 from .prohibited_caller import ProhibitedCaller, ProhibitedCallerNote
+from .studio_agent_status import StudioAgentStatus
 
 __all__ = [
     "AuditLog",
@@ -104,4 +105,5 @@ __all__ = [
     "CommonCallerName",
     "ProhibitedCaller",
     "ProhibitedCallerNote",
+    "StudioAgentStatus",
 ]

@@ -8,6 +8,7 @@ credited to who is on air) and the admins' in Promotions → Admin
 numbers to know whom not to answer.
 """
 
+from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -21,6 +22,7 @@ from app.models.prohibited_caller import ProhibitedCaller
 from app.models.staff import Staff
 from app.pass_giveaway.guest_redaction import GuestRedactingRoute
 from app.pass_giveaway.services import prohibited_callers as service
+from app.pass_giveaway.services.studio_calls import prohibited_call_stats
 from app.pass_giveaway.services.on_air_identity import OnAirIdentity, credit, dj_identity
 
 dj_router = APIRouter(
@@ -53,6 +55,9 @@ class ProhibitedCallerResponse(BaseModel):
     removed_by: Optional[str] = None
     # Newest first
     notes: list[NoteResponse]
+    # Its calls to the studio in the call log (decision 28); only in lists
+    call_count: Optional[int] = None
+    last_called_at: Optional[UtcDatetime] = None
 
 
 class NewCaller(BaseModel):
@@ -69,9 +74,15 @@ class NumberData(BaseModel):
 
 
 def _response(
-    db: Session, caller: ProhibitedCaller, actor: service.Actor
+    db: Session,
+    caller: ProhibitedCaller,
+    actor: service.Actor,
+    stats: Optional[dict[int, tuple[int, Optional[datetime]]]] = None,
 ) -> ProhibitedCallerResponse:
+    count, last = (stats or {}).get(caller.id, (0, None))
     return ProhibitedCallerResponse(
+        call_count=count if stats is not None else None,
+        last_called_at=last,
         id=caller.id,
         number=caller.number,
         created_at=caller.created_at,
@@ -124,7 +135,8 @@ def dj_list(actor: service.Actor = Depends(dj_actor), db: Session = Depends(get_
     Every prohibited number with its notes, which the DJ pages load to warn
     about a ringing number without asking the server each time.
     """
-    return [_response(db, c, actor) for c in service.list_callers(db)]
+    stats = prohibited_call_stats(db)
+    return [_response(db, c, actor, stats) for c in service.list_callers(db)]
 
 
 @dj_router.post("", response_model=ProhibitedCallerResponse, status_code=201)
@@ -186,7 +198,10 @@ def admin_list(
     actor: service.Actor = Depends(admin_actor),
     db: Session = Depends(get_db),
 ):
-    return [_response(db, c, actor) for c in service.list_callers(db, include_removed)]
+    stats = prohibited_call_stats(db)
+    return [
+        _response(db, c, actor, stats) for c in service.list_callers(db, include_removed)
+    ]
 
 
 @admin_router.post("", response_model=ProhibitedCallerResponse, status_code=201)

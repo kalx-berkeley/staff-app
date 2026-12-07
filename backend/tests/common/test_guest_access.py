@@ -96,6 +96,10 @@ DJ_GUEST_ROUTES = SHARED_GUEST_ROUTES | {
     "PATCH /api/dj/prohibited-callers/notes/{note_id}",
     "DELETE /api/dj/prohibited-callers/notes/{note_id}",
     "DELETE /api/dj/prohibited-callers/{caller_id}",
+    # Caller ID: whether the studio agent works (records only), and the call
+    # log (records only).
+    "POST /api/dj/caller-id-status",
+    "POST /api/pass-giveaway/analytics/studio-calls",
     "GET /api/dj/spin-matches",
     "POST /api/dj/spin-matches/{spin_id}/dismiss",
     "GET /api/passes/my-giveaways",

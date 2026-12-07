@@ -42,6 +42,10 @@ vi.mock('./pass-giveaway/api', () => ({
   prohibitedCallersAPI: {
     list: vi.fn().mockResolvedValue([]),
   },
+  callerIdAPI: {
+    reportStatus: vi.fn().mockResolvedValue(undefined),
+    reportCall: vi.fn().mockResolvedValue(undefined),
+  },
 }));
 
 describe('App - Role-Based UI Elements', () => {
