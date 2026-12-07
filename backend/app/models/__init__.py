@@ -49,6 +49,7 @@ from .on_air_caller import (
     OnAirCaller,
     OnAirCallerPhone,
 )
+from .prohibited_caller import ProhibitedCaller, ProhibitedCallerNote
 
 __all__ = [
     "AuditLog",
@@ -101,4 +102,6 @@ __all__ = [
     "OnAirCallerPhone",
     "DismissedCallerPair",
     "CommonCallerName",
+    "ProhibitedCaller",
+    "ProhibitedCallerNote",
 ]

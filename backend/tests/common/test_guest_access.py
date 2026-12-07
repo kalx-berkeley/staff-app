@@ -88,6 +88,14 @@ DJ_GUEST_ROUTES = SHARED_GUEST_ROUTES | {
     "GET /api/dj/on-air",
     # Caller ID: the names of the current staff a calling number belongs to.
     "GET /api/dj/caller-lookup",
+    # Prohibited callers: the list the DJ pages warn from, and the studio's
+    # changes to it (credited to who is on air).
+    "GET /api/dj/prohibited-callers",
+    "POST /api/dj/prohibited-callers",
+    "POST /api/dj/prohibited-callers/{caller_id}/notes",
+    "PATCH /api/dj/prohibited-callers/notes/{note_id}",
+    "DELETE /api/dj/prohibited-callers/notes/{note_id}",
+    "DELETE /api/dj/prohibited-callers/{caller_id}",
     "GET /api/dj/spin-matches",
     "POST /api/dj/spin-matches/{spin_id}/dismiss",
     "GET /api/passes/my-giveaways",

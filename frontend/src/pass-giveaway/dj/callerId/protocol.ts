@@ -86,3 +86,20 @@ export function callerPhone(call: Pick<AgentCall, 'number' | 'number_status'>): 
   if (digits.length === 11 && digits.startsWith('1')) digits = digits.slice(1);
   return digits.length === 10 ? digits : null;
 }
+
+/**
+ * The number a prohibited caller is listed under, as the server stores it:
+ * digits only, a US number without its country code. Null for a call with
+ * no number.
+ */
+export function callerNumberKey(call: Pick<AgentCall, 'number' | 'number_status'>): string | null {
+  if (call.number_status !== 'known') return null;
+  return normalizeNumber(call.number);
+}
+
+/** Digits only, without a US country code (as the server stores numbers). */
+export function normalizeNumber(number: string): string | null {
+  let digits = number.replace(/\D/g, '');
+  if (digits.length === 11 && digits.startsWith('1')) digits = digits.slice(1);
+  return digits || null;
+}

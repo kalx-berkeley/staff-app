@@ -1,6 +1,8 @@
 import { useCallerId } from './callerIdContext';
 import { djNamesLabel, lineLabel } from './callerDisplay';
 import { useSharedDismissals } from './sharedDismissals';
+import { callerNumberKey } from './protocol';
+import MarkAbusiveButton from './MarkAbusiveButton';
 import type { StaffCaller } from '../../types';
 
 const staffLabel = (staff: StaffCaller) =>
@@ -36,6 +38,7 @@ const StaffCallerToasts = () => {
             <strong>{lineLabel(call.line)}:</strong>{' '}
             {call.staff!.map(staffLabel).join(' or ')}, KALX staff
           </p>
+          {!call.prohibited && callerNumberKey(call) && <MarkAbusiveButton number={callerNumberKey(call)!} />}
         </div>
       ))}
     </div>

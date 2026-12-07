@@ -10,6 +10,7 @@ import { pageContextQuery } from '../common/pageTime';
 import { SWITCH_HEADER, addOnAirHeaders } from './dj/onAirHeaders';
 import type {
   CallerLookup,
+  ProhibitedCaller,
   AgeCheck,
   GiveawayCreditItem,
   AlternateEntry,
@@ -1721,6 +1722,77 @@ export const alternatesAPI = {
   getMyEntries: async (): Promise<MyAlternateEntry[]> => {
     try {
       const response = await apiClient.get<MyAlternateEntry[]>('/shows/alternates/my-entries');
+      return response.data;
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+};
+
+/**
+ * The list of prohibited (abusive) callers, the way an API client for it
+ * works: the DJ studio's (credited to who is on air) and the admins' in
+ * Promotions → Admin share it, so the same page parts can use either.
+ */
+export interface ProhibitedCallersClient {
+  list: () => Promise<ProhibitedCaller[]>;
+  add: (number: string, note: string) => Promise<ProhibitedCaller>;
+  addNote: (callerId: number, text: string) => Promise<ProhibitedCaller>;
+  editNote: (noteId: number, text: string) => Promise<ProhibitedCaller>;
+  deleteNote: (noteId: number) => Promise<ProhibitedCaller>;
+  remove: (callerId: number) => Promise<ProhibitedCaller>;
+}
+
+const prohibitedCallersClient = (base: string): ProhibitedCallersClient => {
+  const call = async <T>(request: () => Promise<{ data: T }>): Promise<T> => {
+    try {
+      return (await request()).data;
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  };
+  return {
+    list: () => call(() => apiClient.get<ProhibitedCaller[]>(base)),
+    add: (number, note) => call(() => apiClient.post<ProhibitedCaller>(base, { number, note })),
+    addNote: (callerId, text) =>
+      call(() => apiClient.post<ProhibitedCaller>(`${base}/${callerId}/notes`, { text })),
+    editNote: (noteId, text) =>
+      call(() => apiClient.patch<ProhibitedCaller>(`${base}/notes/${noteId}`, { text })),
+    deleteNote: (noteId) => call(() => apiClient.delete<ProhibitedCaller>(`${base}/notes/${noteId}`)),
+    remove: (callerId) => call(() => apiClient.delete<ProhibitedCaller>(`${base}/${callerId}`)),
+  };
+};
+
+/** The DJ studio's prohibited callers, credited to who is on air. */
+export const prohibitedCallersAPI: ProhibitedCallersClient =
+  prohibitedCallersClient('/dj/prohibited-callers');
+
+const ADMIN_PROHIBITED = '/pass-giveaway/admin/prohibited-callers';
+
+/** Promotions → Admin's prohibited callers: everything, including removed numbers. */
+export const adminProhibitedCallersAPI = {
+  ...prohibitedCallersClient(ADMIN_PROHIBITED),
+  list: async (includeRemoved = false): Promise<ProhibitedCaller[]> => {
+    try {
+      const response = await apiClient.get<ProhibitedCaller[]>(ADMIN_PROHIBITED, {
+        params: { include_removed: includeRemoved },
+      });
+      return response.data;
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+  changeNumber: async (callerId: number, number: string): Promise<ProhibitedCaller> => {
+    try {
+      const response = await apiClient.patch<ProhibitedCaller>(`${ADMIN_PROHIBITED}/${callerId}`, { number });
+      return response.data;
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+  restore: async (callerId: number): Promise<ProhibitedCaller> => {
+    try {
+      const response = await apiClient.post<ProhibitedCaller>(`${ADMIN_PROHIBITED}/${callerId}/restore`);
       return response.data;
     } catch (error) {
       return handleAPIError(error);

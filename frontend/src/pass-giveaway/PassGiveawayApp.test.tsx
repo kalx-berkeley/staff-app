@@ -14,6 +14,9 @@ vi.mock('../common/api', () => ({
 }));
 
 vi.mock('./api', () => ({
+  adminProhibitedCallersAPI: {
+    list: vi.fn().mockResolvedValue([]),
+  },
   adminAPI: {
     getAutoCloseSchedules: vi.fn().mockResolvedValue([]),
     getLotterySchedules: vi.fn().mockResolvedValue([]),

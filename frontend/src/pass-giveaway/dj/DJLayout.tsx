@@ -6,6 +6,7 @@ import OnAirBanner from './OnAirBanner';
 import OnAirProvider from './OnAirProvider';
 import CallerIdProvider from './callerId/CallerIdProvider';
 import StaffCallerToasts from './callerId/StaffCallerToasts';
+import ProhibitedCallerAlerts from './callerId/ProhibitedCallerAlerts';
 import { clearGiveawayOutcome } from './giveawayOutcome';
 import { useAuth } from '../../common/contexts/authHooks';
 
@@ -82,6 +83,9 @@ const DJLayout = () => {
           <li>
             <NavLink to="/dj/winner-search">Winner Search</NavLink>
           </li>
+          <li>
+            <NavLink to="/dj/abusive-callers">Abusive Callers</NavLink>
+          </li>
         </ul>
 
         <div className="nav-build-info">
@@ -89,6 +93,7 @@ const DJLayout = () => {
         </div>
       </nav>
       <main className="dj-content">
+        <ProhibitedCallerAlerts />
         {usesDjEndpoints && <OnAirBanner />}
         <Outlet />
       </main>

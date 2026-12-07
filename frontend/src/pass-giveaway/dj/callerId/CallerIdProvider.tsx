@@ -1,13 +1,16 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { onAirAPI } from '../../api';
-import type { StaffCaller } from '../../types';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { onAirAPI, prohibitedCallersAPI } from '../../api';
+import type { ProhibitedCaller, StaffCaller } from '../../types';
 import { connectToAgent, type AgentConnector } from './agentConnection';
 import { CallerIdContext, type CallerIdCall } from './callerIdContext';
-import { callerPhone, isCompatible, parseAgentMessage, type AgentCall } from './protocol';
+import { callerNumberKey, callerPhone, isCompatible, parseAgentMessage, type AgentCall } from './protocol';
 
 /** Calls are shown for this long after they stop ringing. */
 export const RECENT_CALL_MS = 15 * 60 * 1000;
 const PRUNE_EVERY_MS = 30 * 1000;
+// The prohibited list is loaded ahead, so a warning needs no request when a
+// number rings; reloading it catches numbers added in other windows.
+const PROHIBITED_REFRESH_MS = 60 * 1000;
 
 interface CallerIdProviderProps {
   /** Only the DJ studio Mac runs the agent; elsewhere nothing connects. */
@@ -24,13 +27,30 @@ const isRecent = (call: AgentCall, now: number) =>
  * Connects to the studio agent on the DJ studio Mac and gives every DJ page
  * the calls ringing now and from the last 15 minutes
  * (docs/pass-giveaway/specs/caller-id/plan.md). Each new number is looked
- * up once, to name current staff. Mounted in DJLayout.
+ * up once, to name current staff, and matched against the prohibited
+ * callers list, which is loaded ahead. Mounted in DJLayout.
  */
 const CallerIdProvider = ({ enabled, connect = connectToAgent, children }: CallerIdProviderProps) => {
   const [connected, setConnected] = useState(false);
   const [calls, setCalls] = useState<Map<string, AgentCall>>(new Map());
   const [staffByPhone, setStaffByPhone] = useState<Map<string, StaffCaller[]>>(new Map());
   const lookedUp = useRef<Set<string>>(new Set());
+  const [prohibitedList, setProhibitedList] = useState<ProhibitedCaller[]>([]);
+
+  const refreshProhibited = useCallback(() => {
+    if (!enabled) return;
+    prohibitedCallersAPI
+      .list()
+      .then(setProhibitedList)
+      .catch(() => {});
+  }, [enabled]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    refreshProhibited();
+    const timer = setInterval(refreshProhibited, PROHIBITED_REFRESH_MS);
+    return () => clearInterval(timer);
+  }, [enabled, refreshProhibited]);
 
   useEffect(() => {
     if (!enabled) return;
@@ -77,27 +97,39 @@ const CallerIdProvider = ({ enabled, connect = connectToAgent, children }: Calle
 
   // Look up each new number once, to name staff callers
   useEffect(() => {
+    let newNumber = false;
     for (const call of calls.values()) {
       const phone = callerPhone(call);
       if (!phone || lookedUp.current.has(phone)) continue;
       lookedUp.current.add(phone);
+      newNumber = true;
       onAirAPI
         .callerLookup(phone)
         .then(({ staff }) => setStaffByPhone((prev) => new Map(prev).set(phone, staff)))
         // Try again with the number's next call
         .catch(() => lookedUp.current.delete(phone));
     }
-  }, [calls]);
+    // A number just added elsewhere is caught on its next call. The warning
+    // doesn't wait for this: it uses the list already loaded.
+    if (newNumber) refreshProhibited();
+  }, [calls, refreshProhibited]);
 
   const value = useMemo(() => {
+    const byNumber = new Map(prohibitedList.map((p) => [p.number, p]));
     const list: CallerIdCall[] = [...calls.values()]
       .map((call) => {
         const phone = callerPhone(call);
-        return { ...call, phone, staff: phone ? staffByPhone.get(phone) : undefined };
+        const key = callerNumberKey(call);
+        return {
+          ...call,
+          phone,
+          staff: phone ? staffByPhone.get(phone) : undefined,
+          prohibited: key ? byNumber.get(key) : undefined,
+        };
       })
       .sort((a, b) => Date.parse(b.started_at) - Date.parse(a.started_at));
-    return { connected, calls: list };
-  }, [connected, calls, staffByPhone]);
+    return { connected, calls: list, refreshProhibited };
+  }, [connected, calls, staffByPhone, prohibitedList, refreshProhibited]);
 
   return <CallerIdContext.Provider value={value}>{children}</CallerIdContext.Provider>;
 };

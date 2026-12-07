@@ -26,7 +26,7 @@ export default {
     // The winner, once line 2 is free again
     await page.locator('.recent-call-ringing').first().waitFor({ state: 'detached', timeout: 30000 });
     await s.fakeCall({ line: 2, number: '5105550177', name: 'REYES DAKOTA', rings: 3 });
-    const winner = tray.getByRole('button', { name: /\(510\) 555-0177/ });
+    const winner = tray.getByRole('button', { name: /^Line 2.*\(510\) 555-0177/ });
     await winner.waitFor();
     await s.highlight(winner, 1500);
     await s.type(page.getByLabel('Winner Name *'), 'Dakota Reyes');

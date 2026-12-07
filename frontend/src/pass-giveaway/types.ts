@@ -1151,6 +1151,30 @@ export interface StaffCaller {
   dj_names: string[];
 }
 
+/** A dated note on why to avoid a prohibited caller. */
+export interface ProhibitedCallerNote {
+  id: number;
+  text: string;
+  created_at: string;
+  updated_at: string;
+  /** Who wrote it: a persona, a show, an admin's name, or "DJ studio" */
+  author: string;
+  /** Whether whoever asked may edit or delete it */
+  can_edit: boolean;
+}
+
+/** An abusive caller's number, which the DJ studio is warned about when it rings. */
+export interface ProhibitedCaller {
+  id: number;
+  /** Digits only; a US number as 10 digits */
+  number: string;
+  created_at: string;
+  removed_at: string | null;
+  removed_by: string | null;
+  /** Newest first */
+  notes: ProhibitedCallerNote[];
+}
+
 export interface CallerLookup {
   staff: StaffCaller[];
 }

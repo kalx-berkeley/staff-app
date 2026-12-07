@@ -5,6 +5,7 @@ import type { AgentConnectionHandlers, AgentConnector } from './agentConnection'
 import { CallerIdContext, type CallerIdCall, type CallerIdState } from './callerIdContext';
 import type { AgentCall } from './protocol';
 import { callerPhone } from './protocol';
+import type { ProhibitedCaller, ProhibitedCallerNote } from '../../types';
 
 /** A call as the agent sends it, ringing on line 1 with a known number. */
 export const agentCall = (overrides: Partial<AgentCall> = {}): AgentCall => ({
@@ -23,14 +24,39 @@ export const agentCall = (overrides: Partial<AgentCall> = {}): AgentCall => ({
 export const pageCall = (
   overrides: Partial<AgentCall> = {},
   staff?: CallerIdCall['staff'],
+  prohibited?: CallerIdCall['prohibited'],
 ): CallerIdCall => {
   const call = agentCall(overrides);
-  return { ...call, phone: callerPhone(call), staff };
+  return { ...call, phone: callerPhone(call), staff, prohibited };
 };
+
+/** A prohibited caller's entry, as the server sends it. */
+export const prohibitedEntry = (
+  overrides: Partial<ProhibitedCaller> = {},
+  notes: Partial<ProhibitedCallerNote>[] = [{}],
+): ProhibitedCaller => ({
+  id: 1,
+  number: '4155555555',
+  created_at: '2026-12-01T05:40:00Z',
+  removed_at: null,
+  removed_by: null,
+  notes: notes.map((n, i) => ({
+    id: i + 1,
+    text: 'Threatened the DJ',
+    created_at: '2026-12-01T05:40:00Z',
+    updated_at: '2026-12-01T05:40:00Z',
+    author: 'DJ Foo',
+    can_edit: true,
+    ...n,
+  })),
+  ...overrides,
+});
 
 /** Render *ui* with caller ID in a given state, without an agent. */
 export const withCallerId = (ui: ReactNode, state: Partial<CallerIdState> = {}) => (
-  <CallerIdContext.Provider value={{ connected: true, calls: [], ...state }}>{ui}</CallerIdContext.Provider>
+  <CallerIdContext.Provider value={{ connected: true, calls: [], refreshProhibited: () => {}, ...state }}>
+    {ui}
+  </CallerIdContext.Provider>
 );
 
 /** A studio agent the test drives: pass `connect` to CallerIdProvider. */

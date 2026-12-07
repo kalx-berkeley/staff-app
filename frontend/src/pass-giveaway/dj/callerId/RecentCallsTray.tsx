@@ -4,6 +4,8 @@ import type { WinnerEligibility } from '../../types';
 import { addCalendarDays, formatCalendarDate } from '../../../common/dateTime';
 import { useCallerId, type CallerIdCall } from './callerIdContext';
 import { callAgeLabel, callerNumberLabel, lineLabel } from './callerDisplay';
+import { callerNumberKey } from './protocol';
+import MarkAbusiveButton from './MarkAbusiveButton';
 
 /** The most calls the tray shows. */
 export const TRAY_CALLS = 5;
@@ -37,8 +39,9 @@ function frequentCallerText(result: WinnerEligibility): string {
  * 10, 16 and 25): up to 5 calls from the last 15 minutes, newest first. A
  * tap fills Winner Phone; nothing is ever filled by itself, since the winner
  * may not be a recent caller or may give another number. A caller who won
- * here too recently gets an amber notice. Hidden when the studio agent
- * isn't connected.
+ * here too recently gets an amber notice, and a prohibited (abusive) caller
+ * is red and can't be filled in. Any other number can be marked as abusive.
+ * Hidden when the studio agent isn't connected.
  */
 const RecentCallsTray = ({ venueId, showId, onFill, disabled }: RecentCallsTrayProps) => {
   const { connected, calls } = useCallerId();
@@ -110,6 +113,9 @@ const RecentCallsTray = ({ venueId, showId, onFill, disabled }: RecentCallsTrayP
               <>
                 <span className="recent-call-line">{lineLabel(call.line)}</span>
                 <span className="recent-call-number">{callerNumberLabel(call)}</span>
+                {call.prohibited && (
+                  <span className="recent-call-badge recent-call-badge-prohibited">🚫 Abusive caller</span>
+                )}
                 {ineligible(call) && <span className="recent-call-badge recent-call-badge-frequent">⚠️ Won recently</span>}
                 {staff && (
                   <span className="recent-call-badge recent-call-badge-staff">
@@ -120,10 +126,14 @@ const RecentCallsTray = ({ venueId, showId, onFill, disabled }: RecentCallsTrayP
                 <span className="recent-call-age">{callAgeLabel(call, now)}</span>
               </>
             );
-            const className = `recent-call${call.ended_at ? '' : ' recent-call-ringing'}`;
+            const className = `recent-call${call.ended_at ? '' : ' recent-call-ringing'}${
+              call.prohibited ? ' recent-call-prohibited' : ''
+            }`;
+            const number = callerNumberKey(call);
             return (
-              <li key={call.id}>
-                {call.phone ? (
+              <li key={call.id} className="recent-call-item">
+                {/* A prohibited caller's number is never filled in */}
+                {call.phone && !call.prohibited ? (
                   <button
                     type="button"
                     className={className}
@@ -136,6 +146,7 @@ const RecentCallsTray = ({ venueId, showId, onFill, disabled }: RecentCallsTrayP
                 ) : (
                   <div className={className}>{details}</div>
                 )}
+                {number && !call.prohibited && <MarkAbusiveButton number={number} disabled={disabled} />}
               </li>
             );
           })}

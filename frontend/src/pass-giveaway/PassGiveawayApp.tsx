@@ -40,6 +40,7 @@ const DJShowBrowser = lazySection(loadDJ, 'ShowBrowser');
 const DJShowDetail = lazySection(loadDJ, 'ShowDetail');
 const MyPasses = lazySection(loadDJ, 'MyPasses');
 const WinnerSearch = lazySection(loadDJ, 'WinnerSearch');
+const AbusiveCallers = lazySection(loadDJ, 'AbusiveCallers');
 const GiveawayPage = lazySection(loadDJ, 'GiveawayPage');
 
 // Role-based redirect component
@@ -253,6 +254,7 @@ export default function PassGiveawayApp() {
           <Route path="shows/:id/giveaway" element={<DJNetworkOnlyRoute><GiveawayPage /></DJNetworkOnlyRoute>} />
           <Route path="my-passes" element={<DJNetworkOnlyRoute><MyPasses /></DJNetworkOnlyRoute>} />
           <Route path="winner-search" element={<WinnerSearch />} />
+          <Route path="abusive-callers" element={<DJNetworkOnlyRoute><AbusiveCallers /></DJNetworkOnlyRoute>} />
         </Route>
 
         {/* Unauthorized Google users */}

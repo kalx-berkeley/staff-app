@@ -38,6 +38,10 @@ vi.mock('./pass-giveaway/api', () => ({
     list: vi.fn().mockResolvedValue([]),
     listMy: vi.fn().mockResolvedValue([]),
   },
+  // Caller ID loads the abusive callers list in the DJ studio
+  prohibitedCallersAPI: {
+    list: vi.fn().mockResolvedValue([]),
+  },
 }));
 
 describe('App - Role-Based UI Elements', () => {

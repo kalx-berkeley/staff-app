@@ -81,6 +81,10 @@ export const GUIDE_LINKS: Record<string, GuideLink> = {
     'pass-giveaway/dj/my-passes',
     'See the passes reserved for you',
   ),
+  '/pass-giveaway/dj/abusive-callers': link(
+    'pass-giveaway/dj/abusive-callers',
+    'Warn the studio about an abusive caller',
+  ),
   '/pass-giveaway/dj/winner-search': link(
     'pass-giveaway/station-office/winner-search',
     'Look up a winner by phone number',

@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderAndSettle } from '../../../test/render';
-import { venuePassesAPI } from '../../api';
+import { prohibitedCallersAPI, venuePassesAPI } from '../../api';
 import RecentCallsTray from './RecentCallsTray';
-import { pageCall, withCallerId } from './testAgent';
+import { pageCall, prohibitedEntry, withCallerId } from './testAgent';
 
 vi.mock('../../api', () => ({
   venuePassesAPI: { checkWinner: vi.fn() },
+  prohibitedCallersAPI: { add: vi.fn() },
 }));
 
 const minutesAgo = (m: number) => new Date(Date.now() - m * 60000).toISOString();
@@ -42,15 +43,15 @@ describe('RecentCallsTray', () => {
     );
     expect(onFill).not.toHaveBeenCalled();
 
-    const fillable = screen.getByRole('button', { name: /\(415\) 555-5555/ });
+    const fillable = screen.getByRole('button', { name: /^Line 2.*\(415\) 555-5555/ });
     expect(within(fillable).getByText('Line 2')).toBeInTheDocument();
     expect(within(fillable).getByText('Caller ID name: SMITH JOHN')).toBeInTheDocument();
     expect(within(fillable).getByText('ringing')).toBeInTheDocument();
     fireEvent.click(fillable);
     expect(onFill).toHaveBeenCalledWith('4155555555');
 
-    // No number to fill in: no button
-    expect(screen.getAllByRole('button')).toHaveLength(1);
+    // No number to fill in: no button (only Mark as abusive, for the known number)
+    expect(screen.getAllByRole('button', { name: /^(?!Mark)/ })).toHaveLength(1);
     expect(screen.getByText('Private number')).toBeInTheDocument();
     expect(screen.getByText('4 min ago')).toBeInTheDocument();
     expect(screen.getByText('Line ?')).toBeInTheDocument();
@@ -94,5 +95,40 @@ describe('RecentCallsTray', () => {
       }),
     );
     expect(screen.getByText('👤 Alex Kim')).toBeInTheDocument();
+  });
+
+  it("never fills in a prohibited caller's number", async () => {
+    const onFill = vi.fn();
+    await renderAndSettle(
+      withCallerId(<RecentCallsTray venueId={1} showId={2} onFill={onFill} />, {
+        calls: [pageCall({ id: 'a' }, undefined, prohibitedEntry())],
+      }),
+    );
+    expect(screen.getByText('🚫 Abusive caller')).toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
+
+  it('marks a caller as abusive, with a note', async () => {
+    vi.mocked(prohibitedCallersAPI.add).mockResolvedValue(prohibitedEntry());
+    const refresh = vi.fn();
+    await renderAndSettle(
+      withCallerId(<RecentCallsTray venueId={1} showId={2} onFill={vi.fn()} />, {
+        calls: [pageCall({ id: 'a' })],
+        refreshProhibited: refresh,
+      }),
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Mark (415) 555-5555 as abusive' }));
+    const dialog = screen.getByRole('dialog', { name: 'Mark as abusive' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Mark as abusive' }));
+    expect(await within(dialog).findByText('Say why to avoid this caller')).toBeInTheDocument();
+    expect(prohibitedCallersAPI.add).not.toHaveBeenCalled();
+
+    fireEvent.change(within(dialog).getByLabelText('Why to avoid this caller'), {
+      target: { value: 'Threatened the DJ' },
+    });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Mark as abusive' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+    expect(prohibitedCallersAPI.add).toHaveBeenCalledWith('4155555555', 'Threatened the DJ');
+    expect(refresh).toHaveBeenCalled();
   });
 });

@@ -793,6 +793,23 @@ def act(client, db: Session) -> None:
             "join the alternate list",
         )
 
+    # An abusive caller the DJ studio is warned about (caller ID), added by
+    # whoever the schedule has on air
+    _ok(
+        client.post(
+            "/api/dj/prohibited-callers",
+            json={
+                "number": "510-555-0166",
+                "note": (
+                    "Swore at the DJ and called back four times in a row. Hang up if"
+                    " you answer by mistake."
+                ),
+            },
+            headers=DJ_STUDIO,
+        ),
+        "add a prohibited caller",
+    )
+
     # On-air winners: two spellings of one caller, with two numbers (Linked Callers)
     give_away(
         passes("Marigold Static w/ The Low Tides", "pair")[0], "Jamie Tores", "415-555-0142"

@@ -170,6 +170,11 @@ DJ studio guests can also:
 - look up a calling number's current staff (`GET /api/dj/caller-lookup`), for caller ID: it
   returns only the staff members' names and DJ names, never a phone number or email, and only
   for a full 10-digit number;
+- see the abusive (prohibited) callers list, with its notes, and add numbers and notes, remove
+  a number, and edit or delete the notes written while the same persona or show was on air
+  (`/api/dj/prohibited-callers`). Changes are credited to who is on air and audit-logged; a
+  removed number stays in the database, and only a site or promotions admin can restore it or
+  change a number;
 - reserve an unclaimed pass pair for today for the on-air persona (a current staff member's),
   Specialty Music Show or Talk & Info Show ("Clothespin"), and remove a pre-assignment to it;
 - record visits to a show's "I'm off the mic" page, for KALX Staff Analytics
