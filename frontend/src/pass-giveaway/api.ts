@@ -9,6 +9,7 @@ import apiClient, { handleAPIError } from '../common/api';
 import { pageContextQuery } from '../common/pageTime';
 import { SWITCH_HEADER, addOnAirHeaders } from './dj/onAirHeaders';
 import type {
+  CallerLookup,
   AgeCheck,
   GiveawayCreditItem,
   AlternateEntry,
@@ -1111,6 +1112,19 @@ export const onAirAPI = {
   },
 
   /**
+   * Who a number calling the studio belongs to (caller ID): the names of
+   * current staff with that number.
+   */
+  callerLookup: async (phone: string): Promise<CallerLookup> => {
+    try {
+      const response = await apiClient.get<CallerLookup>('/dj/caller-lookup', { params: { phone } });
+      return response.data;
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+
+  /**
    * Get spins currently matching a show with passes to give away.
    *
    * Returns every current match on every call, including ones already
@@ -1379,10 +1393,12 @@ export const venuePassesAPI = {
     phone: string,
     showId: number,
     excludePassId?: number,
+    // "caller_id" for a caller ringing the studio, which isn't logged as a form warning
+    source?: 'caller_id',
   ): Promise<WinnerEligibility> => {
     try {
       const response = await apiClient.get<WinnerEligibility>(`/venues/${venueId}/check-winner`, {
-        params: { phone, show_id: showId, exclude_pass_id: excludePassId },
+        params: { phone, show_id: showId, exclude_pass_id: excludePassId, source },
       });
       return response.data;
     } catch (error) {

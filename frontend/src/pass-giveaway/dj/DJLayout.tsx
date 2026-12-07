@@ -4,6 +4,8 @@ import { AppNav, BuildInfo, ViewBadge } from '../components';
 import SpinMatchNotifier from './SpinMatchNotifier';
 import OnAirBanner from './OnAirBanner';
 import OnAirProvider from './OnAirProvider';
+import CallerIdProvider from './callerId/CallerIdProvider';
+import StaffCallerToasts from './callerId/StaffCallerToasts';
 import { clearGiveawayOutcome } from './giveawayOutcome';
 import { useAuth } from '../../common/contexts/authHooks';
 
@@ -20,6 +22,9 @@ const DJLayout = () => {
     !user.is_dj_network &&
     user.role !== 'promotions'
   );
+  // Caller ID comes from the studio agent on the DJ studio Mac itself, so
+  // only a page really in the studio connects (not one impersonating it).
+  const inDjStudio = !!user?.is_dj_network && !user.is_impersonating_dj_network;
 
   // The giveaway page's outcome is only for the show page it returns to. If
   // the DJ goes anywhere else, a later visit to that show mustn't see it.
@@ -43,6 +48,7 @@ const DJLayout = () => {
 
   return (
     <OnAirProvider enabled={usesDjEndpoints}>
+    <CallerIdProvider enabled={inDjStudio}>
     <div className="dj-layout">
       <div className="mobile-topbar">
         <button
@@ -87,7 +93,9 @@ const DJLayout = () => {
         <Outlet />
       </main>
       {usesDjEndpoints && <SpinMatchNotifier />}
+      <StaffCallerToasts />
     </div>
+    </CallerIdProvider>
     </OnAirProvider>
   );
 };

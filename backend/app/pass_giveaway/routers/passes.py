@@ -1,6 +1,7 @@
 """Pass API endpoints."""
 
 from datetime import date as date_type
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Header, Query, status
 from sqlalchemy.orm import Session
@@ -1252,6 +1253,7 @@ def check_winner_eligibility(
     phone: str,
     show_id: int,
     exclude_pass_id: int | None = None,
+    source: Literal["form", "caller_id"] = "form",
     dj_access: bool = Depends(check_dj_access),
     x_forwarded_user: str | None = Header(None, alias="X-Forwarded-User"),
     x_forwarded_for: str | None = Header(None, alias="X-Forwarded-For"),
@@ -1269,6 +1271,11 @@ def check_winner_eligibility(
     the person last won at this venue or a venue sharing its win frequency
     limit. ``exclude_pass_id`` ignores that pass's own winner, for checking a
     corrected phone number.
+
+    ``source="caller_id"`` checks a caller ringing the studio (the giveaway
+    page's recent calls), before anyone has entered the number. It isn't
+    logged, since KALX Staff Analytics counts each logged warning as a winner
+    the form warned about.
     """
     venue = db.query(Venue).filter(Venue.id == venue_id).first()
     if not venue:
@@ -1283,6 +1290,20 @@ def check_winner_eligibility(
     )
     if not conflict:
         return {"eligible": True, "reason": None}
+
+    ineligible = {
+        "eligible": False,
+        "last_win_show": conflict["last_win_show"],
+        "last_win_date": conflict["last_win_date"],
+        "last_win_venue": conflict["last_win_venue"],
+        "last_winner_name": conflict["last_winner_name"],
+        "days_since": conflict["days_since_last_win"],
+        "required_days": conflict["required_days"],
+        # Never the other number itself: guests can reach this page
+        "linked_number": conflict["linked_number"],
+    }
+    if source == "caller_id":
+        return ineligible
 
     audit_service.log_event(
         db,
@@ -1308,16 +1329,7 @@ def check_winner_eligibility(
             ),
         },
     )
-    return {
-        "eligible": False,
-        "last_win_show": conflict["last_win_show"],
-        "last_win_date": conflict["last_win_date"],
-        "last_win_venue": conflict["last_win_venue"],
-        "days_since": conflict["days_since_last_win"],
-        "required_days": conflict["required_days"],
-        # Never the other number itself: guests can reach this page
-        "linked_number": conflict["linked_number"],
-    }
+    return ineligible
 
 
 @router.delete("/passes/{pass_id}/preassign", response_model=PassResponse)

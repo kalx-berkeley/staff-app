@@ -153,6 +153,12 @@ export default {
 - Browser confirmations (`confirm()`) are accepted automatically.
 - The seeded spin match only pops up in scripts with `spinMatches: true`;
   elsewhere it would cover the bottom of the DJ pages.
+- Scripts with `callerId: true` get the studio agent (`studio-agent/`) with
+  two simulated phone lines, which needs Go. `await s.fakeCall({ line: 2,
+  number: '5105550177', name: 'REYES DAKOTA', rings: 3 })` rings one. Caller
+  ID arrives 1.5 seconds after the first ring, it rings every 6 seconds, and
+  a line is free again 8 seconds after its last ring. Seeded staff phones
+  are `510-555-01NN`, by their place in `seed_guide.py`'s `PEOPLE`.
 - `s.highlight(locator)` rings an element and dims the rest of the page for a
   moment. Use it on whatever the page's text points the reader to, so they
   know where to look.

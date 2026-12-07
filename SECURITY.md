@@ -167,10 +167,20 @@ DJ studio guests can also:
   on air, within 4 hours of the giveaway and before the show closes;
 - see the on-air identity's giveaways and pre-assigned passes, and who is on air;
 - see and dismiss spin matches;
+- look up a calling number's current staff (`GET /api/dj/caller-lookup`), for caller ID: it
+  returns only the staff members' names and DJ names, never a phone number or email, and only
+  for a full 10-digit number;
 - reserve an unclaimed pass pair for today for the on-air persona (a current staff member's),
   Specialty Music Show or Talk & Info Show ("Clothespin"), and remove a pre-assignment to it;
 - record visits to a show's "I'm off the mic" page, for KALX Staff Analytics
   (`/api/pass-giveaway/analytics/giveaway-visits`).
+
+Caller ID itself never goes through the server: the studio agent on the DJ studio Mac
+(`studio-agent/`, `docs/pass-giveaway/studio-agent.md`) sends calls to the DJ pages over
+`wss://localhost`. It listens on loopback only, so other computers can't reach it, and accepts
+WebSocket connections only from the staff site's production and staging origins, so other
+websites open on the Mac can't read callers' numbers. Its TLS certificate comes from a CA the
+agent created on that Mac, trusted in that login keychain; the CA's key never leaves the Mac.
 
 Who is on air is decided by the server from the Spinitron schedule and recent spins
 (`backend/app/pass_giveaway/services/on_air_identity.py`), never from anything the page types.

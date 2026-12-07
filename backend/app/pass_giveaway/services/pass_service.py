@@ -336,6 +336,8 @@ class PassService:
             "required_days": limit,
             "last_win_show": prev_show.event_name,
             "last_win_date": str(prev_date),
+            # The name the earlier winner gave
+            "last_winner_name": previous.recipient_name,
             "last_win_venue_id": prev_show.venue_id,
             "last_win_venue": prev_show.venue.name if prev_show.venue else None,
             "venue_id": venue.id,

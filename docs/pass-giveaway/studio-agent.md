@@ -1,0 +1,118 @@
+# The Studio Agent (caller ID)
+
+The studio agent is a small program on the DJ studio Mac. It reads caller ID
+from the two phone line modems and sends each call to the Radio Pass
+Giveaway's DJ pages in Safari, over a WebSocket on `wss://localhost:8765`.
+The design is in `specs/caller-id/plan.md`; the code is in `studio-agent/`.
+
+It runs as a LaunchAgent, so only while someone is logged in to the Mac. It
+listens on loopback only and accepts connections only from the staff site
+(production and staging), so other computers and other websites can't read
+callers' numbers.
+
+## Installing or updating
+
+On the studio Mac, logged in as the account the DJs use, open Terminal and
+run (replacing the suffix with the staff site's, the part after `staff.`):
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/kalx-berkeley/staff-app/main/studio-agent/install.sh \
+  | sh -s -- --domain-suffix example.edu
+```
+
+The script downloads the latest release for the Mac, checks its checksum,
+then:
+
+1. Saves the allowed origins (`https://staff.<suffix>` and
+   `https://staff.stage.<suffix>`) in the agent's config.
+2. The first time only, creates the agent's own certificate authority (CA)
+   and adds it to the login keychain. macOS asks for the account's password.
+   The CA's key never leaves
+   `~/Library/Application Support/KALX Studio Agent/`.
+3. Issues a `localhost` cert from the CA. The agent replaces it by itself 30
+   days before it expires (every 800 days), with no keychain prompt.
+4. Installs and starts the LaunchAgent
+   (`~/Library/LaunchAgents/edu.berkeley.kalx.studio-agent.plist`).
+
+Then open `https://localhost:8765/` in Safari. It should say "KALX Studio
+Agent … is running." with no certificate warning. A warning means the CA
+isn't trusted: run the installed agent with `install --trust-ca`.
+
+Updating is the same command. It keeps the CA, the config and the
+calibration. `--domain-suffix` can be left out after the first install.
+
+## Calibrating the lines
+
+The agent needs to know which modem is line 1 and which is line 2. With
+both modems plugged in:
+
+```sh
+~/Library/Application\ Support/KALX\ Studio\ Agent/studio-agent calibrate
+```
+
+It stops the running agent, asks for a call to line 1 and then line 2 from
+another phone, records which modem rang each time, and starts the agent
+again. Modems are recognized by their USB serial number, so they can move
+between USB ports. A modem without a unique serial number is recognized by
+its device path (`/dev/cu.usbmodem14101`), which changes when it moves to
+another USB port: calibrate again after moving one. Until it's calibrated, a
+modem's calls show as "Line ?".
+
+## Troubleshooting
+
+- **Log**: `~/Library/Logs/KALX Studio Agent.log`. It records modems
+  connecting and disconnecting and each call's progress, never callers'
+  numbers.
+- **Is it running?** `launchctl print gui/$(id -u)/edu.berkeley.kalx.studio-agent`
+- **Restart it**: `launchctl kickstart -k gui/$(id -u)/edu.berkeley.kalx.studio-agent`
+- **Remove it**: `studio-agent uninstall`. This keeps the data folder and
+  the CA in the keychain.
+- **No calls showing**: check both modems appear as `/dev/cu.usbmodem*`. The
+  agent sends `AT+VCID=1` every time it opens a modem, so unplugging and
+  replugging one is safe.
+
+## Developing without phones
+
+Run the agent with simulated modems (line 1 and line 2). In simulate mode
+it also accepts any `http://localhost` or `http://127.0.0.1` origin, for the
+Vite dev server and the Staff Guide's capture tool:
+
+```sh
+cd studio-agent
+go run . run --simulate --data-dir /tmp/studio-agent
+go run . fake-call --data-dir /tmp/studio-agent --line 2 --number 4155555555 --name "SMITH JOHN"
+```
+
+`--number` can also be `P` (private) or `O` (unavailable), or left out for
+no caller ID. A simulated call has caller ID 1.5 seconds after its first
+ring and rings every 6 seconds (`--rings`, default 3), like a real line.
+
+The browser has to trust the CA in `--data-dir` (`ca.pem`). Playwright's
+`ignoreHTTPSErrors` covers it for the Staff Guide's capture scripts.
+
+## Releasing
+
+1. Bump `Version` in `studio-agent/version.go` and add its section to
+   `studio-agent/CHANGELOG.md`. Bump `ProtocolVersion` too if the messages
+   changed (see its comment), and the frontend's
+   `pass-giveaway/dj/callerId/protocol.ts` to match.
+2. Commit, then tag and push: `git tag studio-agent-v0.2.0 && git push origin studio-agent-v0.2.0`.
+3. The "Studio Agent" workflow tests, builds both Mac binaries and publishes
+   the release. Then run the install command on the studio Mac.
+
+## Messages
+
+Every message is JSON with a `type`. Pages ignore types and fields they
+don't know.
+
+- `hello`, on connect: `agent_version`, `protocol`, `status`, and `calls`
+  (every call from the last 15 minutes, oldest first).
+- `call`, whenever a call starts or changes: `call`.
+- `status`, when a modem connects or disconnects: `status`.
+
+A call is `{id, line, started_at, ended_at, rings, number, number_status,
+name}`. `line` is null for an uncalibrated modem. `number_status` is
+`pending` (ringing, no caller ID yet), `known`, `private`, `unavailable`, or
+`none` (ended without caller ID). A call ends 8 seconds after its last ring:
+the modem can't tell answered from hung up. `status` is `{modems: [{id,
+device, line, connected}]}`.

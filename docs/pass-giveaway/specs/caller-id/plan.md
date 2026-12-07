@@ -66,7 +66,7 @@ Rejected alternatives, and why:
 | 8 | Calibration | `studio-agent calibrate`: "Call line 1 now…", then line 2. Modems are identified by USB serial number, or else device path. An unrecognized modem is "Line ?". |
 | 9 | Caller ID down | No indicator on the DJ pages. Status changes are written to the audit log and emailed (see 14). |
 | 10 | Autofill (giveaway page) | A recent calls tray. A tap fills Winner Phone; nothing fills it automatically, and the number stays editable. Private/unavailable calls have no fill button. |
-| 11 | Testing without phones | `--simulate` mode and `studio-agent fake-call --line 2 --number 4155555555`. A frontend test double of the agent connection. The agent accepts the production and staging origins, plus `localhost:5173` in simulate mode. |
+| 11 | Testing without phones | `--simulate` mode and `studio-agent fake-call --line 2 --number 4155555555`. A frontend test double of the agent connection. The agent accepts the production and staging origins, plus any `http://localhost` origin in simulate mode. |
 | 12 | Language | Go. |
 | 13 | Install and update | An install script downloads the right binary (Intel or Apple silicon) from GitHub Releases with `curl` (no Gatekeeper quarantine), sets up the CA and keychain trust, writes a **LaunchAgent** plist (runs only while a user is logged in) and starts it. Updating means running the script again. No self-update. |
 | 14 | Status reporting | DJ pages report agent unreachable, modem disconnected, agent too old, and the agent's version. The backend stores the current state; a change that lasts 5 minutes writes one audit log entry and sends one email to `webmaster_email`, and the same when it changes back. |
@@ -102,8 +102,8 @@ Rejected alternatives, and why:
 - **Status**: per modem, connected or not and calibrated line number; sent on
   connect and on change.
 - **Server**: `wss://localhost:8765`, bound to loopback only. Rejects any
-  `Origin` other than the production and staging staff sites (and
-  `localhost:5173` in simulate mode). On connect it sends its version,
+  `Origin` other than the production and staging staff sites (and any
+  `http://localhost` origin in simulate mode). On connect it sends its version,
   protocol version, status and the last 15 minutes of calls.
 - **Commands**: `run` (what the LaunchAgent starts), `calibrate`,
   `--simulate`, `fake-call`.

@@ -992,6 +992,8 @@ export interface WinnerEligibility {
   last_win_date?: string;
   // The venue of the earlier win, which may be a venue sharing this one's limit
   last_win_venue?: string | null;
+  /** The name the earlier winner gave */
+  last_winner_name?: string;
   days_since?: number;
   required_days?: number;
   reason?: string | null;
@@ -1141,6 +1143,16 @@ export interface SpinMatchShow {
   event_name: string;
   venue_name: string;
   show_date: string;
+}
+
+/** A current staff member calling the studio (caller ID): names only. */
+export interface StaffCaller {
+  name: string;
+  dj_names: string[];
+}
+
+export interface CallerLookup {
+  staff: StaffCaller[];
 }
 
 export interface SpinMatch {

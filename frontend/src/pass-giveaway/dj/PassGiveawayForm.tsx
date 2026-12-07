@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { passesAPI, showsAPI, venuePassesAPI } from '../api';
 import { Tooltip } from '../components';
 import type { PassResponse, GiveawayData, WinnerEligibility } from '../types';
@@ -6,6 +6,7 @@ import type { APIError } from '../../common/types';
 import { joinNames } from '../utils';
 import PhoneInput from '../../common/components/PhoneInput';
 import { US_PHONE_DIGITS } from '../../common/utils';
+import RecentCallsTray from './callerId/RecentCallsTray';
 
 interface PassGiveawayFormProps {
   pass: PassResponse;
@@ -52,15 +53,25 @@ const PassGiveawayForm = ({ pass, venueId, onSuccess, winFrequencyDays, winFrequ
     }
   };
 
-  const handlePhoneBlur = async () => {
-    const phone = formData.recipient_phone;
+  // The number being checked, so a slow check of an earlier number is ignored
+  const checkingPhone = useRef('');
+  const checkPhone = async (phone: string) => {
     if (phone.length !== US_PHONE_DIGITS || !venueId) return;
+    checkingPhone.current = phone;
     try {
       const result = await venuePassesAPI.checkWinner(venueId, phone, pass.show_id);
-      setWinEligibility(result);
+      if (checkingPhone.current === phone) setWinEligibility(result);
     } catch {
       // Silently ignore check failures — don't block the DJ
     }
+  };
+
+  const handlePhoneBlur = () => checkPhone(formData.recipient_phone);
+
+  // A tap on a recent call: fill the number in and check it straight away
+  const fillPhone = (phone: string) => {
+    handleInputChange('recipient_phone', phone);
+    void checkPhone(phone);
   };
 
   const isSubmitBlocked = winEligibility?.eligible === false && !overrideIneligible;
@@ -171,6 +182,13 @@ const PassGiveawayForm = ({ pass, venueId, onSuccess, winFrequencyDays, winFrequ
                 autoComplete="off"
               />
             </div>
+
+            <RecentCallsTray
+              venueId={venueId}
+              showId={pass.show_id}
+              onFill={fillPhone}
+              disabled={loading || viewOnly}
+            />
 
             <div className="form-group">
               <div className="label-with-help">

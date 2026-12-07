@@ -4653,6 +4653,162 @@ fieldset.radio-group legend {
   padding: 0.2rem;
 }
 
+/* Caller ID (pass-giveaway/dj/callerId): the giveaway page's recent calls
+   tray, and staff caller toasts on every DJ page */
+.recent-calls {
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--light-bg);
+  padding: 0.5rem 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.recent-calls-heading {
+  margin: 0 0 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.recent-calls-hint {
+  font-weight: 400;
+  color: var(--secondary-color);
+}
+
+.recent-calls-empty {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--secondary-color);
+}
+
+.recent-calls-frequent {
+  background: #fff3cd;
+  border: 1px solid #ffc107;
+  border-radius: 4px;
+  padding: 0.4rem 0.6rem;
+  margin: 0 0 0.4rem;
+  font-size: 0.875rem;
+}
+
+.recent-calls-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.recent-call {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: 0.9rem;
+  color: inherit;
+  background: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  padding: 0.35rem 0.6rem;
+}
+
+button.recent-call {
+  cursor: pointer;
+}
+
+button.recent-call:hover:not(:disabled),
+button.recent-call:focus-visible {
+  border-color: var(--primary-color);
+  background: #eef5fd;
+}
+
+button.recent-call:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.recent-call-ringing {
+  border-left: 4px solid var(--success-color);
+}
+
+.recent-call-line {
+  font-weight: 600;
+  min-width: 3.5rem;
+}
+
+.recent-call-number {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.recent-call-badge {
+  font-size: 0.8rem;
+  border-radius: 999px;
+  padding: 0 0.5rem;
+}
+
+.recent-call-badge-frequent {
+  background: #fff3cd;
+  border: 1px solid #ffc107;
+}
+
+.recent-call-badge-staff {
+  background: #e3effc;
+  border: 1px solid #9cc3ee;
+}
+
+.recent-call-cid-name {
+  font-size: 0.8rem;
+  color: var(--secondary-color);
+}
+
+.recent-call-age {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: var(--secondary-color);
+}
+
+.staff-caller-toast-container {
+  position: fixed;
+  bottom: 1rem;
+  left: 1rem;
+  max-width: min(420px, calc(100vw - 2rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  z-index: 5000;
+}
+
+.staff-caller-toast {
+  position: relative;
+  background: #e3effc;
+  border: 1px solid #9cc3ee;
+  border-left: 4px solid var(--primary-color);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  padding: 0.9rem 2.25rem 0.9rem 1rem;
+  font-size: 1.05rem;
+}
+
+.staff-caller-toast p {
+  margin: 0;
+}
+
+.staff-caller-toast-close {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.5rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--secondary-color);
+  padding: 0.2rem;
+}
+
 /* Staff-pass alternate queue (staff/promotions ShowDetail, My Passes) */
 .alternate-divider {
   display: flex;

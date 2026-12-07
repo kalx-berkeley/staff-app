@@ -18,7 +18,7 @@ import {
   USERS,
   VIEWPORTS,
 } from './lib/config.mjs';
-import { startBackend, startFrontend } from './lib/stack.mjs';
+import { startBackend, startFrontend, startStudioAgent } from './lib/stack.mjs';
 import { createSession, installOverlay } from './lib/session.mjs';
 
 const SCRIPTS_DIR = path.join(CAPTURE_DIR, 'scripts');
@@ -83,8 +83,12 @@ try {
       // Every recording starts from the same seed data
       const stopBackend = await startBackend();
       const browser = await browserFor(VIEWPORTS[viewportName].deviceScaleFactor);
+      // Caller ID clips get the studio agent, with simulated phone lines. Its
+      // cert is from a CA only it trusts, as on the studio Mac.
+      const agent = script.callerId ? await startStudioAgent() : null;
       const context = await browser.newContext({
         ...VIEWPORTS[viewportName],
+        ignoreHTTPSErrors: Boolean(script.callerId),
         extraHTTPHeaders: headersFor(script.as),
         timezoneId: 'America/Los_Angeles',
         locale: 'en-US',
@@ -108,6 +112,7 @@ try {
         viewportName,
       });
       s.stillOnly = Boolean(script.still);
+      if (agent) s.fakeCall = agent.fakeCall;
       try {
         await script.run(s);
         await s.finish();
@@ -127,6 +132,7 @@ try {
         await page.screenshot({ path: path.join(CAPTURE_DIR, `failed-${name}-${viewportName}.png`) });
       } finally {
         await context.close();
+        await agent?.stop();
         await stopBackend();
       }
     }

@@ -3,6 +3,8 @@ import { render, screen, fireEvent, waitFor, within } from '@testing-library/rea
 import PassGiveawayForm from './PassGiveawayForm';
 import { passesAPI, showsAPI, venuePassesAPI } from '../api';
 import type { PassResponse } from '../types';
+import { renderAndSettle } from '../../test/render';
+import { pageCall, withCallerId } from './callerId/testAgent';
 
 // Mock the API
 vi.mock('../api', () => ({
@@ -50,6 +52,28 @@ describe('PassGiveawayForm', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  describe('recent calls (caller ID)', () => {
+    it('fills Winner Phone from a tapped call and checks it at once', async () => {
+      vi.mocked(venuePassesAPI.checkWinner).mockResolvedValue({ eligible: true, reason: null });
+      await renderAndSettle(
+        withCallerId(<PassGiveawayForm pass={mockPass} venueId={1} onSuccess={mockOnSuccess} />, {
+          calls: [pageCall({ id: 'a', line: 1 })],
+        }),
+      );
+      expect(screen.getByLabelText(/winner phone/i)).toHaveValue('');
+
+      fireEvent.click(screen.getByRole('button', { name: /\(415\) 555-5555/ }));
+      await waitFor(() => expect(screen.getByLabelText(/winner phone/i)).toHaveValue('(415) 555-5555'));
+      // The form's own check, which logs a warning, as well as the tray's
+      await waitFor(() => expect(venuePassesAPI.checkWinner).toHaveBeenCalledWith(1, '4155555555', 1));
+    });
+
+    it('has no recent calls away from the DJ studio', async () => {
+      await renderAndSettle(<PassGiveawayForm pass={mockPass} venueId={1} onSuccess={mockOnSuccess} />);
+      expect(screen.queryByRole('region', { name: 'Recent calls' })).not.toBeInTheDocument();
+    });
   });
 
   describe('view only away from the DJ studio', () => {

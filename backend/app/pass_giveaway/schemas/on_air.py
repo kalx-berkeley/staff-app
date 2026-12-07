@@ -59,3 +59,20 @@ class SpinMatch(BaseModel):
     song: str
     image: str | None = None
     show: SpinMatchShow
+
+
+class StaffCaller(BaseModel):
+    """
+    A current staff member calling the studio: only their names, never
+    their phone number or email (caller ID decision 17).
+    """
+
+    name: str
+    dj_names: list[str]
+
+
+class CallerLookup(BaseModel):
+    """Who a calling number belongs to."""
+
+    # Current staff with this number; usually none or one
+    staff: list[StaffCaller]
