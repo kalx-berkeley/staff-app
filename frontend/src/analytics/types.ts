@@ -111,4 +111,5 @@ export type AnalyticsTab =
   | 'winner'
   | 'reps'
   | 'short_links'
+  | 'calls'
   | 'usage';

@@ -44,6 +44,8 @@ class SuggestionWin(BaseModel):
     show: str
     show_date: Optional[date] = None
     venue: str
+    # The number they called the studio from (caller ID), when it was recorded
+    called_from: Optional[str] = None
 
 
 class Suggestion(BaseModel):
@@ -56,6 +58,10 @@ class Suggestion(BaseModel):
     flagged: bool
     # Its spellings marked too common
     common_names: list[str]
+    # Why it's suggested: "similar_name" and/or "same_caller_id"
+    reasons: list[str]
+    # The numbers its winners called the studio from (caller ID)
+    called_from: list[str]
     phones: list[CallerPhone]
     # Latest first
     wins: list[SuggestionWin]

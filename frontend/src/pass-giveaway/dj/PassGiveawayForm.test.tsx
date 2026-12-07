@@ -1,8 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import PassGiveawayForm from './PassGiveawayForm';
-import { passesAPI, showsAPI, venuePassesAPI } from '../api';
+import { passesAPI, prohibitedCallersAPI, showsAPI, venuePassesAPI } from '../api';
 import type { PassResponse } from '../types';
+import { renderAndSettle } from '../../test/render';
+import { pageCall, withCallerId } from './callerId/testAgent';
 
 // Mock the API
 vi.mock('../api', () => ({
@@ -14,6 +16,9 @@ vi.mock('../api', () => ({
   },
   venuePassesAPI: {
     checkWinner: vi.fn(),
+  },
+  prohibitedCallersAPI: {
+    add: vi.fn(),
   },
 }));
 
@@ -50,6 +55,90 @@ describe('PassGiveawayForm', () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  describe('recent calls (caller ID)', () => {
+    it('fills Winner Phone from a tapped call and checks it at once', async () => {
+      vi.mocked(venuePassesAPI.checkWinner).mockResolvedValue({ eligible: true, reason: null });
+      await renderAndSettle(
+        withCallerId(<PassGiveawayForm pass={mockPass} venueId={1} onSuccess={mockOnSuccess} />, {
+          calls: [pageCall({ id: 'a', line: 1 })],
+        }),
+      );
+      expect(screen.getByLabelText(/winner phone/i)).toHaveValue('');
+
+      fireEvent.click(screen.getByRole('button', { name: /^Line 1.*\(415\) 555-5555/ }));
+      await waitFor(() => expect(screen.getByLabelText(/winner phone/i)).toHaveValue('(415) 555-5555'));
+      // The form's own check, which logs a warning, as well as the tray's
+      await waitFor(() => expect(venuePassesAPI.checkWinner).toHaveBeenCalledWith(1, '4155555555', 1));
+    });
+
+    it('marks a caller as abusive without submitting the winner form', async () => {
+      vi.mocked(venuePassesAPI.checkWinner).mockResolvedValue({ eligible: true, reason: null });
+      vi.mocked(prohibitedCallersAPI.add).mockResolvedValue({
+        id: 1, number: '4155555555', created_at: '', removed_at: null, removed_by: null, notes: [],
+      });
+      await renderAndSettle(
+        withCallerId(<PassGiveawayForm pass={mockPass} venueId={1} onSuccess={mockOnSuccess} />, {
+          calls: [pageCall({ id: 'a', line: 1 })],
+        }),
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Mark (415) 555-5555 as abusive' }));
+      const dialog = screen.getByRole('dialog', { name: 'Mark as abusive' });
+      fireEvent.change(within(dialog).getByLabelText('Why to avoid this caller'), { target: { value: 'Rude' } });
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Mark as abusive' }));
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
+      expect(prohibitedCallersAPI.add).toHaveBeenCalledWith('4155555555', 'Rude');
+      expect(screen.queryByText('Winner name is required')).not.toBeInTheDocument();
+      expect(passesAPI.giveaway).not.toHaveBeenCalled();
+    });
+
+    const giveAway = async (calls: ReturnType<typeof pageCall>[], steps: () => void) => {
+      vi.mocked(venuePassesAPI.checkWinner).mockResolvedValue({ eligible: true, reason: null });
+      vi.mocked(passesAPI.giveaway).mockResolvedValue({ ...mockPass, status: 'given_away' });
+      await renderAndSettle(
+        withCallerId(<PassGiveawayForm pass={mockPass} venueId={1} onSuccess={mockOnSuccess} />, { calls }),
+      );
+      fireEvent.change(screen.getByLabelText(/winner name/i), { target: { value: 'Dakota Reyes' } });
+      steps();
+      fireEvent.click(screen.getByRole('button', { name: 'Give Away' }));
+      await waitFor(() => expect(mockOnSuccess).toHaveBeenCalled());
+      return vi.mocked(passesAPI.giveaway).mock.calls[0][1];
+    };
+
+    it('records the call Winner Phone was filled in from, even after editing it', async () => {
+      const payload = await giveAway([pageCall({ id: 'a', line: 2, number: '14155555555' })], () => {
+        fireEvent.click(screen.getByRole('button', { name: /^Line 2.*\(415\) 555-5555/ }));
+        // The winner gave another number
+        fireEvent.change(screen.getByLabelText(/winner phone/i), { target: { value: '5105550177' } });
+      });
+      expect(payload).toMatchObject({
+        recipient_phone: '5105550177',
+        called_from: '4155555555',
+        called_on_line: 2,
+        filled_from_caller_id: true,
+      });
+    });
+
+    it('records a typed number that matches a recent call', async () => {
+      const payload = await giveAway(
+        [pageCall({ id: 'a', line: 1, number: '5105550177' }), pageCall({ id: 'b', line: 2 })],
+        () => fireEvent.change(screen.getByLabelText(/winner phone/i), { target: { value: '5105550177' } }),
+      );
+      expect(payload).toMatchObject({ called_from: '5105550177', called_on_line: 1, filled_from_caller_id: false });
+    });
+
+    it('records no caller ID for a number that did not call', async () => {
+      const payload = await giveAway([pageCall({ id: 'a' })], () =>
+        fireEvent.change(screen.getByLabelText(/winner phone/i), { target: { value: '5105550177' } }),
+      );
+      expect(payload).not.toHaveProperty('called_from');
+    });
+
+    it('has no recent calls away from the DJ studio', async () => {
+      await renderAndSettle(<PassGiveawayForm pass={mockPass} venueId={1} onSuccess={mockOnSuccess} />);
+      expect(screen.queryByRole('region', { name: 'Recent calls' })).not.toBeInTheDocument();
+    });
   });
 
   describe('view only away from the DJ studio', () => {

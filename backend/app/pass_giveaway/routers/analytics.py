@@ -8,7 +8,8 @@ track. They only record events: they take a few short fields and return
 nothing.
 """
 
-from typing import Optional
+from datetime import datetime
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, Header, status
 from pydantic import BaseModel, Field
@@ -19,7 +20,8 @@ from app.common.services import tracking_service
 from app.database import get_db
 from app.pass_giveaway.guest_redaction import GuestRedactingRoute
 from app.pass_giveaway.services.on_air_identity import OnAirIdentity, dj_identity
-from app.pass_giveaway.services import tracking
+from app.pass_giveaway.services import studio_calls, tracking
+from app.pass_giveaway.services.on_air_identity import credit
 from app.rate_limiter import create_rate_limit_dependency
 
 router = APIRouter(
@@ -37,6 +39,17 @@ _ID_PATTERN = r"^[A-Za-z0-9_-]{8,64}$"
 
 class GuestSessionRequest(BaseModel):
     session_id: str = Field(..., pattern=_ID_PATTERN)
+
+
+class StudioCallRequest(BaseModel):
+    """A call to the studio's phone lines that stopped ringing (caller ID)."""
+
+    # The studio agent's call ID
+    call_id: str = Field(..., pattern=_ID_PATTERN)
+    line: Optional[int] = Field(None, ge=1, le=9)
+    started_at: datetime
+    number: str = Field("", max_length=20)
+    number_status: Literal["known", "private", "unavailable", "none"]
 
 
 class GiveawayVisitRequest(BaseModel):
@@ -105,3 +118,34 @@ def set_giveaway_visit_dj(
     """
     if dj is not None and len(visit_id) <= 64:
         tracking.set_visit_dj(db, visit_id, identity)
+
+
+@router.post("/studio-calls", status_code=status.HTTP_204_NO_CONTENT)
+def record_studio_call(
+    body: StudioCallRequest,
+    dj_access: bool = Depends(check_dj_access),
+    dj: Optional[tracking.DjTracking] = Depends(tracking.dj_tracking),
+    identity: Optional[OnAirIdentity] = Depends(dj_identity),
+    _rate_limit: None = Depends(_tracking_rate_limit),
+    db: Session = Depends(get_db),
+) -> None:
+    """
+    Record a call to the studio's phone lines once it stops ringing, for the
+    call log and KALX Staff Analytics (caller ID decisions 3 and 20). Every
+    open DJ window reports it; it's stored once.
+    """
+    if dj is None or dj.network != tracking_service.DJ_STUDIO_NETWORK:
+        return
+    persona_id, specialty_show_id = credit(identity)
+    studio_calls.record_call(
+        db,
+        studio_calls.ReportedCall(
+            call_id=body.call_id,
+            line=body.line,
+            started_at=body.started_at,
+            number=body.number,
+            number_status=body.number_status,
+        ),
+        persona_id=persona_id,
+        specialty_show_id=specialty_show_id,
+    )

@@ -22,6 +22,8 @@ vi.mock('../api', () => ({
     getCurrent: vi.fn(),
     getSpinMatches: vi.fn(),
   },
+  prohibitedCallersAPI: { list: vi.fn().mockResolvedValue([]) },
+  callerIdAPI: { reportStatus: vi.fn().mockResolvedValue(undefined), reportCall: vi.fn().mockResolvedValue(undefined) },
 }));
 
 const guest = (network: 'dj' | 'station_office') => ({

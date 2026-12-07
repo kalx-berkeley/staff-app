@@ -13,6 +13,8 @@ export const GUIDE_NOW = new Date('2026-03-12T22:30:00Z');
 
 export const BACKEND_PORT = 8430;
 export const FRONTEND_PORT = 3010;
+// The studio agent's port, which the DJ pages always connect to
+export const AGENT_PORT = 8765;
 export const BASE_URL = `http://localhost:${FRONTEND_PORT}`;
 
 // Who a capture script records as (its `as`). Each signed-in user is a

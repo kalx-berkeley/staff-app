@@ -1,0 +1,89 @@
+name: Studio Agent
+
+# The studio agent (studio-agent/) runs on the DJ studio Mac, not the server,
+# so the server's deploy doesn't wait for these checks. Its tests run only
+# when its code changes. A studio-agent-v* tag builds the macOS binaries and
+# publishes them as a GitHub Release, which studio-agent/install.sh downloads.
+# Path filters don't apply to tag pushes, so a tag always builds.
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'studio-agent-v*' ]
+    paths:
+      - 'studio-agent/**'
+      - '.github/workflows/studio-agent.yml'
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: Test Studio Agent
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+    - name: Set up Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+      with:
+        go-version-file: studio-agent/go.mod
+        cache-dependency-path: studio-agent/go.sum
+
+    - name: Check formatting, vet and test
+      working-directory: ./studio-agent
+      run: |
+        test -z "$(gofmt -l .)" || { gofmt -l .; echo "Run gofmt -w ."; exit 1; }
+        go vet ./...
+        go test ./...
+
+  release:
+    name: Release Studio Agent
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/studio-agent-v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+    - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+
+    - name: Set up Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5  # v7.1.0
+      with:
+        go-version-file: studio-agent/go.mod
+        cache-dependency-path: studio-agent/go.sum
+
+    - name: Check the tag matches the agent's version
+      working-directory: ./studio-agent
+      run: |
+        version=$(sed -n 's/^const Version = "\(.*\)"$/\1/p' version.go)
+        if [ "studio-agent-v$version" != "$GITHUB_REF_NAME" ]; then
+          echo "Tag $GITHUB_REF_NAME doesn't match Version $version in version.go"
+          exit 1
+        fi
+        grep -q "^## \[$version\]" CHANGELOG.md || { echo "CHANGELOG.md has no $version section"; exit 1; }
+
+    - name: Build for Apple silicon and Intel Macs
+      working-directory: ./studio-agent
+      env:
+        CGO_ENABLED: '0'
+        GOOS: darwin
+      run: |
+        mkdir -p dist
+        GOARCH=arm64 go build -trimpath -ldflags='-s -w' -o dist/studio-agent-darwin-arm64 .
+        GOARCH=amd64 go build -trimpath -ldflags='-s -w' -o dist/studio-agent-darwin-amd64 .
+        cd dist && sha256sum studio-agent-darwin-* > SHA256SUMS
+
+    - name: Publish the release
+      working-directory: ./studio-agent
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: |
+        version=${GITHUB_REF_NAME#studio-agent-v}
+        # This version's CHANGELOG.md section, without its heading
+        awk -v v="$version" '
+          $0 ~ "^## \\[" v "\\]" { on = 1; next }
+          on && /^## / { exit }
+          on { print }
+        ' CHANGELOG.md > notes.md
+        gh release create "$GITHUB_REF_NAME" dist/* \
+          --title "Studio Agent $version" --notes-file notes.md

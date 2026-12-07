@@ -8,6 +8,7 @@ import { subsiteForPath } from '../../subsites';
 import { formatPacific } from '../../common/dateTime';
 import GiveawayCreditSection from './GiveawayCreditSection';
 import LinkedCallersSection from './LinkedCallersSection';
+import ProhibitedCallersSection from './ProhibitedCallersSection';
 
 const Admin = () => {
   usePageTitle('Admin · Promotions');
@@ -179,6 +180,7 @@ const Admin = () => {
       <GiveawayCreditSection />
 
       <LinkedCallersSection />
+      <ProhibitedCallersSection />
 
       <section className="admin-section">
         <h3>Auto-close Schedules</h3>

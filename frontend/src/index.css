@@ -4653,6 +4653,453 @@ fieldset.radio-group legend {
   padding: 0.2rem;
 }
 
+/* Caller ID (pass-giveaway/dj/callerId): the giveaway page's recent calls
+   tray, and staff caller toasts on every DJ page */
+.recent-calls {
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  background: var(--light-bg);
+  padding: 0.5rem 0.6rem;
+  margin-bottom: 0.75rem;
+}
+
+.recent-calls-heading {
+  margin: 0 0 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.recent-calls-hint {
+  font-weight: 400;
+  color: var(--secondary-color);
+}
+
+.recent-calls-empty {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--secondary-color);
+}
+
+.recent-calls-frequent {
+  background: #fff3cd;
+  border: 1px solid #ffc107;
+  border-radius: 4px;
+  padding: 0.4rem 0.6rem;
+  margin: 0 0 0.4rem;
+  font-size: 0.875rem;
+}
+
+.recent-calls-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+.recent-call {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.2rem 0.6rem;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  font-size: 0.9rem;
+  color: inherit;
+  background: #fff;
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  padding: 0.35rem 0.6rem;
+}
+
+button.recent-call {
+  cursor: pointer;
+}
+
+button.recent-call:hover:not(:disabled),
+button.recent-call:focus-visible {
+  border-color: var(--primary-color);
+  background: #eef5fd;
+}
+
+button.recent-call:disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+
+.recent-call-ringing {
+  border-left: 4px solid var(--success-color);
+}
+
+.recent-call-line {
+  font-weight: 600;
+  min-width: 3.5rem;
+}
+
+.recent-call-number {
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+}
+
+.recent-call-badge {
+  font-size: 0.8rem;
+  border-radius: 999px;
+  padding: 0 0.5rem;
+}
+
+.recent-call-badge-frequent {
+  background: #fff3cd;
+  border: 1px solid #ffc107;
+}
+
+.recent-call-badge-staff {
+  background: #e3effc;
+  border: 1px solid #9cc3ee;
+}
+
+.recent-call-cid-name {
+  font-size: 0.8rem;
+  color: var(--secondary-color);
+}
+
+.recent-call-age {
+  margin-left: auto;
+  font-size: 0.8rem;
+  color: var(--secondary-color);
+}
+
+.recent-call-item {
+  display: flex;
+  align-items: stretch;
+  gap: 0.35rem;
+}
+
+.recent-call-item > .recent-call {
+  flex: 1;
+  min-width: 0;
+}
+
+.recent-call-prohibited {
+  background: #fdecea;
+  border-color: #f1aeb5;
+  border-left: 4px solid var(--danger-color);
+}
+
+.recent-call-badge-prohibited {
+  background: #fff;
+  border: 1px solid var(--danger-color);
+  color: #842029;
+  font-weight: 600;
+}
+
+.mark-abusive-btn {
+  flex-shrink: 0;
+  font: inherit;
+  font-size: 0.75rem;
+  color: #842029;
+  background: #fff;
+  border: 1px solid #f1aeb5;
+  border-radius: 4px;
+  padding: 0.2rem 0.45rem;
+  cursor: pointer;
+}
+
+.mark-abusive-btn:hover:not(:disabled) {
+  background: #fdecea;
+}
+
+.staff-caller-toast .mark-abusive-btn {
+  margin-top: 0.5rem;
+}
+
+.mark-abusive-overlay {
+  z-index: 6000;
+}
+
+.mark-abusive-dialog {
+  background: #fff;
+  border-radius: 8px;
+  padding: 1.25rem 1.5rem;
+  width: min(480px, calc(100vw - 2rem));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+}
+
+.mark-abusive-dialog h3 {
+  margin: 0 0 0.5rem;
+}
+
+.prohibited-note-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.prohibited-note-form textarea {
+  font: inherit;
+  font-weight: 400;
+}
+
+.prohibited-note-form-actions,
+.prohibited-call-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+/* A prohibited caller ringing: a card over the dimmed page, or a banner at
+   the top of the giveaway page */
+.prohibited-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(33, 10, 10, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 5500;
+  padding: 1rem;
+}
+
+.prohibited-overlay-cards {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  width: min(640px, 100%);
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+.prohibited-call {
+  background: #fff;
+  border: 3px solid var(--danger-color);
+  border-radius: 10px;
+  padding: 1rem 1.25rem;
+}
+
+.prohibited-call-overlay {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  padding: 1.5rem 1.75rem;
+}
+
+.prohibited-call-heading {
+  margin: 0;
+  color: #fff;
+  background: var(--danger-color);
+  border-radius: 6px;
+  padding: 0.4rem 0.75rem;
+  font-weight: 700;
+  font-size: 1.1rem;
+}
+
+.prohibited-call-overlay .prohibited-call-heading {
+  font-size: 1.5rem;
+}
+
+.prohibited-call-number {
+  margin: 0.6rem 0 0.4rem;
+  font-size: 1.4rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.prohibited-call-overlay .prohibited-call-number {
+  font-size: 2rem;
+}
+
+.prohibited-call-note {
+  margin: 0.4rem 0;
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid #ffc107;
+  background: #fff8e1;
+}
+
+.prohibited-call-note p {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.prohibited-call-note footer {
+  margin-top: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--secondary-color);
+}
+
+.prohibited-call-note-earlier p {
+  font-size: 0.95rem;
+}
+
+.prohibited-banners {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.prohibited-call-banner {
+  background: #fdecea;
+}
+
+/* Abusive Callers: the DJ page and Promotions → Admin */
+.abusive-callers-intro {
+  max-width: 48rem;
+}
+
+.prohibited-caller-add {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 32rem;
+  margin: 1rem 0 1.5rem;
+  padding: 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  background: var(--light-bg);
+}
+
+.prohibited-caller-add h3 {
+  margin: 0;
+}
+
+.prohibited-caller-add label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.prohibited-caller-add button {
+  align-self: flex-start;
+}
+
+.prohibited-caller-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.prohibited-caller-card {
+  border: 1px solid #f1aeb5;
+  border-left: 4px solid var(--danger-color);
+  border-radius: 8px;
+  padding: 0.9rem 1rem;
+  background: #fff;
+}
+
+.prohibited-caller-removed {
+  border-color: var(--border-color);
+  border-left-color: var(--secondary-color);
+  opacity: 0.75;
+}
+
+.prohibited-caller-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+.prohibited-caller-number {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.prohibited-caller-calls,
+.prohibited-caller-removed-label {
+  font-size: 0.85rem;
+  color: var(--secondary-color);
+}
+
+.prohibited-caller-actions {
+  margin-left: auto;
+  display: flex;
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.prohibited-caller-number-form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+
+.prohibited-caller-notes {
+  list-style: none;
+  margin: 0.6rem 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.prohibited-caller-note {
+  padding: 0.4rem 0.75rem;
+  border-left: 3px solid #ffc107;
+  background: #fffbea;
+}
+
+.prohibited-caller-note p {
+  margin: 0;
+}
+
+.prohibited-caller-note-meta {
+  margin-top: 0.25rem !important;
+  font-size: 0.85rem;
+  color: var(--secondary-color);
+}
+
+.btn-link.btn-link-danger {
+  color: var(--danger-color);
+}
+
+.staff-caller-toast-container {
+  position: fixed;
+  bottom: 1rem;
+  left: 1rem;
+  max-width: min(420px, calc(100vw - 2rem));
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  z-index: 5000;
+}
+
+.staff-caller-toast {
+  position: relative;
+  background: #e3effc;
+  border: 1px solid #9cc3ee;
+  border-left: 4px solid var(--primary-color);
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  padding: 0.9rem 2.25rem 0.9rem 1rem;
+  font-size: 1.05rem;
+}
+
+.staff-caller-toast p {
+  margin: 0;
+}
+
+.staff-caller-toast-close {
+  position: absolute;
+  top: 0.3rem;
+  right: 0.5rem;
+  background: none;
+  border: none;
+  cursor: pointer;
+  font-size: 1.3rem;
+  line-height: 1;
+  color: var(--secondary-color);
+  padding: 0.2rem;
+}
+
 /* Staff-pass alternate queue (staff/promotions ShowDetail, My Passes) */
 .alternate-divider {
   display: flex;
@@ -6735,4 +7182,19 @@ body.staging-active .workforms-review-detail {
 .btn-link:disabled {
   color: var(--secondary-color);
   cursor: default;
+}
+
+/* KALX Staff Admin: studio caller ID */
+.studio-agent-state {
+  font-weight: 600;
+}
+
+.studio-agent-state-ok {
+  color: var(--success-color);
+}
+
+.studio-agent-state-agent_unreachable,
+.studio-agent-state-modem_disconnected,
+.studio-agent-state-agent_too_old {
+  color: #842029;
 }

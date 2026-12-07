@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { passesAPI, showsAPI, venuePassesAPI } from '../api';
 import { Tooltip } from '../components';
 import type { PassResponse, GiveawayData, WinnerEligibility } from '../types';
@@ -6,6 +6,9 @@ import type { APIError } from '../../common/types';
 import { joinNames } from '../utils';
 import PhoneInput from '../../common/components/PhoneInput';
 import { US_PHONE_DIGITS } from '../../common/utils';
+import RecentCallsTray from './callerId/RecentCallsTray';
+import { useCallerId, type CallerIdCall } from './callerId/callerIdContext';
+import { callerNumberKey } from './callerId/protocol';
 
 interface PassGiveawayFormProps {
   pass: PassResponse;
@@ -52,15 +55,41 @@ const PassGiveawayForm = ({ pass, venueId, onSuccess, winFrequencyDays, winFrequ
     }
   };
 
-  const handlePhoneBlur = async () => {
-    const phone = formData.recipient_phone;
+  // The number being checked, so a slow check of an earlier number is ignored
+  const checkingPhone = useRef('');
+  const checkPhone = async (phone: string) => {
     if (phone.length !== US_PHONE_DIGITS || !venueId) return;
+    checkingPhone.current = phone;
     try {
       const result = await venuePassesAPI.checkWinner(venueId, phone, pass.show_id);
-      setWinEligibility(result);
+      if (checkingPhone.current === phone) setWinEligibility(result);
     } catch {
       // Silently ignore check failures — don't block the DJ
     }
+  };
+
+  const handlePhoneBlur = () => checkPhone(formData.recipient_phone);
+
+  // Caller ID (decision 18): the recent call Winner Phone was filled in
+  // from. It's kept if the DJ then edits the number: that's the winner who
+  // gave a different number than the one they called from.
+  const { calls } = useCallerId();
+  const [filledFrom, setFilledFrom] = useState<CallerIdCall | null>(null);
+
+  // A tap on a recent call: fill the number in and check it straight away
+  const fillPhone = (call: CallerIdCall) => {
+    if (!call.phone) return;
+    setFilledFrom(call);
+    handleInputChange('recipient_phone', call.phone);
+    void checkPhone(call.phone);
+  };
+
+  /** What the giveaway records about where the winner called from. */
+  const callerIdFields = (): Partial<GiveawayData> => {
+    const call = filledFrom ?? calls.find((c) => c.phone === formData.recipient_phone);
+    const number = call ? callerNumberKey(call) : null;
+    if (!call || !number) return {};
+    return { called_from: number, called_on_line: call.line, filled_from_caller_id: call === filledFrom };
   };
 
   const isSubmitBlocked = winEligibility?.eligible === false && !overrideIneligible;
@@ -98,6 +127,7 @@ const PassGiveawayForm = ({ pass, venueId, onSuccess, winFrequencyDays, winFrequ
         ...formData,
         recipient_email: formData.recipient_email?.trim() || null,
         ...(visitId ? { visit_id: visitId } : {}),
+        ...callerIdFields(),
       };
       await passesAPI.giveaway(pass.id, payload);
       onSuccess('given_away');
@@ -171,6 +201,13 @@ const PassGiveawayForm = ({ pass, venueId, onSuccess, winFrequencyDays, winFrequ
                 autoComplete="off"
               />
             </div>
+
+            <RecentCallsTray
+              venueId={venueId}
+              showId={pass.show_id}
+              onFill={fillPhone}
+              disabled={loading || viewOnly}
+            />
 
             <div className="form-group">
               <div className="label-with-help">

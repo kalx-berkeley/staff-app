@@ -20,6 +20,7 @@ const TABS = [
   { to: '/winners', label: 'On-air winners' },
   { to: '/reps', label: 'Promotions reps' },
   { to: '/short-links', label: 'Short links' },
+  { to: '/calls', label: 'Calls' },
   { to: '/usage', label: 'Site usage' },
 ];
 

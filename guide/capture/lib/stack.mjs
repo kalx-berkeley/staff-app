@@ -1,11 +1,12 @@
 // Starts and stops the app the capture scripts record: the backend, with its
 // clock frozen and a freshly seeded database, and the Vite dev server.
 
-import { spawn } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import fs from 'node:fs';
+import https from 'node:https';
 import os from 'node:os';
 import path from 'node:path';
-import { BACKEND_PORT, BASE_URL, FRONTEND_PORT, REPO } from './config.mjs';
+import { AGENT_PORT, BACKEND_PORT, BASE_URL, FRONTEND_PORT, REPO } from './config.mjs';
 
 const work = fs.mkdtempSync(path.join(os.tmpdir(), 'kalx-guide-'));
 
@@ -101,4 +102,57 @@ export async function startFrontend() {
   );
   await waitFor(BASE_URL, 'The Vite dev server', child, log);
   return () => stop(child);
+}
+
+// A request to the studio agent, trusting the CA it made in its data folder
+function agentRequest(dataDir, method, urlPath, body) {
+  const ca = fs.existsSync(path.join(dataDir, 'ca.pem'))
+    ? fs.readFileSync(path.join(dataDir, 'ca.pem'))
+    : undefined;
+  return new Promise((resolve, reject) => {
+    const request = https.request(
+      { host: 'localhost', port: AGENT_PORT, path: urlPath, method, ca, headers: { 'Content-Type': 'application/json' } },
+      (response) => {
+        response.resume();
+        response.on('end', () => resolve(response.statusCode));
+      },
+    );
+    request.on('error', reject);
+    request.end(body ? JSON.stringify(body) : undefined);
+  });
+}
+
+/**
+ * Start the studio agent (studio-agent/) with simulated phone lines, for the
+ * caller ID clips (`callerId: true`). It needs Go.
+ * @returns {Promise<{ stop: () => Promise<void>, fakeCall: (call: object) => Promise<void> }>}
+ */
+export async function startStudioAgent() {
+  const source = path.join(REPO, 'studio-agent');
+  const binary = path.join(work, 'studio-agent');
+  if (!fs.existsSync(binary)) {
+    const built = spawnSync('go', ['build', '-o', binary, '.'], { cwd: source, encoding: 'utf8' });
+    if (built.error || built.status !== 0) {
+      throw new Error(`Building studio-agent/ needs Go: ${built.error?.message ?? built.stderr}`);
+    }
+  }
+  const dataDir = path.join(work, 'studio-agent-data');
+  const { child, log } = start('studio-agent', binary, ['run', '--simulate', '--data-dir', dataDir], {});
+  for (let i = 0; ; i++) {
+    if (child.exitCode !== null || i === 80) throw new Error(`The studio agent didn't start. Its log is ${log}`);
+    try {
+      if ((await agentRequest(dataDir, 'GET', '/')) === 200) break;
+    } catch {
+      // Not up yet
+    }
+    await new Promise((resolve) => setTimeout(resolve, 250));
+  }
+  return {
+    stop: () => stop(child),
+    /** Ring a simulated line: { line, number, name, rings } (see `studio-agent fake-call`) */
+    fakeCall: async (call) => {
+      const status = await agentRequest(dataDir, 'POST', '/simulate/call', call);
+      if (status !== 202) throw new Error(`The studio agent refused the fake call (${status})`);
+    },
+  };
 }

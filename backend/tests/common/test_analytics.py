@@ -125,7 +125,7 @@ def test_promotions_and_site_admins_can_read_tabs(
 
 
 @pytest.mark.parametrize(
-    "tab", ["overview", "venues", "djs", "reps", "short_links", "usage"]
+    "tab", ["overview", "venues", "djs", "reps", "short_links", "calls", "usage"]
 )
 def test_every_tab_renders_with_no_data(client: TestClient, db: Session, tab):
     _staff(db, "promo@example.com", department="Promotions")

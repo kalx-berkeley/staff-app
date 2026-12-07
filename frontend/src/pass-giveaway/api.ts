@@ -9,6 +9,8 @@ import apiClient, { handleAPIError } from '../common/api';
 import { pageContextQuery } from '../common/pageTime';
 import { SWITCH_HEADER, addOnAirHeaders } from './dj/onAirHeaders';
 import type {
+  CallerLookup,
+  ProhibitedCaller,
   AgeCheck,
   GiveawayCreditItem,
   AlternateEntry,
@@ -1111,6 +1113,19 @@ export const onAirAPI = {
   },
 
   /**
+   * Who a number calling the studio belongs to (caller ID): the names of
+   * current staff with that number.
+   */
+  callerLookup: async (phone: string): Promise<CallerLookup> => {
+    try {
+      const response = await apiClient.get<CallerLookup>('/dj/caller-lookup', { params: { phone } });
+      return response.data;
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+
+  /**
    * Get spins currently matching a show with passes to give away.
    *
    * Returns every current match on every call, including ones already
@@ -1379,10 +1394,12 @@ export const venuePassesAPI = {
     phone: string,
     showId: number,
     excludePassId?: number,
+    // "caller_id" for a caller ringing the studio, which isn't logged as a form warning
+    source?: 'caller_id',
   ): Promise<WinnerEligibility> => {
     try {
       const response = await apiClient.get<WinnerEligibility>(`/venues/${venueId}/check-winner`, {
-        params: { phone, show_id: showId, exclude_pass_id: excludePassId },
+        params: { phone, show_id: showId, exclude_pass_id: excludePassId, source },
       });
       return response.data;
     } catch (error) {
@@ -1706,6 +1723,107 @@ export const alternatesAPI = {
     try {
       const response = await apiClient.get<MyAlternateEntry[]>('/shows/alternates/my-entries');
       return response.data;
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+};
+
+/**
+ * The list of prohibited (abusive) callers, the way an API client for it
+ * works: the DJ studio's (credited to who is on air) and the admins' in
+ * Promotions → Admin share it, so the same page parts can use either.
+ */
+export interface ProhibitedCallersClient {
+  list: () => Promise<ProhibitedCaller[]>;
+  add: (number: string, note: string) => Promise<ProhibitedCaller>;
+  addNote: (callerId: number, text: string) => Promise<ProhibitedCaller>;
+  editNote: (noteId: number, text: string) => Promise<ProhibitedCaller>;
+  deleteNote: (noteId: number) => Promise<ProhibitedCaller>;
+  remove: (callerId: number) => Promise<ProhibitedCaller>;
+}
+
+const prohibitedCallersClient = (base: string): ProhibitedCallersClient => {
+  const call = async <T>(request: () => Promise<{ data: T }>): Promise<T> => {
+    try {
+      return (await request()).data;
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  };
+  return {
+    list: () => call(() => apiClient.get<ProhibitedCaller[]>(base)),
+    add: (number, note) => call(() => apiClient.post<ProhibitedCaller>(base, { number, note })),
+    addNote: (callerId, text) =>
+      call(() => apiClient.post<ProhibitedCaller>(`${base}/${callerId}/notes`, { text })),
+    editNote: (noteId, text) =>
+      call(() => apiClient.patch<ProhibitedCaller>(`${base}/notes/${noteId}`, { text })),
+    deleteNote: (noteId) => call(() => apiClient.delete<ProhibitedCaller>(`${base}/notes/${noteId}`)),
+    remove: (callerId) => call(() => apiClient.delete<ProhibitedCaller>(`${base}/${callerId}`)),
+  };
+};
+
+/** The DJ studio's prohibited callers, credited to who is on air. */
+export const prohibitedCallersAPI: ProhibitedCallersClient =
+  prohibitedCallersClient('/dj/prohibited-callers');
+
+const ADMIN_PROHIBITED = '/pass-giveaway/admin/prohibited-callers';
+
+/** Promotions → Admin's prohibited callers: everything, including removed numbers. */
+export const adminProhibitedCallersAPI = {
+  ...prohibitedCallersClient(ADMIN_PROHIBITED),
+  list: async (includeRemoved = false): Promise<ProhibitedCaller[]> => {
+    try {
+      const response = await apiClient.get<ProhibitedCaller[]>(ADMIN_PROHIBITED, {
+        params: { include_removed: includeRemoved },
+      });
+      return response.data;
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+  changeNumber: async (callerId: number, number: string): Promise<ProhibitedCaller> => {
+    try {
+      const response = await apiClient.patch<ProhibitedCaller>(`${ADMIN_PROHIBITED}/${callerId}`, { number });
+      return response.data;
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+  restore: async (callerId: number): Promise<ProhibitedCaller> => {
+    try {
+      const response = await apiClient.post<ProhibitedCaller>(`${ADMIN_PROHIBITED}/${callerId}/restore`);
+      return response.data;
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+};
+
+/** Caller ID status the DJ pages report (see dj/callerId/useCallerIdReporting.ts). */
+export type CallerIdState = 'ok' | 'agent_unreachable' | 'modem_disconnected' | 'agent_too_old';
+
+/** A call that stopped ringing, for the call log. */
+export interface StudioCallReport {
+  call_id: string;
+  line: number | null;
+  started_at: string;
+  number: string;
+  number_status: 'known' | 'private' | 'unavailable' | 'none';
+}
+
+/** What the DJ studio's pages tell the server about caller ID. */
+export const callerIdAPI = {
+  reportStatus: async (state: CallerIdState, detail: string | null, agentVersion: string | null): Promise<void> => {
+    try {
+      await apiClient.post('/dj/caller-id-status', { state, detail, agent_version: agentVersion });
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+  reportCall: async (call: StudioCallReport): Promise<void> => {
+    try {
+      await apiClient.post('/pass-giveaway/analytics/studio-calls', call);
     } catch (error) {
       return handleAPIError(error);
     }

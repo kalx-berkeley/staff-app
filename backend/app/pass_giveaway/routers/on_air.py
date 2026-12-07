@@ -10,11 +10,14 @@ from sqlalchemy.orm import Session
 from app.auth import check_dj_access
 from app.database import get_db
 from app.pass_giveaway.schemas.on_air import (
+    CallerLookup,
     OnAirIdentity as OnAirIdentitySchema,
     OnAirResponse,
     SpinMatch as SpinMatchSchema,
     SpinMatchShow,
+    StaffCaller as StaffCallerSchema,
 )
+from app.pass_giveaway.services.caller_lookup import staff_callers
 from app.pass_giveaway.services.on_air_identity import (
     OnAirIdentity,
     dj_identity,
@@ -55,6 +58,22 @@ async def get_on_air(
         next=_identity(upcoming.identity if upcoming else None),
         next_starts_at=upcoming.start if upcoming else None,
         can_switch_early=state.can_switch_early(now),
+    )
+
+
+@router.get("/caller-lookup", response_model=CallerLookup)
+def caller_lookup(
+    phone: str,
+    dj_access: bool = Depends(check_dj_access),
+    db: Session = Depends(get_db),
+):
+    """
+    Who a number calling the studio belongs to, for the DJ pages' caller ID
+    notices: the names of current staff with that number. Open to the DJ
+    studio without a login, so it never returns a phone number or email.
+    """
+    return CallerLookup(
+        staff=[StaffCallerSchema(**asdict(s)) for s in staff_callers(db, phone)]
     )
 
 

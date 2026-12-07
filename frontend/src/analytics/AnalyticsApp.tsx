@@ -16,6 +16,7 @@ const WinnersPage = lazySection(loadAnalytics, 'WinnersPage');
 const WinnerPage = lazySection(loadAnalytics, 'WinnerPage');
 const RepsPage = lazySection(loadAnalytics, 'RepsPage');
 const ShortLinksPage = lazySection(loadAnalytics, 'ShortLinksPage');
+const CallsPage = lazySection(loadAnalytics, 'CallsPage');
 const UsagePage = lazySection(loadAnalytics, 'UsagePage');
 
 // The KALX Staff Analytics sub-site, served under /analytics, for site admins
@@ -42,6 +43,7 @@ export default function AnalyticsApp() {
             <Route path="/winners/:winId" element={<WinnerPage />} />
             <Route path="/reps" element={<RepsPage />} />
             <Route path="/short-links" element={<ShortLinksPage />} />
+            <Route path="/calls" element={<CallsPage />} />
             <Route path="/usage" element={<UsagePage />} />
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />

@@ -8,6 +8,7 @@ import DjQuizDeadlinesSection from './DjQuizDeadlinesSection';
 import ImpersonationSection from './ImpersonationSection';
 import JobsSection from './JobsSection';
 import ShortLinksSection from './ShortLinksSection';
+import StudioAgentSection from './StudioAgentSection';
 
 export const ADMIN_TITLE = 'KALX Staff Admin';
 
@@ -40,6 +41,7 @@ export default function AdminPage() {
       </header>
       <main>
         <JobsSection />
+        <StudioAgentSection />
         {user?.is_staging && user.is_site_admin && <ImpersonationSection />}
         {user?.is_site_admin && <ShortLinksSection />}
         {user?.directory_enabled && user.is_site_admin && <DjQuizDeadlinesSection />}

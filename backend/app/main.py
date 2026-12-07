@@ -26,7 +26,9 @@ from app.workforms.routers import review as workforms_review
 from app.workforms.routers import workforms
 from app.workforms import jobs as workforms_jobs
 from app.pass_giveaway.routers import (
+    caller_id,
     callers,
+    prohibited_callers,
     venues,
     shows,
     passes,
@@ -39,6 +41,7 @@ from app.pass_giveaway.routers import (
     preferences,
 )
 from app.pass_giveaway import analytics as pass_giveaway_analytics
+from app.pass_giveaway import calls_analytics as pass_giveaway_calls_analytics
 from app.pass_giveaway import jobs as pass_giveaway_jobs
 from app.pass_giveaway.routers import analytics as pass_giveaway_analytics_router
 from app.scheduler import (
@@ -95,6 +98,7 @@ for job in (
 # Every sub-site's metrics are shown in KALX Staff Analytics
 for group in (
     pass_giveaway_analytics.METRIC_GROUPS
+    + pass_giveaway_calls_analytics.METRIC_GROUPS
     + short_links_analytics.METRIC_GROUPS
     + common_analytics.METRIC_GROUPS
 ):
@@ -332,6 +336,10 @@ app.include_router(shows.router, dependencies=_auth_check)
 app.include_router(passes.router, dependencies=_auth_check)
 app.include_router(admin.router, dependencies=_auth_check)
 app.include_router(callers.router, dependencies=_auth_check)
+app.include_router(prohibited_callers.dj_router, dependencies=_auth_check)
+app.include_router(prohibited_callers.admin_router, dependencies=_auth_check)
+app.include_router(caller_id.dj_router, dependencies=_auth_check)
+app.include_router(caller_id.admin_router, dependencies=_auth_check)
 app.include_router(promoters.router, dependencies=_auth_check)
 app.include_router(lottery.router, dependencies=_auth_check)
 app.include_router(alternates.router, dependencies=_auth_check)

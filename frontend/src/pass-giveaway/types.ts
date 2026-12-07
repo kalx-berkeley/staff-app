@@ -855,6 +855,11 @@ export interface GiveawayData {
   recipient_email?: string | null;
   /** The giveaway page visit, for KALX Staff Analytics. */
   visit_id?: string | null;
+  /** Caller ID: the number the winner called the studio from, and its line */
+  called_from?: string | null;
+  called_on_line?: number | null;
+  /** Whether Winner Phone was filled in from the recent calls */
+  filled_from_caller_id?: boolean;
 }
 
 /** Corrected details for an on-air winner (only who is on air may correct their own). */
@@ -992,6 +997,8 @@ export interface WinnerEligibility {
   last_win_date?: string;
   // The venue of the earlier win, which may be a venue sharing this one's limit
   last_win_venue?: string | null;
+  /** The name the earlier winner gave */
+  last_winner_name?: string;
   days_since?: number;
   required_days?: number;
   reason?: string | null;
@@ -1029,7 +1036,12 @@ export interface CallerSuggestionWin {
   show: string;
   show_date: string | null;
   venue: string;
+  /** The number they called the studio from (caller ID), when it was recorded */
+  called_from: string | null;
 }
+
+/** Why a group is suggested */
+export type CallerSuggestionReason = 'similar_name' | 'same_caller_id';
 
 export interface CallerSuggestion {
   key: string;
@@ -1041,6 +1053,9 @@ export interface CallerSuggestion {
   flagged: boolean;
   /** Its spellings marked too common. */
   common_names: string[];
+  reasons: CallerSuggestionReason[];
+  /** The numbers its winners called the studio from (caller ID). */
+  called_from: string[];
   phones: CallerPhone[];
   /** Latest first. */
   wins: CallerSuggestionWin[];
@@ -1141,6 +1156,43 @@ export interface SpinMatchShow {
   event_name: string;
   venue_name: string;
   show_date: string;
+}
+
+/** A current staff member calling the studio (caller ID): names only. */
+export interface StaffCaller {
+  name: string;
+  dj_names: string[];
+}
+
+/** A dated note on why to avoid a prohibited caller. */
+export interface ProhibitedCallerNote {
+  id: number;
+  text: string;
+  created_at: string;
+  updated_at: string;
+  /** Who wrote it: a persona, a show, an admin's name, or "DJ studio" */
+  author: string;
+  /** Whether whoever asked may edit or delete it */
+  can_edit: boolean;
+}
+
+/** An abusive caller's number, which the DJ studio is warned about when it rings. */
+export interface ProhibitedCaller {
+  id: number;
+  /** Digits only; a US number as 10 digits */
+  number: string;
+  created_at: string;
+  removed_at: string | null;
+  removed_by: string | null;
+  /** Newest first */
+  notes: ProhibitedCallerNote[];
+  /** Its calls to the studio in the call log, and when the latest started (in lists) */
+  call_count?: number | null;
+  last_called_at?: string | null;
+}
+
+export interface CallerLookup {
+  staff: StaffCaller[];
 }
 
 export interface SpinMatch {
