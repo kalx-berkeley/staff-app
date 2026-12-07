@@ -125,7 +125,8 @@ async def fetch_cached_async(
 
     :param db: Database session.
     :param key: Cache key (stored in the table's `url` column).
-    :param producer: Async callable returning the JSON-serializable payload to cache on a miss.
+    :param producer: Async callable returning the JSON-serializable payload to cache on a
+        miss.
     :param ttl_days: How long a cached entry is considered fresh.
     """
     now = datetime.now(timezone.utc)

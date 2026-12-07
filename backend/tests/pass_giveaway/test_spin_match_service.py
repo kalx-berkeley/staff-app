@@ -537,7 +537,7 @@ class TestDismissSpinMatchEndpoint:
         assert len(first.json()) == 1
 
         dismiss_response = client.post(
-            f"/api/dj/spin-matches/101/dismiss",
+            "/api/dj/spin-matches/101/dismiss",
             params={"show_id": show.id},
             headers={"X-Forwarded-For": DJ_STUDIO_IP},
         )

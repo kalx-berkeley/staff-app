@@ -8,8 +8,8 @@ at wins on every one of them (`linked_phones`). Suggestions come from the same
 similar-name grouping as KALX Staff Analytics (`caller_names`), and from
 caller ID: winners who called the studio from the same number, or from
 another winner's number (docs/pass-giveaway/specs/caller-id/plan.md, decision
-19). A suggestion can be dismissed ("not the same person", stored as pairs of numbers) or its
-name marked too common to suggest. Design:
+19). A suggestion can be dismissed ("not the same person", stored as pairs of
+numbers) or its name marked too common to suggest. Design:
 docs/pass-giveaway/specs/linked-callers/plan.md.
 
 Phone numbers are stored as `on_air_winners` stores them (digits only).

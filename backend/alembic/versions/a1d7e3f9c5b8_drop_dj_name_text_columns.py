@@ -16,7 +16,8 @@ typed names:
 It refuses to run, before changing anything, while any record has a DJ name
 but neither a persona nor a show (which would leave it unattributed, or a
 pre-assignment unassigned), listing them, unless `dj_name_mappings` maps the
-name to no one. Phase 3 left none, so this is a safety net. A production deploy whose migration fails rolls back.
+name to no one. Phase 3 left none, so this is a safety net. A production
+deploy whose migration fails rolls back.
 
 The downgrade adds the columns back, filled with current persona and show
 names, which is as close as the names can come back.

@@ -709,7 +709,9 @@ class TestOnAirEndpoint:
     def test_duplicate_current_playlists_return_exactly_one(
         self, client: TestClient, db: Session
     ):
-        """Two DJs mistakenly scheduling overlapping playlists shouldn't 500 -- just pick one."""
+        """
+        Two DJs mistakenly scheduling overlapping playlists shouldn't 500 -- just pick one.
+        """
         now = datetime.now(timezone.utc)
         db.add(
             SpinitronPlaylist(

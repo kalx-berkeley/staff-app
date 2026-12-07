@@ -1012,7 +1012,9 @@ def test_closed_show_prevents_pass_operations(
 def test_search_shows_freetext(
     client: TestClient, test_venue, test_promotions_staff, db: Session
 ):
-    """Test freetext search across event name, genre, venue name, and special instructions."""
+    """
+    Test freetext search across event name, genre, venue name, and special instructions.
+    """
     from app.models.show import Show
 
     # Create shows with different searchable content
@@ -1229,7 +1231,10 @@ def test_search_shows_role_based_visibility(
 def test_show_detail_completeness(
     client: TestClient, test_venue, test_promotions_staff, db: Session
 ):
-    """Test that show details include all pass_item information with recipients, failed attempts, and DJ names."""
+    """
+    Test that show details include all pass_item information with recipients, failed
+    attempts, and DJ names.
+    """
     from app.models.show import Show
     from app.models.pass_model import Pass
     from app.models.on_air_winner import OnAirWinner

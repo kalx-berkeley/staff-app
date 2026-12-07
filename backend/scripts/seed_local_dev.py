@@ -14,12 +14,12 @@ from sqlalchemy.orm import Session
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app.database import SessionLocal
-from app.models.staff import Staff
-from app.models.staff_department import StaffDepartment
-from app.models.staff_status import StaffStatus
-from app.models.venue import Venue
-from app.models.venue_owner import VenueOwner
+from app.database import SessionLocal  # noqa: E402
+from app.models.staff import Staff  # noqa: E402
+from app.models.staff_department import StaffDepartment  # noqa: E402
+from app.models.staff_status import StaffStatus  # noqa: E402
+from app.models.venue import Venue  # noqa: E402
+from app.models.venue_owner import VenueOwner  # noqa: E402
 
 PROMOTIONS_STAFF = [
     ("test@example.com", "Test Promoter"),

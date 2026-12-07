@@ -36,7 +36,8 @@ class SpinitronScheduleService:
         db: Session, trigger: str = "scheduled", hours_ahead: int = 12
     ) -> int:
         """
-        Fetch the next *hours_ahead* hours of Spinitron shows and playlists and replace the cache.
+        Fetch the next *hours_ahead* hours of Spinitron shows and playlists and
+        replace the cache.
 
         Playlists are fetched alongside shows because Spinitron's `/shows`
         and `/playlists` can disagree about a given timeslot — `/shows` often

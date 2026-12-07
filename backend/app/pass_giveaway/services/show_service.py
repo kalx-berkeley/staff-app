@@ -728,7 +728,10 @@ class ShowService:
         affected_djs: list[str],
         affected_staff: list[dict],
     ) -> None:
-        """Email venue owners when a pass count reduction affects pre-assigned or claimed passes."""
+        """
+        Email venue owners when a pass count reduction affects pre-assigned or claimed
+        passes.
+        """
         lines = [
             (
                 f'The number of passes for "{show.event_name}" at {show.venue.name}'
@@ -911,7 +914,9 @@ class ShowService:
 
     @staticmethod
     def _build_guest_list_text(show) -> str:
-        """Build plain-text guest list for venue owners, mirroring ShowDetail guest list UI."""
+        """
+        Build plain-text guest list for venue owners, mirroring ShowDetail guest list UI.
+        """
         if show.show_start_date:
             date_str = f"{show.show_start_date} – {show.show_date}"
         elif show.show_time:

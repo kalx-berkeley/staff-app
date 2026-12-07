@@ -241,7 +241,10 @@ def test_get_current_user_google_not_in_staff_on_dj_network_returns_dj(client: T
 
 
 def test_get_current_user_no_auth(client: TestClient):
-    """Request with no identity (no X-Forwarded-User, not DJ network) is rejected at auth layer."""
+    """
+    Request with no identity (no X-Forwarded-User, not DJ network) is rejected at auth
+    layer.
+    """
     response = client.get("/api/users/me")
 
     assert response.status_code == 400
@@ -274,7 +277,9 @@ def test_get_current_user_outside_dj_network_unauthenticated(client: TestClient)
 def test_get_current_user_impersonating_dj_network_only(
     client: TestClient, db: Session, monkeypatch
 ):
-    """Staging: DJ-network impersonation with no email simulates unauthenticated DJ access."""
+    """
+    Staging: DJ-network impersonation with no email simulates unauthenticated DJ access.
+    """
     from app import config
     from app.models.impersonation_session import ImpersonationSession
 
@@ -393,7 +398,9 @@ def test_sync_requires_authentication(client: TestClient):
 
 @pytest.mark.asyncio
 async def test_sync_populates_promotions_from_airtable(client: TestClient, db: Session):
-    """Test sync upserts Promotions department users into staff and staff_departments tables."""
+    """
+    Test sync upserts Promotions department users into staff and staff_departments tables.
+    """
     from unittest.mock import patch, AsyncMock
 
     _make_promotions_staff(db, "admin@example.com", "Admin", "555-0000")
@@ -1016,7 +1023,9 @@ def test_notification_preferences_promotions_staff(client: TestClient, db: Sessi
 
 
 def test_notification_preferences_requires_authentication(client: TestClient):
-    """Notification preferences endpoints with no identity are rejected at the auth layer."""
+    """
+    Notification preferences endpoints with no identity are rejected at the auth layer.
+    """
     assert client.get("/api/users/notification-preferences").status_code == 400
     assert (
         client.put(

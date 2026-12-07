@@ -25,8 +25,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app.database import SessionLocal
-from app.models.staff import Staff
+from app.database import SessionLocal  # noqa: E402
+from app.models.staff import Staff  # noqa: E402
 
 FAKE_PHONE = "555-0199"  # NANP block reserved for fictional use; never a real number
 

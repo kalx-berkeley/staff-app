@@ -307,7 +307,8 @@ class SpinitronService:
     @staticmethod
     async def fetch_playlists(start: datetime, end: datetime) -> List[SpinitronShowItem]:
         """
-        Fetch aired Spinitron playlists (historical on-air log entries) between *start* and *end*.
+        Fetch aired Spinitron playlists (historical on-air log entries) between
+        *start* and *end*.
 
         Unlike `fetch_shows` (a live/near-term schedule grid), `/playlists`
         is Spinitron's log of what actually aired, so it accepts an

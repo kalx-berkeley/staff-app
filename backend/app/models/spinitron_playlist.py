@@ -1,4 +1,6 @@
-"""SpinitronPlaylist model — cached Spinitron playlist entries (past + pre-provisioned future)."""
+"""
+SpinitronPlaylist model — cached Spinitron playlist entries (past + pre-provisioned future).
+"""
 
 from datetime import datetime, timezone
 

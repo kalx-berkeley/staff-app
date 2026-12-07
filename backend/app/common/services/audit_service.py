@@ -26,9 +26,11 @@ def log_event(
 
     :param db: Database session.
     :param event_type: Short string identifying the event (e.g. ``pass_given_away``).
-    :param actor_email: Email of the person who triggered the event, or ``None`` for system events.
+    :param actor_email: Email of the person who triggered the event, or ``None`` for system
+        events.
     :param actor_role: Role of the actor (``promotions``, ``staff``, ``dj``, ``system``).
-    :param entity_type: Type of the primary entity involved (``pass``, ``show``, ``venue``, etc.).
+    :param entity_type: Type of the primary entity involved (``pass``, ``show``, ``venue``,
+        etc.).
     :param entity_id: Database ID of the primary entity.
     :param details: Arbitrary key/value pairs with event-specific context.
     :param area: The part of the app the event belongs to, one of

@@ -53,14 +53,11 @@ from app.auth import (
     ACTIVE_STATUS,
     current_staff_filter,
     get_site_or_promotions_admin,
-    get_user_role,
     get_user_role_or_dj,
     get_current_user_email,
     get_promotions_staff,
-    check_dj_access,
     check_dj_giveaway_access,
     _get_promotions_staff_by_email,
-    require_authentication,
     get_staff_member,
 )
 from app.models.staff import Staff

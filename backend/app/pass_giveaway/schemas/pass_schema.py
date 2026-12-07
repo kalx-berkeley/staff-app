@@ -131,7 +131,9 @@ class IdentitySchedule(BaseModel):
 
 
 class SelfPreassignmentData(BaseModel):
-    """Schema for a Sublist DJ pre-assigning a pass pair to themselves or a specialty show."""
+    """
+    Schema for a Sublist DJ pre-assigning a pass pair to themselves or a specialty show.
+    """
 
     assignment_date: date = Field(..., description="Date for the assignment")
     specialty_show_id: int | None = Field(

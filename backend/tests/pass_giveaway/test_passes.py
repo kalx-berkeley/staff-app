@@ -2,7 +2,6 @@
 
 import pytest
 from unittest.mock import patch
-from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 from datetime import date, datetime, time, timedelta, timezone
 

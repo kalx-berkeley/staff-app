@@ -363,7 +363,9 @@ def get_lottery_schedules(
     admin: Staff = Depends(get_site_or_promotions_admin),
     db: Session = Depends(get_db),
 ) -> list[LotteryScheduleItem]:
-    """List all shows with lottery_enabled=True that are published and their schedule status."""
+    """
+    List all shows with lottery_enabled=True that are published and their schedule status.
+    """
     from datetime import timedelta, timezone
     from app.models.lottery_entry import LotteryEntry
 

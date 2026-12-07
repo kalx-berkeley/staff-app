@@ -240,7 +240,9 @@ class VenueResponse(BaseModel):
             expects_band_tags=venue.expects_band_tags,
             default_lottery_enabled=venue.default_lottery_enabled,
             default_lottery_window_hours=venue.default_lottery_window_hours,
-            default_dj_preassign_prohibition_days=venue.default_dj_preassign_prohibition_days,
+            default_dj_preassign_prohibition_days=(
+                venue.default_dj_preassign_prohibition_days
+            ),
             default_close_hours_before_show=venue.default_close_hours_before_show,
             staff_pass_day_offset=venue.staff_pass_day_offset,
             default_on_air_description=venue.default_on_air_description,

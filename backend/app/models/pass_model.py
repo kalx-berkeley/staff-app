@@ -1,6 +1,6 @@
 """Pass model."""
 
-from datetime import datetime, date, timezone
+from datetime import datetime, timezone
 from sqlalchemy import Boolean, Column, Integer, String, ForeignKey, DateTime, Date, or_
 from sqlalchemy.ext.hybrid import hybrid_property
 from sqlalchemy.orm import object_session, relationship
@@ -145,7 +145,9 @@ class Pass(Base):
         return len(ahead) + 1
 
     def _claimant_leave_covering_show(self):
-        """The claimant, if this is their own staff pass and they're on leave for the show."""
+        """
+        The claimant, if this is their own staff pass and they're on leave for the show.
+        """
         from app.common.services.leave_service import leave_covers_show
 
         if self.staff is None or self.show is None or self.guest_of_pass_id is not None:

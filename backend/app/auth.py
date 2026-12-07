@@ -76,7 +76,8 @@ def check_apache_auth_layer(
     :param x_forwarded_user: OIDC email set by Apache mod_auth_openidc
     :param x_forwarded_for: Real client IP set by Apache mod_proxy (fallback)
     :param x_dj_network: Set to "1" by Apache for DJ studio network requests
-    :param x_station_office_network: Set to "1" by Apache for station office network requests
+    :param x_station_office_network: Set to "1" by Apache for station office network
+        requests
     :raises HTTPException: 401 if Apache forwarded a request with no recognized
         identity or network, or 400 if the request didn't come through Apache
     """
@@ -484,7 +485,8 @@ def check_dj_access(
        status (lets Sublist DJ staff test the DJ view remotely before this is
        rolled out to production)
 
-    :param x_forwarded_user: Email from Apache mod_auth_openidc Google authentication (optional)
+    :param x_forwarded_user: Email from Apache mod_auth_openidc Google authentication
+        (optional)
     :param x_forwarded_for: IP address from proxy
     :param db: Database session
     :returns: True if access is allowed
@@ -535,7 +537,8 @@ def check_dj_giveaway_access(
        status, or is impersonating one (lets Sublist DJ staff test the full
        giveaway flow remotely before this is rolled out to production)
 
-    :param x_forwarded_user: Email from Apache mod_auth_openidc Google authentication (optional)
+    :param x_forwarded_user: Email from Apache mod_auth_openidc Google authentication
+        (optional)
     :param x_forwarded_for: IP address from proxy
     :param db: Database session
     :returns: True if access is allowed
@@ -582,9 +585,11 @@ def check_station_office_access(
     1. Request is from station office network (no authentication required), OR
     2. User is authenticated and has the promotions role (for testing/support)
 
-    :param x_forwarded_user: Email from Apache mod_auth_openidc Google authentication (optional)
+    :param x_forwarded_user: Email from Apache mod_auth_openidc Google authentication
+        (optional)
     :param x_forwarded_for: IP address from proxy
-    :param x_station_office_network: Set to "1" by Apache for station office network requests
+    :param x_station_office_network: Set to "1" by Apache for station office network
+        requests
     :param db: Database session
     :returns: True if access is allowed
     :raises HTTPException: If access is denied

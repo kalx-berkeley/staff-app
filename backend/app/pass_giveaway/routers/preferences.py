@@ -28,7 +28,10 @@ router = APIRouter(prefix="/api/users", tags=["users"], route_class=GuestRedacti
 def _get_or_create_notification_preferences(
     db: Session, email: str
 ) -> NotificationPreferences:
-    """Return existing notification preferences for a staff member, creating defaults if absent."""
+    """
+    Return existing notification preferences for a staff member, creating defaults if
+    absent.
+    """
     staff = db.query(Staff).filter(Staff.email == email).first()
     if not staff:
         raise HTTPException(

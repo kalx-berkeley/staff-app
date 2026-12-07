@@ -437,7 +437,8 @@ class TestStaffLotteryScenarios:
         assert _count_passes(db, show, "staff", "available") == 1
 
     # Scenario 9 ─────────────────────────────────────────────────────────────
-    # 3 passes, Joe (no guest) + Alice (+1, only-with-guest) → Joe wins, Alice+guest both win.
+    # 3 passes, Joe (no guest) + Alice (+1, only-with-guest) → Joe wins, Alice+guest both
+    # win.
 
     def test_s9_only_with_guest_enough_passes_both_win(self, db, venue, joe, alice):
         show = _make_lottery_show(db, venue, num_staff_passes=3)
@@ -1066,7 +1067,8 @@ class TestLotteryNotifications:
         )
 
         # Joe first → Joe wins pass1, Alice wins pass2, but Alice can't get a guest
-        # pass (none left) → Alice returns pass2. Two-strike rule eventually makes Alice lose.
+        # pass (none left) → Alice returns pass2. Two-strike rule eventually makes Alice
+        # lose.
         with patch("random.shuffle", side_effect=_shuffle_to_order([e_joe, e_alice])):
             with patch("app.common.services.notification_service.send_email") as mock_send:
                 LotteryService.run_lottery(db, show.id)

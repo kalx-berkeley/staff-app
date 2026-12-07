@@ -38,13 +38,13 @@ from sqlalchemy.orm import Session
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app.auth import SUBLIST_DJ_STATUS
-from app.config import settings
-from app.database import SessionLocal
-from app.models.pass_model import Pass
-from app.models.staff import Staff
-from app.models.staff_department import StaffDepartment
-from app.models.staff_status import StaffStatus
+from app.auth import SUBLIST_DJ_STATUS  # noqa: E402
+from app.config import settings  # noqa: E402
+from app.database import SessionLocal  # noqa: E402
+from app.models.pass_model import Pass  # noqa: E402
+from app.models.staff import Staff  # noqa: E402
+from app.models.staff_department import StaffDepartment  # noqa: E402
+from app.models.staff_status import StaffStatus  # noqa: E402
 
 DEFAULT_EMAIL = "test.promoter@example.com"
 DEFAULT_NAME = "Test Promoter"

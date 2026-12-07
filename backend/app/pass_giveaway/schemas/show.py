@@ -802,7 +802,7 @@ class ShowSummary(BaseModel):
 
 
 # Import PassResponse and VenueResponse after ShowResponse to avoid circular import
-from app.pass_giveaway.schemas.pass_schema import PassResponse
-from app.pass_giveaway.schemas.venue import VenueResponse
+from app.pass_giveaway.schemas.pass_schema import PassResponse  # noqa: E402
+from app.pass_giveaway.schemas.venue import VenueResponse  # noqa: E402
 
 ShowResponse.model_rebuild()

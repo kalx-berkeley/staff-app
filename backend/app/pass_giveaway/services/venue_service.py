@@ -156,11 +156,15 @@ class VenueService:
                 contacts_restricted=venue_data.contacts_restricted,
                 default_lottery_enabled=venue_data.default_lottery_enabled,
                 default_lottery_window_hours=venue_data.default_lottery_window_hours,
-                default_dj_preassign_prohibition_days=venue_data.default_dj_preassign_prohibition_days,
+                default_dj_preassign_prohibition_days=(
+                    venue_data.default_dj_preassign_prohibition_days
+                ),
                 default_close_hours_before_show=venue_data.default_close_hours_before_show,
                 staff_pass_day_offset=venue_data.staff_pass_day_offset,
                 default_on_air_description=venue_data.default_on_air_description,
-                default_caller_special_instructions=venue_data.default_caller_special_instructions,
+                default_caller_special_instructions=(
+                    venue_data.default_caller_special_instructions
+                ),
                 default_staff_instructions=venue_data.default_staff_instructions,
                 promoter_id=venue_data.promoter_id,
                 shows_have_external_promoter=venue_data.shows_have_external_promoter,

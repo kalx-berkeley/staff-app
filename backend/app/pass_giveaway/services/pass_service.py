@@ -187,7 +187,8 @@ class PassService:
             Updated pass_item
 
         Raises:
-            HTTPException: If pass_item not found, not a pair, already given away, or database error
+            HTTPException: If pass_item not found, not a pair, already given away, or
+                database error
         """
         try:
             pass_item = db.query(Pass).filter(Pass.id == pass_id).first()

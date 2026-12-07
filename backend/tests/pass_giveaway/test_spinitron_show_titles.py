@@ -247,7 +247,10 @@ class TestGetDjHistoryForTitle:
         assert djs == []
 
     async def test_includes_future_pre_provisioned_playlist(self, db: Session, monkeypatch):
-        """A DJ who hasn't hosted the title yet, but has a pre-provisioned future playlist, counts."""
+        """
+        A DJ who hasn't hosted the title yet, but has a pre-provisioned future playlist,
+        counts.
+        """
         now = datetime.now(timezone.utc)
 
         async def fake_fetch_playlists(start, end):

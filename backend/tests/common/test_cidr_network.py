@@ -1,6 +1,5 @@
 """Tests for CIDR network matching functionality."""
 
-import pytest
 from pathlib import Path
 from unittest.mock import patch
 from app.auth import is_ip_in_network
@@ -122,7 +121,9 @@ def test_check_network_config_mismatched_values(tmp_path, caplog):
 
 
 def test_check_network_config_staging_uses_kalxstage_define(tmp_path, caplog):
-    """Staging environment checks KALXSTAGE_DJ_STUDIO_NETWORK, not KALX_DJ_STUDIO_NETWORK."""
+    """
+    Staging environment checks KALXSTAGE_DJ_STUDIO_NETWORK, not KALX_DJ_STUDIO_NETWORK.
+    """
     conf = _make_conf(
         tmp_path,
         "Define KALX_DJ_STUDIO_NETWORK 10.0.9.0/24\n"
@@ -167,7 +168,9 @@ def test_check_network_config_dj_not_subnet_of_office(tmp_path, caplog):
 
 
 def test_check_network_config_dj_is_subnet_of_office(tmp_path, caplog):
-    """No critical log when DJ_STUDIO_NETWORK is correctly contained in STATION_OFFICE_NETWORK."""
+    """
+    No critical log when DJ_STUDIO_NETWORK is correctly contained in STATION_OFFICE_NETWORK.
+    """
     conf = _make_conf(
         tmp_path,
         "Define KALX_DJ_STUDIO_NETWORK 10.0.1.0/24\n",

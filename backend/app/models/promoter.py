@@ -1,4 +1,6 @@
-"""Promoter model — an entity (company) that promotes shows and holds venue relationships."""
+"""
+Promoter model — an entity (company) that promotes shows and holds venue relationships.
+"""
 
 from datetime import datetime, timezone
 from sqlalchemy import Boolean, Column, Integer, String, Text, DateTime

@@ -220,7 +220,9 @@ def test_default_wheelchair_accessible_can_be_unknown_or_cleared(
 def test_venue_type_defaults_to_music_and_can_be_movie_theater(
     client: TestClient, test_promotions_staff
 ):
-    """A venue is a music venue unless set to a movie theater, with a default movie rating."""
+    """
+    A venue is a music venue unless set to a movie theater, with a default movie rating.
+    """
     headers = {"X-Forwarded-User": test_promotions_staff.email}
     create_response = client.post(
         "/api/venues",

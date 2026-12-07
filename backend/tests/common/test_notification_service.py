@@ -48,7 +48,9 @@ def _mock_smtp():
 
 
 def test_send_email_staging_tags_subject_and_body_for_webmaster():
-    """In staging, even a delivered (webmaster) email gets a [STAGING] subject and body notice."""
+    """
+    In staging, even a delivered (webmaster) email gets a [STAGING] subject and body notice.
+    """
     mock_smtp_cls, mock_smtp_instance = _mock_smtp()
 
     with (
