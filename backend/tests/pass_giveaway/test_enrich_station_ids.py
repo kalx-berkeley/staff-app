@@ -165,7 +165,7 @@ def test_client_caches_responses(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 
     calls = []
     monkeypatch.setattr(enrich, "REQUEST_INTERVAL_SECONDS", 0)
-    client = enrich.MusicBrainzClient(tmp_path / "cache.sqlite", "test")
+    client = enrich.MusicBrainzClient(tmp_path / "cache.sqlite", "me@example.com")
     monkeypatch.setattr(
         client._client,
         "get",
@@ -181,10 +181,14 @@ def test_client_caches_responses(tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 class _Response:
     """A stand-in httpx response."""
 
-    def __init__(self, status: int, retry_after: str = "") -> None:
+    def __init__(self, status: int, retry_after: str = "", **headers: str) -> None:
         self.status_code = status
         self.text = '{"ok": true}' if status == 200 else "{}"
-        self.headers = {"Retry-After": retry_after} if retry_after else {}
+        if retry_after:
+            headers["Retry-After"] = retry_after
+        self.headers = enrich.httpx.Headers(
+            {k.replace("_", "-"): v for k, v in headers.items()}
+        )
 
     def json(self) -> dict:
         return {"ok": True}
@@ -196,7 +200,7 @@ def _client_with(
     """A client whose GETs return (or raise) *outcomes* in turn, recording sleeps
     on a fake clock that only moves when the client sleeps."""
     monkeypatch.setattr(enrich, "REQUEST_INTERVAL_SECONDS", 0)
-    client = enrich.MusicBrainzClient(tmp_path / "cache.sqlite", "test")
+    client = enrich.MusicBrainzClient(tmp_path / "cache.sqlite", "me@example.com")
     sleeps: list[float] = []
     clock = [1000.0]
 
@@ -266,3 +270,212 @@ def test_client_slowdown_carries_over_to_later_urls(
     client.get("https://mb/b")
     client.get("https://mb/c")
     assert sleeps == pytest.approx([5, 4, 3.2])
+
+
+def _shed() -> _Response:
+    """A 503 from MusicBrainz shedding search load for everyone."""
+    return _Response(
+        503, retry_after="1", X_RateLimit_Zone="search", X_RateLimit_Who="search-shed"
+    )
+
+
+def test_client_retries_shed_requests_without_slowing_down(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A 503 for MusicBrainz being too busy for everyone is retried after
+    Retry-After, and later requests keep the usual pace."""
+    client, sleeps = _client_with(
+        tmp_path, monkeypatch, [_shed(), _shed(), _Response(200), _Response(200)]
+    )
+    client.get("https://mb/a")
+    client.get("https://mb/b")
+    assert sleeps == [1, 1]
+    assert client.outcomes == {"shed": 2, "ok": 2}
+
+
+def test_client_waits_longer_when_shedding_goes_on(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """After SHED_QUICK_RETRIES quick retries, the wait doubles up to its cap."""
+    quick = enrich.SHED_QUICK_RETRIES
+    client, sleeps = _client_with(
+        tmp_path, monkeypatch, [_shed()] * (quick + 8) + [_Response(200)]
+    )
+    assert client.get("https://mb/a") == {"ok": True}
+    assert sleeps == [1] * quick + [2, 4, 8, 16, 32, 60, 60, 60]
+
+
+def test_client_gives_up_when_shedding_lasts_too_long(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """One URL refused for longer than SHED_GIVE_UP_SECONDS stops the run."""
+    client, sleeps = _client_with(tmp_path, monkeypatch, [_shed()] * 100)
+    with pytest.raises(enrich.MusicBrainzUnavailable):
+        client.get("https://mb/a")
+    assert sum(sleeps) <= enrich.SHED_GIVE_UP_SECONDS
+
+
+def test_client_slows_down_when_our_ip_is_throttled(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A 503 for our own IP address's rate slows every later request."""
+    ip = _Response(503, retry_after="1", X_RateLimit_Zone="per-ip", X_RateLimit_Who="ip")
+    client, sleeps = _client_with(
+        tmp_path, monkeypatch, [ip, _Response(200), _Response(200)]
+    )
+    client.get("https://mb/a")
+    client.get("https://mb/b")
+    assert sleeps == pytest.approx([5, 4])
+    assert client.outcomes == {"ip": 1, "ok": 2}
+
+
+def test_client_stops_when_musicbrainz_refuses_the_user_agent(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A 403 for our User-Agent stops at once: retrying wouldn't help."""
+    client, _ = _client_with(
+        tmp_path, monkeypatch, [_Response(403, X_RateLimit_Who="ua-missing")]
+    )
+    with pytest.raises(enrich.MusicBrainzRefusedUserAgent):
+        client.get("https://mb/a")
+
+
+@pytest.mark.parametrize(
+    "zone, who, kind",
+    [
+        ("search", "search-shed", "shed"),
+        ("global", "global", "shed"),
+        ("per-ip", "", "ip"),
+        ("", "ua-missing", "user-agent"),
+        ("", "", "unknown"),
+    ],
+)
+def test_refusal_reason_reads_the_rate_limit_headers(
+    zone: str, who: str, kind: str
+) -> None:
+    """X-RateLimit-Zone and X-RateLimit-Who say which limit refused a request."""
+    headers = enrich.httpx.Headers(
+        {k: v for k, v in {"X-RateLimit-Zone": zone, "X-RateLimit-Who": who}.items() if v}
+    )
+    assert enrich.refusal_reason(503, headers).kind == kind
+
+
+def test_client_sends_its_user_agent(tmp_path: Path) -> None:
+    """Every request goes out with the script's MusicBrainz-format User-Agent."""
+    sent = []
+
+    def handler(request: "enrich.httpx.Request") -> "enrich.httpx.Response":
+        sent.append(request.headers["User-Agent"])
+        return enrich.httpx.Response(200, json={})
+
+    client = enrich.MusicBrainzClient(
+        tmp_path / "cache.sqlite",
+        "https://example.com/contact",
+        transport=enrich.httpx.MockTransport(handler),
+    )
+    client._interval = 0
+    client.get("https://mb/a")
+    expected = (
+        f"kalx-station-id-enrichment/{enrich.APP_VERSION} ( https://example.com/contact )"
+    )
+    assert sent == [expected]
+    assert client.sent_user_agent == expected
+
+
+@pytest.mark.parametrize("contact", ["", "test", "call me"])
+def test_client_refuses_a_user_agent_without_a_contact(
+    tmp_path: Path, contact: str
+) -> None:
+    """A contact that isn't a URL or email address doesn't make a valid User-Agent."""
+    with pytest.raises(ValueError):
+        enrich.MusicBrainzClient(tmp_path / "cache.sqlite", contact)
+
+
+def _search_client(
+    tmp_path: Path, found: dict[str, list[dict]], counts: dict[str, int] | None = None
+) -> tuple["enrich.MusicBrainzClient", list[str]]:
+    """A client whose searches are answered from *found* (query to artists),
+    ORed queries included, recording each query sent. *counts* overrides how
+    many artists MusicBrainz says a query found."""
+    counts = counts or {}
+    queries = []
+
+    def handler(request: "enrich.httpx.Request") -> "enrich.httpx.Response":
+        query = request.url.params["query"]
+        queries.append(query)
+        parts = [p.removeprefix("(").removesuffix(")") for p in query.split(" OR ")]
+        artists = [a for p in parts for a in found.get(p, [])]
+        count = sum(counts.get(p, len(found.get(p, []))) for p in parts)
+        return enrich.httpx.Response(200, json={"count": count, "artists": artists})
+
+    client = enrich.MusicBrainzClient(
+        tmp_path / "cache.sqlite",
+        "me@example.com",
+        transport=enrich.httpx.MockTransport(handler),
+    )
+    client._interval = 0
+    return client, queries
+
+
+def test_searches_are_batched_into_one_request(tmp_path: Path) -> None:
+    """Several titles' searches go out as one ORed request, and each title is
+    then enriched from it without searching again."""
+    client, queries = _search_client(
+        tmp_path,
+        {
+            '"Deerhoof"': [_artist("d1", "Deerhoof")],
+            '"Ride"': [_artist("r1", "Ride")],
+        },
+    )
+    rows = [_row("Deerhoof"), _row("Ride"), _row("Wilco")]
+    enrich.prefetch_all_searches(client, rows)
+    assert len([q for q in queries if " OR " in q]) == 1
+    sent = len(queries)
+    deerhoof = enrich.enrich_row(client.get, rows[0])
+    assert deerhoof["musicbrainz_id"] == "d1"
+    assert enrich.enrich_row(client.get, rows[1])["musicbrainz_id"] == "r1"
+    assert enrich.enrich_row(client.get, rows[2])["musicbrainz_id"] == ""
+    assert len(queries) == sent
+
+
+def test_batched_results_go_only_to_the_names_they_match(tmp_path: Path) -> None:
+    """An artist found by one search in a batch isn't a candidate for another."""
+    client, _ = _search_client(
+        tmp_path,
+        {'"Nemesis"': [_artist("n1", "Nemesis")], '"Ride"': [_artist("r1", "Ride")]},
+    )
+    enrich.prefetch_searches(client, [("Nemesis", True), ("Ride", True)])
+    assert [c.id for c in enrich.search_candidates(client.get, "Ride")] == ["r1"]
+
+
+def test_a_batch_that_found_too_much_is_split(tmp_path: Path) -> None:
+    """When MusicBrainz found more than it returned, the batch is split in two."""
+    client, queries = _search_client(
+        tmp_path,
+        {'"Deerhoof"': [_artist("d1", "Deerhoof")], '"The"': [_artist("t1", "The")]},
+        counts={'"The"': 500},
+    )
+    enrich.prefetch_searches(client, [("Deerhoof", True), ("The", True)])
+    assert queries == ['("Deerhoof") OR ("The")', '"Deerhoof"', '"The"']
+    assert [c.id for c in enrich.search_candidates(client.get, "The")] == ["t1"]
+    assert len(queries) == 3
+
+
+def test_word_searches_are_batched_for_titles_with_no_phrase_match(tmp_path: Path) -> None:
+    """The word search fallback is batched too, only for titles whose phrase
+    searches all found nothing."""
+    client, queries = _search_client(
+        tmp_path,
+        {
+            "Charlotte AND Adig*": [_artist("c1", "Charlotte Adigéry", "Person")],
+            '"Deerhoof"': [_artist("d1", "Deerhoof")],
+        },
+    )
+    rows = [_row("Adig\ufffdry, Charlotte & Bolis Pupul"), _row("Deerhoof")]
+    enrich.prefetch_all_searches(client, rows)
+    word_batches = [q for q in queries if "AND" in q]
+    assert len(word_batches) == 1
+    assert "Deerhoof AND" not in word_batches[0]
+    sent = len(queries)
+    assert enrich.enrich_row(client.get, rows[0])["musicbrainz_id"] == "c1"
+    assert len(queries) == sent
