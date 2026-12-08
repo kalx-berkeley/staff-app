@@ -611,6 +611,7 @@ Client
 | `FEATURE_BIN_SHEET_ID` | Google Sheet ID for the KALX feature bin (new-arrivals) list | — (feature bin sync is disabled if unset) |
 | `FEATURE_BIN_SHEET_GID` | Worksheet `gid` of the sheet's "Currently Active Titles by Date" tab (only releases in the bin now) | — (feature bin sync is disabled if unset) |
 | `KALX_LIVE_CALENDAR_ID` | Google Calendar ID for the KALX Live! performance schedule | — (KALX Live! sync is disabled if unset) |
+| `CALLER_ID_ENABLED` | Whether the DJ pages on the DJ studio network connect to the studio agent for caller ID. Turn it on once the agent is installed and calibrated (`docs/pass-giveaway/studio-agent.md`) | `false` |
 
 Note: CORS is same-origin in production (frontend and API are both on `staff.kalx.berkeley.edu`), so `CORS_ORIGINS` only matters for local development.
 

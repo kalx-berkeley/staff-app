@@ -93,6 +93,7 @@ def get_current_user(
                 is_dj_network=is_dj,
                 is_station_office_network=is_station_office,
                 is_staging=is_staging,
+                caller_id_enabled=settings.caller_id_enabled,
             )
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -152,6 +153,7 @@ def get_current_user(
                         is_dj_network=True,
                         is_station_office_network=True,
                         is_staging=is_staging,
+                        caller_id_enabled=settings.caller_id_enabled,
                         real_email=x_forwarded_user,
                         real_name=real_name,
                         is_impersonating_dj_network=True,
@@ -168,6 +170,7 @@ def get_current_user(
                         is_dj_network=False,
                         is_station_office_network=True,
                         is_staging=is_staging,
+                        caller_id_enabled=settings.caller_id_enabled,
                         real_email=x_forwarded_user,
                         real_name=real_name,
                         is_impersonating_station_office_network=True,
@@ -238,6 +241,7 @@ def get_current_user(
         is_staging=is_staging,
         workforms_enabled=settings.workforms_enabled,
         directory_enabled=settings.directory_enabled,
+        caller_id_enabled=settings.caller_id_enabled,
         impersonating_email=impersonating_email,
         is_impersonating_dj_network=is_impersonating_dj_network,
         is_impersonating_station_office_network=is_impersonating_station_office_network,

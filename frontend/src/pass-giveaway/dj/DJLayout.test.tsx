@@ -31,6 +31,7 @@ const guest = (network: 'dj' | 'station_office') => ({
   role: 'dj',
   is_dj_network: network === 'dj',
   is_station_office_network: network === 'station_office',
+  caller_id_enabled: true,
 });
 
 const renderAt = (path: string) =>
@@ -97,6 +98,12 @@ describe('DJLayout', () => {
 
     it('is off when impersonating the studio anywhere but staging', async () => {
       auth.user = { ...guest('dj'), is_impersonating_dj_network: true, is_staging: false };
+      await renderAt('/dj/shows');
+      expect(prohibitedCallersAPI.list).not.toHaveBeenCalled();
+    });
+
+    it('is off until CALLER_ID_ENABLED is on', async () => {
+      auth.user = { ...guest('dj'), caller_id_enabled: false };
       await renderAt('/dj/shows');
       expect(prohibitedCallersAPI.list).not.toHaveBeenCalled();
     });

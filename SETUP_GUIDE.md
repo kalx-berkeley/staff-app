@@ -355,6 +355,7 @@ nano ~/staff-app-production/backend/.env
 | `EMAIL_FROM_NAME` | Optional; defaults to `KALX Staff App` |
 | `SITE_ADMIN_EMAILS` | Optional extra site admins, comma-separated |
 | `WORKFORMS_ENABLED`, `DIRECTORY_ENABLED` | `true` or `false` |
+| `CALLER_ID_ENABLED` | `true` once the studio agent is installed; see `docs/pass-giveaway/studio-agent.md` |
 | `FEATURE_BIN_SHEET_ID`, `FEATURE_BIN_SHEET_GID`, `KALX_LIVE_CALENDAR_ID` | Optional; see the maintainers for the values |
 | `APP_VERSION` | Leave it out: deploys set it |
 

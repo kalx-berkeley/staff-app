@@ -27,9 +27,12 @@ const DJLayout = () => {
   // only a page really in the studio connects. On staging, a site admin
   // impersonating the studio network connects too, to try caller ID with the
   // agent's simulated lines on their own computer
-  // (docs/pass-giveaway/studio-agent.md, "Trying it on staging").
+  // (docs/pass-giveaway/studio-agent.md, "Trying it on staging"). Nothing
+  // connects until CALLER_ID_ENABLED is on, once the agent is installed.
   const inDjStudio =
-    !!user?.is_dj_network && (!user.is_impersonating_dj_network || !!user.is_staging);
+    !!user?.caller_id_enabled &&
+    !!user.is_dj_network &&
+    (!user.is_impersonating_dj_network || !!user.is_staging);
 
   // The giveaway page's outcome is only for the show page it returns to. If
   // the DJ goes anywhere else, a later visit to that show mustn't see it.

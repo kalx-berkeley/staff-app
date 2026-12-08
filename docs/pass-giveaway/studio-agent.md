@@ -41,6 +41,26 @@ isn't trusted: run the installed agent with `install --trust-ca`.
 Updating is the same command. It keeps the CA, the config and the
 calibration. `--domain-suffix` can be left out after the first install.
 
+## Turning caller ID on
+
+The DJ pages connect to the agent only when `CALLER_ID_ENABLED=true` is in
+the environment's `backend/.env` (off by default), so a release can go out
+before the agent is installed. With it off, the pages never connect to
+`localhost` and report nothing, so there's no "agent unreachable" email. The
+abusive callers list works either way.
+
+The first time, at the studio:
+
+1. Install the agent (above) and calibrate the lines (below).
+2. Try it on staging, where it's on: open a show's giveaway page on the
+   studio Mac and call each line. The calls show in **Recent calls**, and
+   staging's KALX Staff Admin → **Studio Caller ID** says it's working.
+3. Add `CALLER_ID_ENABLED=true` to production's `backend/.env`, restart its
+   backend (`systemctl --user restart staff-app-backend-production`), and
+   reload the DJ pages.
+
+To turn it off again, set it to `false` and restart the backend.
+
 ## Calibrating the lines
 
 The agent needs to know which modem is line 1 and which is line 2. With
@@ -115,7 +135,8 @@ The browser has to trust the CA in `--data-dir` (`ca.pem`). Playwright's
 ## Trying it on staging
 
 A site admin can try caller ID on the staging site from their own computer,
-with the simulated lines:
+with the simulated lines (staging's `backend/.env` needs
+`CALLER_ID_ENABLED=true`):
 
 1. Run the agent with simulated modems, allowing the staging site (replace
    the suffix), and trust its CA once so the browser accepts

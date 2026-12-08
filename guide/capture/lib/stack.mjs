@@ -66,6 +66,8 @@ export async function startBackend() {
         SPINITRON_API_KEY: 'guide-placeholder',
         // Nothing listens there, so no email goes anywhere
         LOCAL_SMTP_PORT: '2',
+        // The caller ID clips' DJ pages connect to the simulated studio agent
+        CALLER_ID_ENABLED: 'true',
         STAFF_PHOTO_DIR: path.join(work, 'photos'),
         VENUE_LOGO_DIR: path.join(work, 'logos'),
       },

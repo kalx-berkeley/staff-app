@@ -52,6 +52,12 @@ class Settings(BaseSettings):
     # Airtable syncs, and its home page card. Off by default; deploy.yml turns
     # it on in staging only while the sub-site is under construction.
     workforms_enabled: bool = False
+    # Whether the DJ pages on the DJ studio network connect to the studio agent
+    # for caller ID (docs/pass-giveaway/studio-agent.md). Off by default, so
+    # releases can go out before the agent is installed and calibrated: with
+    # it off, the pages never connect to localhost or report the agent's
+    # status. The abusive callers list works either way.
+    caller_id_enabled: bool = False
     # KALX Workforms: a month's workform is due by the end of this day of the
     # following month (Pacific time); later submissions are marked late.
     workforms_deadline_day: int = 5

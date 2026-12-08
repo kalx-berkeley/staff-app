@@ -85,5 +85,7 @@ jobs:
           on && /^## / { exit }
           on { print }
         ' CHANGELOG.md > notes.md
+        # Never "Latest": production deploys the latest release
+        # (deploy/fetch.py), which must stay the app's
         gh release create "$GITHUB_REF_NAME" dist/* \
-          --title "Studio Agent $version" --notes-file notes.md
+          --title "Studio Agent $version" --notes-file notes.md --latest=false

@@ -263,6 +263,28 @@ def test_get_current_user_dj_network_unauthenticated(client: TestClient):
     assert data["profile"] is None
 
 
+@pytest.mark.parametrize("enabled", [False, True])
+def test_get_current_user_caller_id_enabled(client: TestClient, monkeypatch, enabled):
+    """
+    The DJ studio's guest pages and signed-in users both learn whether caller
+    ID is on, so the DJ pages connect to the studio agent only when it is.
+    """
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "caller_id_enabled", enabled)
+    guest = client.get("/api/users/me", headers={"X-Forwarded-For": "192.168.1.5"})
+    signed_in = client.get(
+        "/api/users/me",
+        headers={
+            "X-Forwarded-User": "stranger@example.com",
+            "X-Forwarded-For": "192.168.1.5",
+        },
+    )
+
+    assert guest.json()["caller_id_enabled"] is enabled
+    assert signed_in.json()["caller_id_enabled"] is enabled
+
+
 def test_get_current_user_outside_dj_network_unauthenticated(client: TestClient):
     """
     Signed out outside the trusted networks (an expired session): 401, so the
@@ -284,6 +306,7 @@ def test_get_current_user_impersonating_dj_network_only(
     from app.models.impersonation_session import ImpersonationSession
 
     monkeypatch.setattr(config.settings, "environment", "staging")
+    monkeypatch.setattr(config.settings, "caller_id_enabled", True)
 
     _make_promotions_staff(db, "promo@example.com", "Promo User", "555-1234")
     db.add(
@@ -306,6 +329,8 @@ def test_get_current_user_impersonating_dj_network_only(
     assert data["is_dj_network"] is True
     assert data["real_email"] == "promo@example.com"
     assert data["is_impersonating_dj_network"] is True
+    # So a site admin can try caller ID on staging
+    assert data["caller_id_enabled"] is True
 
 
 def test_get_profile_promotions(client: TestClient, db: Session):

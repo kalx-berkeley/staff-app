@@ -39,6 +39,8 @@ export interface UserResponse {
   is_station_office_network: boolean;
   is_staging?: boolean;
   workforms_enabled?: boolean;
+  /** Whether the DJ pages connect to the studio agent (CALLER_ID_ENABLED) */
+  caller_id_enabled?: boolean;
   directory_enabled?: boolean;
   impersonating_email?: string | null;
   is_impersonating_dj_network?: boolean;

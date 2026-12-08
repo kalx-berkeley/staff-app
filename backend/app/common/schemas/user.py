@@ -55,6 +55,8 @@ class UserInfo(BaseModel):
     workforms_enabled: bool = False
     # Whether the KALX Staff Directory sub-site is on (settings.directory_enabled)
     directory_enabled: bool = False
+    # Whether the DJ pages connect to the studio agent (settings.caller_id_enabled)
+    caller_id_enabled: bool = False
     impersonating_email: str | None = None
     is_impersonating_dj_network: bool = False
     is_impersonating_station_office_network: bool = False

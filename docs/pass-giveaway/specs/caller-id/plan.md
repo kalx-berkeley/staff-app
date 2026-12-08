@@ -88,6 +88,7 @@ Rejected alternatives, and why:
 | 30 | Order | Four slices, below. |
 | 31 | What counts as a DJ's own note | A note belongs to the on-air identity that wrote it, persona or specialty show; any DJ with that current identity can edit or delete it. Changing an entry's number is admin-only. Deleting the last note removes the entry (soft delete). |
 | 32 | Cert renewal | The install script creates a 10-year CA; its private key stays in the agent's Application Support folder, readable only by the logged-in user. The agent issues itself an 800-day `localhost` cert (macOS's 825-day limit) and replaces it 30 days before expiry. Reinstalling keeps the CA, so no second keychain prompt. |
+| 33 | Turning it on | `CALLER_ID_ENABLED` (off by default) decides whether the DJ pages connect to the agent, so releases can go out before the agent is installed. Turned on in production by editing `.env` at the studio, once the agent works. The abusive callers list, Calls tab and Studio Caller ID don't depend on it. |
 | 33 | Call counts on the admin page | Added in slice 4, with the call log. |
 
 ## Studio agent (`studio-agent/`)
