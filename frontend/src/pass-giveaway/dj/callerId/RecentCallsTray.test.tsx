@@ -105,13 +105,14 @@ describe('RecentCallsTray', () => {
     expect(screen.getByText('⚠️ Won recently')).toBeInTheDocument();
   });
 
-  it('marks staff callers', async () => {
+  it("marks staff callers, who can't be marked as abusive", async () => {
     await renderAndSettle(
       withCallerId(<RecentCallsTray venueId={1} showId={2} onFill={vi.fn()} />, {
         calls: [pageCall({ id: 'a' }, [{ name: 'Alex Kim', dj_names: [] }])],
       }),
     );
     expect(screen.getByText('👤 Alex Kim')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /as abusive/ })).not.toBeInTheDocument();
   });
 
   it("never fills in a prohibited caller's number", async () => {

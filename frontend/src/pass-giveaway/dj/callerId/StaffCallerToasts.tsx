@@ -1,8 +1,6 @@
 import { useCallerId } from './callerIdContext';
 import { djNamesLabel, lineLabel } from './callerDisplay';
 import { useSharedDismissals } from './sharedDismissals';
-import { callerNumberKey } from './protocol';
-import MarkAbusiveButton from './MarkAbusiveButton';
 import type { StaffCaller } from '../../types';
 
 const staffLabel = (staff: StaffCaller) =>
@@ -11,7 +9,8 @@ const staffLabel = (staff: StaffCaller) =>
 /**
  * A toast on every DJ page while a current staff member's number is ringing
  * (caller ID decision 17). It closes when the call stops ringing, or when
- * dismissed in any DJ window.
+ * dismissed in any DJ window. It has no "Mark as abusive": staff aren't
+ * abusive callers.
  */
 const StaffCallerToasts = () => {
   const { calls } = useCallerId();
@@ -38,7 +37,6 @@ const StaffCallerToasts = () => {
             <strong>{lineLabel(call.line)}:</strong>{' '}
             {call.staff!.map(staffLabel).join(' or ')}, KALX staff
           </p>
-          {!call.prohibited && callerNumberKey(call) && <MarkAbusiveButton number={callerNumberKey(call)!} />}
         </div>
       ))}
     </div>

@@ -56,7 +56,8 @@ function frequentCallerText(result: WinnerEligibility): string {
  * tap fills Winner Phone; nothing is ever filled by itself, since the winner
  * may not be a recent caller or may give another number. A caller who won
  * here too recently gets an amber notice, and a prohibited (abusive) caller
- * is red and can't be filled in. Any other number can be marked as abusive.
+ * is red and can't be filled in. Any other number, except a staff member's,
+ * can be marked as abusive.
  * Hidden when the studio agent isn't connected.
  */
 const RecentCallsTray = ({ venueId, showId, onFill, disabled }: RecentCallsTrayProps) => {
@@ -162,7 +163,8 @@ const RecentCallsTray = ({ venueId, showId, onFill, disabled }: RecentCallsTrayP
                 ) : (
                   <div className={className}>{details}</div>
                 )}
-                {number && !call.prohibited && <MarkAbusiveButton number={number} disabled={disabled} />}
+                {/* Staff aren't abusive callers */}
+                {number && !call.prohibited && !staff && <MarkAbusiveButton number={number} disabled={disabled} />}
               </li>
             );
           })}

@@ -15,6 +15,7 @@ describe('StaffCallerToasts', () => {
     );
     expect(screen.getByRole('status')).toHaveTextContent('👤 Line 2: Alex Kim (DJ Alexa, Lexi), KALX staff');
     expect(screen.getAllByRole('button', { name: 'Dismiss' })).toHaveLength(1);
+    expect(screen.queryByRole('button', { name: /as abusive/ })).not.toBeInTheDocument();
   });
 
   it('goes away when the call stops ringing', async () => {
