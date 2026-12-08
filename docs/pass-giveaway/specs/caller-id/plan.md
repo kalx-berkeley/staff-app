@@ -70,7 +70,7 @@ Rejected alternatives, and why:
 | 12 | Language | Go. |
 | 13 | Install and update | An install script downloads the right binary (Intel or Apple silicon) from GitHub Releases with `curl` (no Gatekeeper quarantine), sets up the CA and keychain trust, writes a **LaunchAgent** plist (runs only while a user is logged in) and starts it. Updating means running the script again. No self-update. |
 | 14 | Status reporting | DJ pages report agent unreachable, modem disconnected, agent too old, and the agent's version. The backend stores the current state; a change that lasts 5 minutes writes one audit log entry and sends one email to `webmaster_email`, and the same when it changes back. |
-| 15 | Prohibited warning on the giveaway page | No overlay. A red banner at the top while the call rings: "🚫 Line 2: abusive caller, don't answer", with the latest note and "Show all notes" and "Add a note" links. The tray row is red with no fill button. Same alert sound. |
+| 15 | Prohibited warning on the giveaway page | No overlay and no banner (a banner at the top pushed the form down, partly off the screen): the tray row is red, "🚫 Abusive caller", with no fill button. Same alert sound. |
 | 16 | Frequent-caller notice | Amber, next to the tray, from `check-winner` with the incoming number: "⚠️ Line 1: Jane Doe won passes to *Band X at The Venue* (Nov 30). Not eligible here until Dec 30." "(linked number)" when the win was under a linked number. The name is from the most recent winning record. Stays while the call is in the tray; the row gets a ⚠️ badge. Never blocks; the form's own ineligible warning and override still apply. |
 | 17 | Staff callers | Current staff only (Active or 🆕). Blue corner toast, "👤 Line 1: Alex Kim (DJ Alexa), KALX staff", closing when the call ends. The lookup returns only the name and DJ names, never contact details, and only to the DJ studio network (guest allowlist and `SECURITY.md`). |
 | 18 | Winners' caller ID | Recorded when the DJ filled Winner Phone from the tray (kept even if they then edit the number), or when a typed number exactly matches a call in the tray. Otherwise empty. |
@@ -80,8 +80,8 @@ Rejected alternatives, and why:
 | 22 | Agent releases | Agent tests run only when `studio-agent/` changes. A `studio-agent-v*` tag builds both macOS binaries and attaches them to a GitHub Release (the repo is public). The agent has its own changelog in `studio-agent/`, separate from `CHANGELOG.md`. |
 | 23 | Compatibility | Messages carry a protocol version. The page accepts the same major version and ignores unknown fields. A different major version is treated as caller ID off and reported as "agent too old". The agent stays a simple pipe; the 8-second call end stays in the agent because it's about the modems. The backend holds the agent version it expects; KALX Staff Admin shows when an update is available. |
 | 24 | Recent calls across pages | The agent keeps the last 15 minutes of calls in memory and sends them to each page on connect, so every window and reload shows the same tray. |
-| 25 | Tray details | Up to 5 calls from the last 15 minutes, newest first. Shows `NAME` as "Caller ID name" when present. Directly above Winner Phone, inside the winner form. Hidden when the agent isn't connected. |
-| 26 | Several windows, several calls | Dismissing applies to every window (`BroadcastChannel`). Overlay cards stack by line; staff toasts stack in their corner; on the giveaway page, prohibited banners stack at the top and frequent-caller notices next to the tray. |
+| 25 | Tray details | Each line's latest call from the last 15 minutes, newest first: a new call on a line replaces the older ones (calls on an uncalibrated "Line ?" modem all stay, up to 5). Shows `NAME` as "Caller ID name" when present. Directly above Winner Phone, inside the winner form. Hidden when the agent isn't connected. |
+| 26 | Several windows, several calls | Dismissing applies to every window (`BroadcastChannel`). Overlay cards stack by line; staff toasts stack in their corner; on the giveaway page, frequent-caller notices stack next to the tray. |
 | 27 | DJ note editing | DJs can edit or delete notes written by their current on-air identity. |
 | 28 | Expiry and matching | Entries never expire. US numbers stored as 10 digits (a leading `1` stripped); other numbers matched exactly. The admin page shows each entry's call count and last call (from slice 4). |
 | 29 | Staging | Works with the agent. Its status changes write the audit log but never email. Its call log is staging data. |
@@ -120,7 +120,7 @@ Rejected alternatives, and why:
   pages the current and recent calls. It looks each number up once per call:
   prohibited (preloaded list, no request), staff (lookup endpoint) and, on the
   giveaway page, `check-winner` for the show.
-- **Notices**: overlay (7), giveaway banner (15), frequent-caller notice (16),
+- **Notices**: overlay (7), giveaway tray row (15), frequent-caller notice (16),
   staff toast (17), stacking and shared dismissal (26).
 - **Tray** (10, 25): in `PassGiveawayForm`, above Winner Phone. Remembers which
   call filled the field, for 18.
@@ -138,7 +138,7 @@ the agent's simulate mode.
    script, release workflow), `CallerIdProvider`, the tray with autofill, the
    frequent-caller notice and the staff toast.
 2. **Prohibited list**: the model, the DJ "Abusive callers" page, the
-   Promotions → Admin page, the overlay and giveaway banner, and "Mark as
+   Promotions → Admin page, the overlay and red giveaway tray row, and "Mark as
    abusive".
 3. **Winners' caller ID**: the new `on_air_winners` columns (18) and the "same
    caller ID" linked-caller suggestions (19).

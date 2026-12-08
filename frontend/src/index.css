@@ -4933,17 +4933,6 @@ button.recent-call:disabled {
   font-size: 0.95rem;
 }
 
-.prohibited-banners {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-  margin-bottom: 1rem;
-}
-
-.prohibited-call-banner {
-  background: #fdecea;
-}
-
 /* Abusive Callers: the DJ page and Promotions → Admin */
 .abusive-callers-intro {
   max-width: 48rem;

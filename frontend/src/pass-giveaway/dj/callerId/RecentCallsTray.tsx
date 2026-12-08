@@ -7,7 +7,7 @@ import { callAgeLabel, callerNumberLabel, lineLabel } from './callerDisplay';
 import { callerNumberKey } from './protocol';
 import MarkAbusiveButton from './MarkAbusiveButton';
 
-/** The most calls the tray shows. */
+/** The most calls the tray shows (only uncalibrated "Line ?" calls can pile up). */
 export const TRAY_CALLS = 5;
 const AGE_REFRESH_MS = 30 * 1000;
 
@@ -17,6 +17,21 @@ interface RecentCallsTrayProps {
   /** Fill Winner Phone with a call's 10-digit number (`call.phone`) */
   onFill: (call: CallerIdCall) => void;
   disabled?: boolean;
+}
+
+/**
+ * Each line's latest call, from calls newest first: once a line has a newer
+ * caller, its older calls are gone. Calls on an uncalibrated modem (no line)
+ * can't be told apart, so they all stay.
+ */
+function latestCallPerLine(calls: CallerIdCall[]): CallerIdCall[] {
+  const seen = new Set<number>();
+  return calls.filter((call) => {
+    if (call.line === null) return true;
+    if (seen.has(call.line)) return false;
+    seen.add(call.line);
+    return true;
+  });
 }
 
 const shortDate = (date: string) => formatCalendarDate(date, { month: 'short', day: 'numeric' });
@@ -36,7 +51,8 @@ function frequentCallerText(result: WinnerEligibility): string {
 
 /**
  * The giveaway page's recent calls, above Winner Phone (caller ID decisions
- * 10, 16 and 25): up to 5 calls from the last 15 minutes, newest first. A
+ * 10, 16 and 25): each line's latest call from the last 15 minutes, newest
+ * first (so an older caller on a line goes once someone newer rings it). A
  * tap fills Winner Phone; nothing is ever filled by itself, since the winner
  * may not be a recent caller or may give another number. A caller who won
  * here too recently gets an amber notice, and a prohibited (abusive) caller
@@ -48,7 +64,7 @@ const RecentCallsTray = ({ venueId, showId, onFill, disabled }: RecentCallsTrayP
   const [eligibility, setEligibility] = useState<Map<string, WinnerEligibility>>(new Map());
   const [now, setNow] = useState(() => Date.now());
 
-  const shown = calls.slice(0, TRAY_CALLS);
+  const shown = latestCallPerLine(calls).slice(0, TRAY_CALLS);
 
   // Check each caller's number against this show's win limit, once
   const phones = [...new Set(shown.map((c) => c.phone).filter((p): p is string => !!p))];

@@ -41,11 +41,9 @@ describe('ProhibitedCallerAlerts', () => {
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
   });
 
-  it('is a banner on the giveaway page, so passes can still be given away', async () => {
-    await renderAt('/dj/shows/3/giveaway');
-    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(screen.getByRole('alert')).toHaveTextContent("Line 2: abusive caller, don't answer");
-    expect(screen.queryByRole('button', { name: 'Dismiss' })).not.toBeInTheDocument();
+  it('shows nothing on the giveaway page, where Recent calls warns instead', async () => {
+    const { container } = await renderAt('/dj/shows/3/giveaway');
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('goes away when the phone stops ringing', async () => {

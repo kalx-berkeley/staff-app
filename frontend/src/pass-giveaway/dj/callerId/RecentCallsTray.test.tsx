@@ -58,8 +58,25 @@ describe('RecentCallsTray', () => {
     expect(screen.getByText('Waiting for caller ID…')).toBeInTheDocument();
   });
 
-  it('shows at most five calls', async () => {
-    const calls = Array.from({ length: 7 }, (_, i) => pageCall({ id: `c${i}`, number: `41555500${10 + i}` }));
+  it("shows only each line's latest call", async () => {
+    const calls = [
+      pageCall({ id: 'new2', line: 2, number: '4155550002' }),
+      pageCall({ id: 'new1', line: 1, number: '4155550001', ended_at: minutesAgo(1) }),
+      pageCall({ id: 'old2', line: 2, number: '4155550022', ended_at: minutesAgo(3) }),
+      pageCall({ id: 'old1', line: 1, number: '4155550011', ended_at: minutesAgo(5) }),
+    ];
+    await renderAndSettle(withCallerId(<RecentCallsTray venueId={1} showId={2} onFill={vi.fn()} />, { calls }));
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.getByText('(415) 555-0002')).toBeInTheDocument();
+    expect(screen.getByText('(415) 555-0001')).toBeInTheDocument();
+    expect(screen.queryByText('(415) 555-0022')).not.toBeInTheDocument();
+    expect(screen.queryByText('(415) 555-0011')).not.toBeInTheDocument();
+  });
+
+  it('shows at most five calls from an uncalibrated modem', async () => {
+    const calls = Array.from({ length: 7 }, (_, i) =>
+      pageCall({ id: `c${i}`, line: null, number: `41555500${10 + i}` }),
+    );
     await renderAndSettle(withCallerId(<RecentCallsTray venueId={1} showId={2} onFill={vi.fn()} />, { calls }));
     expect(screen.getAllByRole('listitem')).toHaveLength(5);
   });

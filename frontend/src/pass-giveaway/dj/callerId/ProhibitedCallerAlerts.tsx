@@ -18,12 +18,10 @@ const noteCount = (caller: ProhibitedCaller) =>
 /** One ringing prohibited call: its line, number and latest note. */
 const ProhibitedCallCard = ({
   call,
-  variant,
   onDismiss,
 }: {
   call: CallerIdCall;
-  variant: 'overlay' | 'banner';
-  onDismiss?: () => void;
+  onDismiss: () => void;
 }) => {
   const { refreshProhibited } = useCallerId();
   const caller = call.prohibited!;
@@ -32,7 +30,7 @@ const ProhibitedCallCard = ({
   const [latest, ...earlier] = caller.notes;
 
   return (
-    <div className={`prohibited-call prohibited-call-${variant}`}>
+    <div className="prohibited-call prohibited-call-overlay">
       <p className="prohibited-call-heading">
         {lineLabel(call.line)}: abusive caller, don't answer
       </p>
@@ -67,11 +65,9 @@ const ProhibitedCallCard = ({
         />
       ) : (
         <div className="prohibited-call-actions">
-          {onDismiss && (
-            <button type="button" className="btn-primary" onClick={onDismiss}>
-              Dismiss
-            </button>
-          )}
+          <button type="button" className="btn-primary" onClick={onDismiss}>
+            Dismiss
+          </button>
           <button type="button" className="btn-secondary" onClick={() => setAdding(true)}>
             Add a note
           </button>
@@ -88,11 +84,11 @@ const ProhibitedCallCard = ({
 
 /**
  * The warning while a prohibited (abusive) caller's number rings (caller ID
- * decisions 7, 15 and 26). On the giveaway page it's a red banner at the
- * top, so the DJ can still give passes away; on every other DJ page it's a
- * large card over the dimmed page. It closes when the phone stops ringing,
- * or the overlay when dismissed (in every window). A short alert sounds once
- * per call.
+ * decisions 7, 15 and 26): a large card over the dimmed page. It closes
+ * when the phone stops ringing, or when dismissed (in every window). A short
+ * alert sounds once per call, on every DJ page. The giveaway page shows no
+ * card: the caller is red in its Recent calls, so the page doesn't move while
+ * the DJ gives passes away.
  */
 const ProhibitedCallerAlerts = () => {
   const { calls } = useCallerId();
@@ -113,17 +109,7 @@ const ProhibitedCallerAlerts = () => {
     }
   }, [ringingKey]);
 
-  if (ringing.length === 0) return null;
-
-  if (GIVEAWAY_PATH.test(pathname)) {
-    return (
-      <div className="prohibited-banners" role="alert">
-        {ringing.map((call) => (
-          <ProhibitedCallCard key={call.id} call={call} variant="banner" />
-        ))}
-      </div>
-    );
-  }
+  if (ringing.length === 0 || GIVEAWAY_PATH.test(pathname)) return null;
 
   const shown = ringing.filter((c) => !dismissed.has(c.id));
   if (shown.length === 0) return null;
@@ -131,7 +117,7 @@ const ProhibitedCallerAlerts = () => {
     <div className="prohibited-overlay">
       <div className="prohibited-overlay-cards" role="alertdialog" aria-label="Abusive caller">
         {shown.map((call) => (
-          <ProhibitedCallCard key={call.id} call={call} variant="overlay" onDismiss={() => dismiss(call.id)} />
+          <ProhibitedCallCard key={call.id} call={call} onDismiss={() => dismiss(call.id)} />
         ))}
       </div>
     </div>

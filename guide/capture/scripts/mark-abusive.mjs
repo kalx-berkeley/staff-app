@@ -1,5 +1,5 @@
 // Marking a caller as abusive from the giveaway page's Recent calls: the
-// call turns red, and a banner warns about it without blocking the page.
+// call turns red and is marked as an abusive caller.
 import { showId } from '../lib/flows.mjs';
 
 export default {
@@ -19,9 +19,8 @@ export default {
     const dialog = page.getByRole('dialog', { name: 'Mark as abusive' });
     await s.type(dialog.getByLabel('Why to avoid this caller'), 'Yelled at the DJ when they lost.');
     await s.click(dialog.getByRole('button', { name: 'Mark as abusive' }));
-    const banner = page.getByRole('alert').filter({ hasText: 'abusive caller' });
-    await banner.waitFor();
-    await s.highlight(tray.locator('.recent-call-prohibited'), 1500);
-    await s.highlight(banner, 2500);
+    const row = tray.locator('.recent-call-prohibited');
+    await row.getByText('🚫 Abusive caller').waitFor();
+    await s.highlight(row, 2500);
   },
 };
