@@ -6,6 +6,23 @@ The format is based on [Common Changelog](https://common-changelog.org/).
 
 ---
 
+## [1.25.0] - 2026-12-08
+
+### Added
+
+- Show caller ID for the two studio phone lines on the DJ pages, from a new studio agent on the DJ studio Mac. A show's giveaway page lists each line's latest call from the last 15 minutes above Winner Phone, where a tap fills in the number and a caller who won here too recently gets an amber notice. A box on every DJ page names a KALX staff member who's calling. Caller ID stays off until the new `CALLER_ID_ENABLED` setting is turned on, so it can be switched on once the agent is installed ([dbb236f](https://github.com/kalx-berkeley/staff-app/commit/dbb236f)), ([be5c138](https://github.com/kalx-berkeley/staff-app/commit/be5c138)), ([69fcfda](https://github.com/kalx-berkeley/staff-app/commit/69fcfda)), ([167f454](https://github.com/kalx-berkeley/staff-app/commit/167f454))
+- Add an abusive callers list. When a number on it rings, the DJ pages warn the DJ not to answer (on the giveaway page, the caller is red in Recent calls instead), DJs can mark a caller as abusive and add notes, and site and promotions admins keep the list in Promotions → Admin ([5028ffa](https://github.com/kalx-berkeley/staff-app/commit/5028ffa)), ([69fcfda](https://github.com/kalx-berkeley/staff-app/commit/69fcfda))
+- Record the number each winner called from, and suggest linking winners who share a caller ID in Promotions → Admin's linked callers ([5215198](https://github.com/kalx-berkeley/staff-app/commit/5215198))
+- Add a Calls tab to KALX Staff Analytics (calls per day and hour by line, abusive callers' calls, private and unavailable numbers, and winners filled in from caller ID), show the studio agent's status in KALX Staff Admin, and email the webmaster when caller ID stops working for 5 minutes ([1838c19](https://github.com/kalx-berkeley/staff-app/commit/1838c19))
+- Let site admins restrict a venue's or promoter's contacts to its promotions reps and site admins. Everyone else gets no contacts and can't change them or its reps ([d8e9ad3](https://github.com/kalx-berkeley/staff-app/commit/d8e9ad3))
+- Filter KALX Staff Admin's audit log by role ([dadd6cb](https://github.com/kalx-berkeley/staff-app/commit/dadd6cb))
+- Let site admins try caller ID on staging with the studio agent's simulated phone lines, by impersonating the DJ studio network ([4da8378](https://github.com/kalx-berkeley/staff-app/commit/4da8378))
+- Add a KALX Staff Guide page on the DJ studio's Dock icons that set up browser windows ([45c102c](https://github.com/kalx-berkeley/staff-app/commit/45c102c))
+
+### Changed
+
+- Retry MusicBrainz 5xx errors in `backend/scripts/enrich_station_ids.py`, slow every request after a failure, and base its time-left estimate on recent titles ([d52ae2a](https://github.com/kalx-berkeley/staff-app/commit/d52ae2a)), ([2ef1e21](https://github.com/kalx-berkeley/staff-app/commit/2ef1e21))
+
 ## [1.24.0] - 2026-12-04
 
 ### Changed
@@ -599,6 +616,7 @@ The format is based on [Common Changelog](https://common-changelog.org/).
 
 _Initial production release._
 
+[1.25.0]: https://github.com/kalx-berkeley/staff-app/compare/v1.24.0...v1.25.0
 [1.24.0]: https://github.com/kalx-berkeley/staff-app/compare/v1.23.0...v1.24.0
 [1.23.0]: https://github.com/kalx-berkeley/staff-app/compare/v1.22.0...v1.23.0
 [1.22.0]: https://github.com/kalx-berkeley/staff-app/compare/v1.21.0...v1.22.0
