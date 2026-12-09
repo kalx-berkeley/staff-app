@@ -55,6 +55,8 @@ from app.models.talk_show_staff import TalkShowStaff  # noqa: E402
 from app.models.venue import Venue  # noqa: E402
 from app.models.venue_contact import VenueContact  # noqa: E402
 from app.models.venue_owner import VenueOwner  # noqa: E402
+from app.models.station_id import LOOKUP_DONE  # noqa: E402
+from app.pass_giveaway.services import station_ids  # noqa: E402
 
 # The guide's "today": Thursday 12 March 2026 at 3:30pm Pacific (22:30 UTC,
 # daylight saving time). Keep it in step with GUIDE_NOW in
@@ -373,6 +375,27 @@ SHORT_LINKS = [
     ("volunteer", "https://forms.example.org/kalx-volunteer", "Volunteer sign-up form"),
 ]
 
+# DAD's station ID export (Promotions → Admin → Station
+# IDs), and what the nightly lookup found for each name: (MusicBrainz ID or
+# None, whether it's an artist, a near name if nothing matched). Names not
+# listed are still waiting for the lookup.
+STATION_ID_EXPORT = """TITLE,LENGTH,Legal ID
+Velvet Orchard (Mira),00:00:05.2,True
+Velvet Orchard,00:00:31.0,False
+Juniper Wade,00:00:04.4,True
+Cassette Weather & Juniper Wade,00:00:06.1,True
+Dune Choir Legal ID,00:00:03.9,True
+Lowlight Parad,00:00:04.8,True
+KALX Word 20 Flibbertigibbet,00:00:09.5,True
+"""
+STATION_ID_LOOKUPS = {
+    "Velvet Orchard": ("3f1c2a6e-8d4b-4c1e-9a7f-2b5d6e8f0a11", True, None),
+    "Juniper Wade": ("7a2b9c4d-1e3f-4a5b-8c6d-9e0f1a2b3c22", True, None),
+    "Dune Choir": ("c4d5e6f7-a8b9-4c0d-9e1f-2a3b4c5d6e33", True, None),
+    "Lowlight Parad": (None, True, "Lowlight Parade"),
+    "KALX Word 20 Flibbertigibbet": (None, False, None),
+}
+
 # The nightly jobs' last runs, as (job ID, hour Pacific today it ran)
 JOB_RUNS = [
     ("airtable_user_sync", 3),
@@ -574,6 +597,47 @@ def seed(db: Session) -> None:
                 note=note,
                 created_by_email="jordan.ellis@example.com",
             )
+        )
+    db.commit()
+    seed_station_ids(db)
+
+
+def seed_station_ids(db: Session) -> None:
+    """Upload the station ID export and fill in the lookups the nightly job would have.
+
+    :param db: The session ``seed`` used
+    :type db: Session
+    :returns: None
+    :rtype: None
+    """
+    upload = station_ids.parse_upload(STATION_ID_EXPORT.encode())
+    station_ids.apply_upload(db, upload)
+    for band in station_ids.pending_bands(db):
+        if band.name not in STATION_ID_LOOKUPS:
+            continue
+        musicbrainz_id, is_artist, near = STATION_ID_LOOKUPS[band.name]
+        band.lookup_status = LOOKUP_DONE
+        band.looked_up_at = pacific(day(-1), 2, 10)
+        band.lookup_is_artist = is_artist
+        band.artist_confidence = 0.95 if is_artist else 0.05
+        band.lookup_musicbrainz_id = musicbrainz_id
+        band.identity_confidence = 0.9 if musicbrainz_id else 0.0
+        band.candidates = (
+            [{"id": musicbrainz_id, "name": band.name, "disambiguation": ""}]
+            if musicbrainz_id
+            else []
+        )
+        band.possible_misspelling = (
+            {
+                "id": "e8f9a0b1-c2d3-4e4f-8a5b-6c7d8e9f0a44",
+                "name": near,
+                "disambiguation": "",
+            }
+            if near
+            else None
+        )
+        band.reasons = (
+            "exact MusicBrainz match" if musicbrainz_id else "no MusicBrainz match"
         )
     db.commit()
 

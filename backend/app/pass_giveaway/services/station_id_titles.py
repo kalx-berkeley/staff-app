@@ -1,6 +1,6 @@
 """Turn station ID recording titles into the artist names they might be from.
 
-The automation system names station ID recordings by hand, so one artist's
+DAD names station ID recordings by hand, so one artist's
 recordings look like "COLA (Tim)", "Dal Forno, Carla", "Allah-Las (with
 music)" or "Dead Milkmen Legal ID", while produced IDs look like "Relax, It's
 KALX" or "KALX Word 20 Flibbertigibbet". `parse_title` strips the variant
@@ -10,8 +10,11 @@ the enrichment script (`backend/scripts/enrich_station_ids.py`) to check
 against MusicBrainz. It also returns the title-only signals for and against
 the title being an artist at all.
 
-`name_key` is the comparison form of a name, shared with the spin matching
-(see docs/pass-giveaway/specs/station-id-spins/plan.md).
+`name_parts` splits a name joined by "&", "and", "/", "x", "vs" or "+" into
+the artists it might be ("Ian Carr & Karen Tweed"); the lookup decides
+whether it really is several artists (decision 25). `name_key` is the
+comparison form of a name, shared with the spin matching (see
+docs/pass-giveaway/specs/station-id-spins/plan.md).
 """
 
 import re
@@ -101,9 +104,11 @@ _VARIANT_WORDS = {
 
 # Trailing words that mark a recording's version rather than its artist, as
 # in "Dead Milkmen Legal ID", "Hoquinai TUNE", "Yelle French ID" or "Dakh
-# Daughters 1". Stripped repeatedly from the end of the name.
+# Daughters 1". Stripped repeatedly from the end of the name. With no
+# separator, the word has to start with a capital or a digit, so "ToddiesTune"
+# loses "Tune" but "Rancid", "Squid" and "David" keep their "id".
 _TRAILING_VARIANT = re.compile(r"""(?ix)
-    (?:[\s\-_]+|(?<=[a-z]))   # a separator, or right after lowercase ("ToddiesTune")
+    (?:[\s\-_]+|(?<=[a-z])(?-i:(?=[A-Z0-9])))   # a separator, or a capital after lowercase
     (?:
         (?:kalx\s+)?tune
       | (?:kalx\s+)?song
@@ -118,6 +123,10 @@ _TRAILING_VARIANT = re.compile(r"""(?ix)
     )
     \s*$
     """)
+
+# What joins several artists' names in one title: "Ian Carr & Karen Tweed",
+# "Brijean and Dougie Stu", "Lol x Budgie", "Horrible/Adorable".
+_JOINER = re.compile(r"\s+(?:&|and|x|vs\.?|\+)\s+|\s*/\s*", re.IGNORECASE)
 
 # Bracketed notes: "(Tim)", "[no music]", "( "terrific" with music )".
 _BRACKETED = re.compile(r"\s*[(\[]([^()\[\]]*)[)\]]\s*")
@@ -320,6 +329,13 @@ def _member_readings(text: str) -> list[list[str]]:
     """
     members: list[list[str]] = []
     for group in re.split(r"\s*;\s*", text):
+        people = re.split(r"\s+(?:&|and)\s+", group.strip())
+        if len(people) >= 2 and all(person.count(",") == 1 for person in people):
+            # "Mozgawa, Stella & Wayman, Theresa": several "Last, First" names.
+            for person in people:
+                last, first = (part.strip() for part in person.split(","))
+                members.append([f"{first} {last}"])
+            continue
         parts = [p.strip() for p in re.split(r"\s*,\s*", group) if p.strip()]
         if len(parts) == 2 and " & " not in group and " and " not in group:
             flipped = f"{parts[1]} {parts[0]}"
@@ -447,6 +463,32 @@ def _add(readings: list[str], name: str) -> None:
         readings.append(name)
 
 
+def name_parts(name: str) -> list[list[str]]:
+    """Split a joined name into the readings of each artist it might be.
+
+    "Ian Carr & Karen Tweed" gives ``[["Ian Carr"], ["Karen Tweed"]]`` and
+    "WrecklessEric & AmyRigby" gives each part its run-together reading too.
+    Whether the name really is several artists is for the lookup to decide,
+    since "Tegan & Sara" and "Frankie and the Witch Fingers" are one act.
+
+    :param name: A reading of an artist's name.
+    :type name: str
+    :returns: One list of readings per part, or ``[]`` if the name isn't
+        joined (or a part would be empty).
+    :rtype: list[list[str]]
+    """
+    parts = [p.strip(" -_.,") for p in _JOINER.split(name)]
+    if len(parts) < 2 or not all(parts):
+        return []
+    result = []
+    for part in parts:
+        readings: list[str] = []
+        _add(readings, part)
+        _add(readings, _split_camel(part))
+        result.append(readings)
+    return result
+
+
 def parse_title(title: str) -> ParsedTitle:
     """Work out the artist names a station ID title might mean.
 
@@ -485,6 +527,10 @@ def parse_title(title: str) -> ParsedTitle:
         right_is_variant = _is_variant_note(right)
         if right_is_variant:
             base = left
+        elif _flip_last_first(left) and _flip_last_first(right):
+            # "Amendola, Scott - Blades, Will": two people, not a band and
+            # its member.
+            base = f"{left} & {right}"
         elif _looks_like_people(right) or _flip_last_first(right):
             flipped = _flip_last_first(right)
             parsed.members.append([flipped] if flipped else [right])
@@ -516,13 +562,6 @@ def parse_title(title: str) -> ParsedTitle:
     numbered = re.fullmatch(r"(.*?)[\s\-]*\d+", unstripped)
     if numbered and readings and name_key(numbered.group(1)) == name_key(readings[0]):
         readings.insert(0, unstripped)
-
-    # A collaboration MusicBrainz may only know as two artists ("Charlotte
-    # Adigéry & Bolis Pupul"): the first-named artist is a last resort.
-    for reading in list(readings):
-        first, sep, _ = reading.partition(" & ")
-        if sep and len(first.split()) >= 2:
-            _add(readings, first)
 
     parsed.names = readings
     parsed.members = [m for m in parsed.members if m]

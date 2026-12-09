@@ -802,6 +802,18 @@ def start_scheduler():
         replace_existing=True,
     )
 
+    # Look up new station ID names every 15 minutes; each run does nothing
+    # unless KALX Overnights (no DJ) is on air
+    from app.pass_giveaway.services import station_id_nightly
+
+    scheduler.add_job(
+        station_id_nightly.run_scheduled,
+        trigger=CronTrigger(minute="5,20,35,50", timezone=_PT),
+        id=station_id_nightly.JOB_ID,
+        name="Look up new station ID names (only during KALX Overnights)",
+        replace_existing=True,
+    )
+
     # Roll analytics events older than 13 months into daily counts at 4:30 AM
     # Pacific
     scheduler.add_job(
@@ -856,7 +868,8 @@ def start_scheduler():
         "Scheduler started - Feature bin sync at 1 AM PT, KALX Live sync at 1:30 AM PT,"
         " Airtable sync at 2 AM PT, stale preassignment expiry at 3 AM PT, unclosed past"
         " show notifications at 4 AM PT, analytics rollup at 4:30 AM PT, Spinitron"
-        " schedule sync every hour at :45"
+        " schedule sync every hour at :45, station ID lookups every 15 minutes"
+        " (during KALX Overnights only)"
         + (", DJ shift sync at 3:30 AM PT" if settings.directory_enabled else "")
         + (
             ", workforms refresh at 2:30 AM PT, workform emails at 9 AM PT"

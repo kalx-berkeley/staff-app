@@ -2,7 +2,7 @@
 
 import pytest
 
-from app.pass_giveaway.services.station_id_titles import name_key, parse_title
+from app.pass_giveaway.services.station_id_titles import name_key, name_parts, parse_title
 
 
 @pytest.mark.parametrize(
@@ -16,10 +16,18 @@ from app.pass_giveaway.services.station_id_titles import name_key, parse_title
         ("Carroll Band, The Jim", "The Jim Carroll Band"),
         ("Allah-Las (with music)", "Allah-Las"),
         ("Reid, Junior (vox only)", "Junior Reid"),
-        ("Amendola, Scott - Blades, Will [no music]", "Scott Amendola"),
+        ("Amendola, Scott - Blades, Will [no music]", "Scott Amendola & Will Blades"),
         ("Dead Milkmen Legal ID", "Dead Milkmen"),
         ("Hoquinai TUNE", "Hoquinai"),
         ("Hot ToddiesTune", "Hot Toddies"),
+        ("Rancid (Tim)", "Rancid"),
+        ("Squid (Ollie Judge)", "Squid"),
+        ("Plaid (with The Bee)", "Plaid"),
+        ("Go Get Laid", "Go Get Laid"),
+        ("Cassidy, David", "David Cassidy"),
+        ("Sonne, Astrid", "Astrid Sonne"),
+        ("Vicious, Sid", "Sid Vicious"),
+        ("Neptune", "Neptune"),
         ("Bacon,Annie KALX Tune", "Annie Bacon"),
         ("Yelle French ID", "Yelle"),
         ("Amyl and the Sniffers (Amy) 2024 Non-Legal ID", "Amyl and the Sniffers"),
@@ -38,7 +46,6 @@ def test_first_reading(title: str, first_reading: str) -> None:
         ("BlitzenTrapper", "Blitzen Trapper"),
         ("Dead Milkmen 2", "Dead Milkmen"),
         ("Young Fathers-Alloysious", "Young Fathers"),
-        ("Adig�ry, Charlotte & Bolis Pupul", "Charlotte Adig�ry"),
     ],
 )
 def test_other_readings(title: str, reading: str) -> None:
@@ -61,6 +68,10 @@ def test_trailing_number_reading_comes_first() -> None:
         ("A Place to Bury Strangers - Oliver Ackerman", [["Oliver Ackerman"]]),
         ("PUP (Sladkowski, Steve)", [["Steve Sladkowski"], ["Sladkowski"], ["Steve"]]),
         ("JOYFULTALK (Dicey, Sean; Crocker, Jay)", [["Sean Dicey"], ["Jay Crocker"]]),
+        (
+            "Warpaint (Mozgawa, Stella & Wayman, Theresa)",
+            [["Stella Mozgawa"], ["Theresa Wayman"]],
+        ),
     ],
 )
 def test_members(title: str, members: list[list[str]]) -> None:
@@ -127,3 +138,35 @@ def test_lost_character_flagged() -> None:
 def test_name_key(a: str, b: str) -> None:
     """Names that differ only in case, accents, punctuation, spacing or "The" match."""
     assert name_key(a) == name_key(b)
+
+
+@pytest.mark.parametrize(
+    "name, parts",
+    [
+        ("Ian Carr & Karen Tweed", [["Ian Carr"], ["Karen Tweed"]]),
+        ("Brijean and Dougie Stu", [["Brijean"], ["Dougie Stu"]]),
+        ("Lol x Budgie", [["Lol"], ["Budgie"]]),
+        ("Horrible/Adorable", [["Horrible"], ["Adorable"]]),
+        ("Throbbing Gristle vs. Captain", [["Throbbing Gristle"], ["Captain"]]),
+        (
+            "WrecklessEric & AmyRigby",
+            [["WrecklessEric", "Wreckless Eric"], ["AmyRigby", "Amy Rigby"]],
+        ),
+    ],
+)
+def test_name_parts(name: str, parts: list[list[str]]) -> None:
+    """A joined name splits into each part's readings."""
+    assert name_parts(name) == parts
+
+
+@pytest.mark.parametrize("name", ["Deerhoof", "Sleater-Kinney", "Xeno", "& Sons"])
+def test_name_parts_of_a_single_name(name: str) -> None:
+    """A name with no joiner, or an empty side, has no parts."""
+    assert name_parts(name) == []
+
+
+def test_collaboration_keeps_only_the_whole_name() -> None:
+    """A collaboration's readings are the whole name, never just the first artist."""
+    names = parse_title("Carr, Ian & Tweed, Karen").names
+    assert names[0] == "Ian Carr & Karen Tweed"
+    assert "Ian Carr" not in names

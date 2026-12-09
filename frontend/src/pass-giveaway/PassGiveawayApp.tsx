@@ -19,6 +19,7 @@ const VenueList = lazySection(loadPromotions, 'VenueList');
 const VenueNew = lazySection(loadPromotions, 'VenueNew');
 const VenueEdit = lazySection(loadPromotions, 'VenueEdit');
 const Admin = lazySection(loadPromotions, 'Admin');
+const StationIdsAdmin = lazySection(loadPromotions, 'StationIdsAdmin');
 const PromoterList = lazySection(loadPromotions, 'PromoterList');
 const PromoterNew = lazySection(loadPromotions, 'PromoterNew');
 const PromoterEdit = lazySection(loadPromotions, 'PromoterEdit');
@@ -213,6 +214,14 @@ export default function PassGiveawayApp() {
             element={
               <PassGiveawayAdminRoute>
                 <Admin />
+              </PassGiveawayAdminRoute>
+            }
+          />
+          <Route
+            path="admin/station-ids"
+            element={
+              <PassGiveawayAdminRoute>
+                <StationIdsAdmin />
               </PassGiveawayAdminRoute>
             }
           />

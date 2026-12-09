@@ -8,6 +8,7 @@ export { default as ShowForm } from './ShowForm';
 export { default as ShowDetail } from './ShowDetail';
 export { default as SearchBar } from './SearchBar';
 export { default as Admin } from './Admin';
+export { default as StationIdsAdmin } from './stationIds/StationIdsAdmin';
 export { default as PromoterList } from './PromoterList';
 export { default as PromoterForm } from './PromoterForm';
 export { default as PromoterNew } from './PromoterNew';

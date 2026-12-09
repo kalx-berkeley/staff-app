@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { adminAPI, showsAPI, venuesAPI } from '../api';
 import type { SeedResult, AutoCloseScheduleItem, LotteryScheduleItem, ShowResponse, VenueResponse } from '../types';
 import type { APIError } from '../../common/types';
@@ -176,6 +177,14 @@ const Admin = () => {
           <a href={`${staffAdmin.basePath}/`}>{staffAdmin.name}</a>.
         </p>
       )}
+
+      <section className="admin-section">
+        <h3>Station IDs</h3>
+        <p className="field-hint">
+          Upload DAD’s station ID list and check which artists each recording is from.
+        </p>
+        <Link to="/promotions/admin/station-ids">Station IDs →</Link>
+      </section>
 
       <GiveawayCreditSection />
 

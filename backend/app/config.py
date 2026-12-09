@@ -94,6 +94,11 @@ class Settings(BaseSettings):
     # specialty show). OVERNIGHTS is pre-recorded with no live DJ. They're left
     # out of every DJ name suggestion and autocomplete.
     spinitron_non_dj_show_titles: str = "FREEFORM,OVERNIGHTS"
+    # Spinitron show titles of the slots with no DJ in the studio, the only
+    # time the station ID lookup calls MusicBrainz (station ID spec, decision
+    # 7) — comma-separated, matched case-insensitively. OVERNIGHTS is
+    # pre-recorded.
+    station_id_lookup_show_titles: str = "OVERNIGHTS"
 
     # Authentication
     dj_studio_network: str = "192.168.1.0/24"

@@ -1,0 +1,57 @@
+---
+title: Keep the station ID list up to date
+description: Upload DAD's station ID export, and correct which artists a recording is from, in Promotions → Admin → Station IDs.
+sidebar:
+  order: 30
+roles: [promotions-admins, site-admins]
+covers: ['/pass-giveaway/promotions/admin/station-ids']
+---
+
+import Clip from '../../../../components/Clip.astro';
+
+KALX has a few thousand station ID recordings in DAD, many
+of them from artists. The staff site keeps a copy of the list and works out
+which artists each recording is from, so the DJ pages can tell a DJ when
+they've just played an artist we have a station ID from. **Station IDs** in
+Promotions → Admin is where you keep that list current and fix what the site
+got wrong.
+
+<Clip name="station-ids" alt="In Promotions → Admin → Station IDs, showing the possible misspellings, then opening a recording from two bands, clicking Correct artists, putting each band on its own line, and saving." />
+
+## Steps
+
+1. Open **Admin** in the Promotions view and click **Station IDs →**.
+2. Whenever recordings are added or renamed, export the station ID list from
+   DAD as CSV. Choose it under **Station ID export (CSV)**,
+   check **What this upload changes**, and click **Upload**. Don't edit the
+   file first: the site keeps your corrections itself.
+3. To check an artist, search for it under **Artists** and click its name.
+   You see its recordings, the MusicBrainz artist the site matched, and any
+   other artists with the same name.
+4. If it isn't from an artist at all (a produced ID), or the MusicBrainz
+   artist is wrong, change **Is it from an artist?** or paste the right
+   **MusicBrainz artist ID** (the last part of the artist's MusicBrainz page
+   address), and click **Save correction**.
+5. If a recording is from more than one artist, or its title reads as the
+   wrong name, click **Correct artists** on the recording. Put each artist on
+   its own line (or none, for a produced ID) and click **Save**.
+6. Choose **Possible misspellings** under **Show** to see titles that nearly
+   match a MusicBrainz artist. If the title is misspelled, fix it in the
+   DAD, then upload the export again.
+
+## What happens next
+
+- New names, including the ones you type in a correction, are looked up on
+  MusicBrainz overnight, only while KALX Overnights is on air. Until then
+  they show **Waiting for lookup**.
+- When a title is renamed in DAD, its title correction
+  moves to the top of **Title corrections**, marked **Not in the latest
+  export**. Click **Move or edit** and change it to the new title.
+- Artist corrections are kept by name, so they still apply after the next
+  upload, to every recording that reads as that name.
+- Every upload and correction is in the audit log, with who made it.
+
+## Related
+
+- [Look after the abusive callers list](/guide/pass-giveaway/promotions/abusive-callers/)
+- [See scheduled jobs and run one now](/guide/admin/jobs/)

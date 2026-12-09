@@ -13,6 +13,7 @@ from app.pass_giveaway.services.show_service import ShowService
 from app.pass_giveaway.services.spinitron_schedule_service import (
     SpinitronScheduleService,
 )
+from app.pass_giveaway.services import station_id_nightly
 
 
 async def _run_feature_bin_sync(db: Session) -> JobRunResult:
@@ -63,6 +64,10 @@ async def _run_spinitron_schedule_sync(db: Session) -> JobRunResult:
     )
 
 
+async def _run_station_id_lookups(db: Session) -> JobRunResult:
+    return await station_id_nightly.run(db, trigger="manual")
+
+
 ADMIN_JOBS = [
     AdminJob(
         id="feature_bin_sync",
@@ -93,5 +98,11 @@ ADMIN_JOBS = [
         name="Sync Spinitron on-air schedule",
         area=PASS_GIVEAWAY_AREA,
         run=_run_spinitron_schedule_sync,
+    ),
+    AdminJob(
+        id=station_id_nightly.JOB_ID,
+        name="Look up new station ID names (only during KALX Overnights)",
+        area=PASS_GIVEAWAY_AREA,
+        run=_run_station_id_lookups,
     ),
 ]

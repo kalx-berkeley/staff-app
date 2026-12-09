@@ -7187,3 +7187,154 @@ body.staging-active .workforms-review-detail {
 .studio-agent-state-agent_too_old {
   color: #842029;
 }
+
+/* Promotions → Admin → Station IDs */
+.station-ids-admin .station-id-file {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+  max-width: 28rem;
+}
+
+.station-id-preview {
+  margin-top: 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+}
+
+.station-id-preview h4 {
+  margin: 0 0 0.5rem;
+}
+
+.station-id-summary,
+.station-id-summary-items {
+  margin: 0.25rem 0 0.75rem;
+  padding-left: 1.25rem;
+}
+
+.station-id-summary-items {
+  max-height: 14rem;
+  overflow-y: auto;
+  font-size: 0.9rem;
+}
+
+.station-id-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.station-id-search {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.station-id-search label,
+.station-id-correction label,
+.station-id-editor label,
+.station-id-picker label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-weight: 600;
+  font-size: 0.9rem;
+}
+
+.station-id-artists,
+.station-id-corrections,
+.station-id-recordings,
+.station-id-picker-results,
+.station-id-candidates {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.station-id-artist,
+.station-id-corrections > li {
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  margin-bottom: 0.5rem;
+  background: #fff;
+}
+
+.station-id-corrections > li {
+  padding: 0.6rem 1rem;
+}
+
+.station-id-corrections > li.station-id-orphaned {
+  border-left: 4px solid #ffc107;
+}
+
+.station-id-artist-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+  padding: 0.6rem 1rem;
+  cursor: pointer;
+}
+
+.station-id-artist-body {
+  padding: 0 1rem 0.9rem;
+}
+
+.station-id-recording {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.6rem;
+  padding: 0.2rem 0;
+}
+
+.station-id-facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 0.25rem 1rem;
+  margin: 0.75rem 0;
+}
+
+.station-id-facts dt {
+  font-weight: 600;
+}
+
+.station-id-facts dd {
+  margin: 0;
+}
+
+.station-id-correction,
+.station-id-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  max-width: 32rem;
+  padding: 0.75rem 1rem;
+  border-radius: 8px;
+  background: var(--light-bg, #f8f9fa);
+}
+
+.station-id-editor {
+  margin: 0.75rem 0;
+}
+
+.station-id-correction h4,
+.station-id-editor h4 {
+  margin: 0;
+}
+
+.station-id-badge-pending {
+  background: #fff3cd;
+  color: #664d03;
+}
+
+@media (max-width: 600px) {
+  .station-id-facts {
+    grid-template-columns: 1fr;
+  }
+}

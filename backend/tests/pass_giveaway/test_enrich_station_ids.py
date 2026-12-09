@@ -134,9 +134,50 @@ def test_lost_character_found_by_word_search() -> None:
     fetch = FakeMusicBrainz({
         "Charlotte AND Adig*": [_artist("c1", "Charlotte Adigéry", "Person")],
     })
-    row = enrich.enrich_row(fetch, _row("Adig�ry, Charlotte & Bolis Pupul"))
+    row = enrich.enrich_row(fetch, _row("Adig�ry, Charlotte"))
     assert row["musicbrainz_id"] == "c1"
     assert row["artist_name"] == "Charlotte Adigéry"
+
+
+def test_lost_character_matches_only_one_character() -> None:
+    """The lost character stands for one character, not a longer run."""
+    fetch = FakeMusicBrainz({
+        "Charlotte AND Adig*": [_artist("c2", "Charlotte Adigeeery", "Person")],
+    })
+    row = enrich.enrich_row(fetch, _row("Adig�ry, Charlotte"))
+    assert row["musicbrainz_id"] == ""
+
+
+def test_near_match_is_only_a_possible_misspelling() -> None:
+    """A name a letter off isn't the artist, but is reported as a possible misspelling."""
+    fetch = FakeMusicBrainz({'"Eargasm"': [_artist("f1", "Feargasm")]})
+    row = enrich.enrich_row(fetch, _row("Eargasm"))
+    assert row["musicbrainz_id"] == ""
+    assert row["artist_name"] == "Eargasm"
+    assert row["candidates"] == ""
+    assert row["possible_misspelling"] == "f1|Feargasm|"
+    assert "possibly a misspelling of 'Feargasm'" in row["reasons"]
+
+
+def test_exact_match_has_no_possible_misspelling() -> None:
+    """With an exact match, near matches found alongside it aren't reported."""
+    fetch = FakeMusicBrainz({
+        '"King Britt"': [_artist("k1", "King Britt"), _artist("k2", "King Brit")],
+    })
+    row = enrich.enrich_row(fetch, _row("King Britt"))
+    assert row["musicbrainz_id"] == "k1"
+    assert row["candidates"] == "k1|King Britt|"
+    assert row["possible_misspelling"] == ""
+
+
+def test_misspelled_member_does_not_pick_the_band() -> None:
+    """A full-name member has to be spelled as MusicBrainz has it to pick the band."""
+    fetch = FakeMusicBrainz(
+        {'"Nemesis"': [_artist("n1", "Nemesis"), _artist("n2", "Nemesis")]},
+        members={"n1": [("Ann Other", "p1")], "n2": [("Andrew Smith", "p2")]},
+    )
+    row = enrich.enrich_row(fetch, _row("Nemesis (Andrew Smyth)"))
+    assert "a named member is in this band" not in row["reasons"]
 
 
 @pytest.mark.parametrize("override", ["False", "True"])
@@ -150,6 +191,43 @@ def test_overrides_are_copied_through(override: str) -> None:
     assert row["override_is_artist"] == override
     assert row["override_musicbrainz_id"] == "h1"
     assert list(row) == enrich.OUTPUT_COLUMNS
+
+
+def test_artist_name_override_is_looked_up_instead_of_the_title() -> None:
+    """An overridden artist name replaces the title's reading, and is searched."""
+    fetch = FakeMusicBrainz({
+        '"Five"': [_artist("f5", "Five")],
+        '"The 5.6.7.8\'s"': [_artist("s1", "The 5.6.7.8's")],
+    })
+    row = enrich.enrich_row(
+        fetch, _row("Five - 6 - 7 - 8s", override_artist_name="The 5.6.7.8's")
+    )
+    assert row["artist_name"] == "The 5.6.7.8's"
+    assert row["musicbrainz_id"] == "s1"
+    assert row["override_artist_name"] == "The 5.6.7.8's"
+    assert "artist name overridden" in row["reasons"]
+    assert not any("Five" in url for url in fetch.urls)
+
+
+def test_artist_name_override_keeps_the_title_members() -> None:
+    """Members named in the title still pick the band under an overridden name."""
+    fetch = FakeMusicBrainz(
+        {'"Nemesis"': [_artist("n1", "Nemesis"), _artist("n2", "Nemesis")]},
+        members={"n1": [("Ann Other", "p1")], "n2": [("Joe Smith", "p2")]},
+    )
+    row = enrich.enrich_row(fetch, _row("Nemisis (Joe)", override_artist_name="Nemesis"))
+    assert row["musicbrainz_id"] == "n2"
+
+
+def test_word_searches_use_the_overridden_name(tmp_path: Path) -> None:
+    """Batched searches are for the overridden name, not the title's reading."""
+    client, sent = _search_client(tmp_path, {})
+    enrich.prefetch_all_searches(
+        client, [_row("Carpenter, Richard Intvw", override_artist_name="Richard Carpenter")]
+    )
+    queries = " ".join(sent)
+    assert "Richard Carpenter" in queries
+    assert "Intvw" not in queries
 
 
 def test_client_caches_responses(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -471,7 +549,7 @@ def test_word_searches_are_batched_for_titles_with_no_phrase_match(tmp_path: Pat
             '"Deerhoof"': [_artist("d1", "Deerhoof")],
         },
     )
-    rows = [_row("Adig\ufffdry, Charlotte & Bolis Pupul"), _row("Deerhoof")]
+    rows = [_row("Adig\ufffdry, Charlotte"), _row("Deerhoof")]
     enrich.prefetch_all_searches(client, rows)
     word_batches = [q for q in queries if "AND" in q]
     assert len(word_batches) == 1

@@ -1202,3 +1202,74 @@ export interface SpinMatch {
   image: string | null;
   show: SpinMatchShow;
 }
+
+// Station IDs (Promotions → Admin → Station IDs)
+
+export interface StationIdCandidate {
+  id: string;
+  name: string;
+  disambiguation: string;
+}
+
+export interface StationIdRecording {
+  id: number;
+  title: string;
+  length_seconds: number;
+  is_legal: boolean;
+  /** The artists it's linked to, by name. */
+  artists: string[];
+  /** Its title correction, if it has one. */
+  correction_id: number | null;
+}
+
+export interface StationIdArtist {
+  id: number;
+  name: string;
+  active: boolean;
+  lookup_status: 'pending' | 'done';
+  looked_up_at: string | null;
+  /** The effective result; null while waiting for the lookup. */
+  is_artist: boolean | null;
+  musicbrainz_id: string | null;
+  source: 'lookup' | 'correction' | 'pending';
+  artist_confidence: number | null;
+  identity_confidence: number | null;
+  candidates: StationIdCandidate[];
+  possible_misspelling: StationIdCandidate | null;
+  reasons: string | null;
+  split_into: string[] | null;
+  override_is_artist: boolean | null;
+  override_musicbrainz_id: string | null;
+  aliases: { id: number; name: string; musicbrainz_id: string | null; active: boolean }[];
+  recordings: StationIdRecording[];
+}
+
+export type StationIdFilter = 'all' | 'misspellings' | 'pending' | 'not_artist' | 'corrected';
+
+export interface StationIdArtistList {
+  total: number;
+  artists: StationIdArtist[];
+  /** Names waiting for the nightly lookup. */
+  waiting: number;
+  recordings: number;
+}
+
+export interface StationIdUploadSummary {
+  recordings: number;
+  added_titles: string[];
+  removed_titles: string[];
+  new_names: string[];
+  inactive_names: string[];
+  orphaned_corrections: string[];
+  errors: string[];
+  imported_enriched: boolean;
+}
+
+export interface StationIdTitleCorrection {
+  id: number;
+  title: string;
+  artist_names: string[];
+  orphaned: boolean;
+  created_by: string | null;
+  updated_at: string;
+}

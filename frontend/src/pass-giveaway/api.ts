@@ -10,6 +10,12 @@ import { pageContextQuery } from '../common/pageTime';
 import { SWITCH_HEADER, addOnAirHeaders } from './dj/onAirHeaders';
 import type {
   CallerLookup,
+  StationIdArtist,
+  StationIdArtistList,
+  StationIdFilter,
+  StationIdRecording,
+  StationIdTitleCorrection,
+  StationIdUploadSummary,
   ProhibitedCaller,
   AgeCheck,
   GiveawayCreditItem,
@@ -1828,4 +1834,104 @@ export const callerIdAPI = {
       return handleAPIError(error);
     }
   },
+};
+
+const STATION_IDS = '/pass-giveaway/admin/station-ids';
+
+/** Promotions → Admin → Station IDs (station ID spec, Phase 2). */
+export const stationIdsAPI = {
+  list: async (params: {
+    q?: string;
+    filter?: StationIdFilter;
+    offset?: number;
+    limit?: number;
+  }): Promise<StationIdArtistList> => {
+    try {
+      const response = await apiClient.get<StationIdArtistList>(STATION_IDS, { params });
+      return response.data;
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+
+  /** What uploading *file* would change (`preview`), or upload it (`apply`). */
+  upload: async (file: File, step: 'preview' | 'apply'): Promise<StationIdUploadSummary> => {
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      const response = await apiClient.post<StationIdUploadSummary>(`${STATION_IDS}/${step}`, form, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+      });
+      return response.data;
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+
+  setOverride: async (
+    artistId: number,
+    override: { override_is_artist: boolean | null; override_musicbrainz_id: string | null },
+  ): Promise<StationIdArtist> => {
+    try {
+      const response = await apiClient.put<StationIdArtist>(`${STATION_IDS}/${artistId}/override`, override);
+      return response.data;
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+
+  lookUpAgain: async (artistId: number): Promise<StationIdArtist> => {
+    try {
+      const response = await apiClient.post<StationIdArtist>(`${STATION_IDS}/${artistId}/lookup`);
+      return response.data;
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+
+  searchRecordings: async (q: string): Promise<StationIdRecording[]> => {
+    try {
+      const response = await apiClient.get<StationIdRecording[]>(`${STATION_IDS}/recordings`, {
+        params: { q },
+      });
+      return response.data;
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+
+  listTitleCorrections: async (): Promise<StationIdTitleCorrection[]> => {
+    try {
+      const response = await apiClient.get<StationIdTitleCorrection[]>(`${STATION_IDS}/title-corrections`);
+      return response.data;
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+
+  /** Add a title correction, or change one (`id`). */
+  saveTitleCorrection: async (
+    correction: { title: string; artist_names: string[] },
+    id?: number,
+  ): Promise<StationIdTitleCorrection> => {
+    try {
+      const response = id
+        ? await apiClient.put<StationIdTitleCorrection>(`${STATION_IDS}/title-corrections/${id}`, correction)
+        : await apiClient.post<StationIdTitleCorrection>(`${STATION_IDS}/title-corrections`, correction);
+      return response.data;
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+
+  deleteTitleCorrection: async (id: number): Promise<void> => {
+    try {
+      await apiClient.delete(`${STATION_IDS}/title-corrections/${id}`);
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+
+  /** The report download's address (a plain link, so the browser saves it). */
+  reportUrl: `/api${STATION_IDS}/export.csv`,
 };

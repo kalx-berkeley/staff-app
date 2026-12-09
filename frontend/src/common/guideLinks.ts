@@ -57,6 +57,10 @@ export const GUIDE_LINKS: Record<string, GuideLink> = {
     'pass-giveaway/promotions/recredit',
     'Re-credit a giveaway to the right DJ',
   ),
+  '/pass-giveaway/promotions/admin/station-ids': link(
+    'pass-giveaway/promotions/station-ids',
+    'Keep the station ID list up to date',
+  ),
 
   '/pass-giveaway/staff/shows': link('pass-giveaway/staff/find-shows', 'Find shows with staff passes'),
   '/pass-giveaway/staff/shows/:id': link(

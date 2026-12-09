@@ -29,6 +29,7 @@ from app.pass_giveaway.routers import (
     caller_id,
     callers,
     prohibited_callers,
+    station_ids,
     venues,
     shows,
     passes,
@@ -340,6 +341,7 @@ app.include_router(prohibited_callers.dj_router, dependencies=_auth_check)
 app.include_router(prohibited_callers.admin_router, dependencies=_auth_check)
 app.include_router(caller_id.dj_router, dependencies=_auth_check)
 app.include_router(caller_id.admin_router, dependencies=_auth_check)
+app.include_router(station_ids.router, dependencies=_auth_check)
 app.include_router(promoters.router, dependencies=_auth_check)
 app.include_router(lottery.router, dependencies=_auth_check)
 app.include_router(alternates.router, dependencies=_auth_check)
