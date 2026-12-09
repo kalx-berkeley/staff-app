@@ -10,6 +10,8 @@ import { pageContextQuery } from '../common/pageTime';
 import { SWITCH_HEADER, addOnAirHeaders } from './dj/onAirHeaders';
 import type {
   CallerLookup,
+  StationIdMatch,
+  StationIdVoteKind,
   StationIdArtist,
   StationIdArtistList,
   StationIdFilter,
@@ -1165,6 +1167,47 @@ export const onAirAPI = {
     try {
       await apiClient.post(`/dj/spin-matches/${spinId}/dismiss`, null, {
         params: { show_id: showId, ...(action ? { action } : {}) },
+      });
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+
+  /**
+   * Recently played artists we have station IDs from. Like getSpinMatches,
+   * every current one comes back on every poll until dismissed.
+   */
+  getStationIdMatches: async (): Promise<StationIdMatch[]> => {
+    try {
+      const response = await apiClient.get<StationIdMatch[]>(
+        `/dj/station-id-matches?${pageContextQuery()}`,
+      );
+      return response.data;
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+
+  /** Stop showing a station ID notification, in every open DJ tab. */
+  dismissStationIdMatch: async (spinId: number, artistId: number): Promise<void> => {
+    try {
+      await apiClient.post('/dj/station-id-matches/dismiss', { spin_id: spinId, artist_id: artistId });
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+
+  /** Vote on whether a notification's spin is the same band, or not an artist. */
+  voteOnStationIdMatch: async (
+    spinId: number,
+    artistId: number,
+    kind: StationIdVoteKind,
+  ): Promise<void> => {
+    try {
+      await apiClient.post('/dj/station-id-matches/vote', {
+        spin_id: spinId,
+        artist_id: artistId,
+        kind,
       });
     } catch (error) {
       return handleAPIError(error);

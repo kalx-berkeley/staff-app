@@ -63,6 +63,12 @@ class AliasResponse(BaseModel):
     active: bool
 
 
+class VoteCounts(BaseModel):
+    same: int = 0
+    different: int = 0
+    not_artist: int = 0
+
+
 class ArtistResponse(BaseModel):
     id: int
     name: str
@@ -72,8 +78,10 @@ class ArtistResponse(BaseModel):
     # The effective result: None while waiting for the lookup
     is_artist: Optional[bool] = None
     musicbrainz_id: Optional[str] = None
-    # Where it came from: "lookup", "correction" or "pending"
+    # Where it came from: "lookup", "correction", "votes" or "pending"
     source: str
+    # Distinct voters who said same band, different band, or not an artist
+    votes: VoteCounts
     artist_confidence: Optional[float] = None
     identity_confidence: Optional[float] = None
     candidates: list[CandidateResponse]
@@ -142,8 +150,11 @@ def _recording(
     )
 
 
-def _artist(artist: StationIdArtist, corrections: dict[str, int]) -> ArtistResponse:
-    result = service.effective(artist)
+def _artist(
+    artist: StationIdArtist, corrections: dict[str, int], votes: list
+) -> ArtistResponse:
+    result = service.effective(artist, votes)
+    counts = service.tally(votes)
     return ArtistResponse(
         id=artist.id,
         name=artist.name,
@@ -153,6 +164,11 @@ def _artist(artist: StationIdArtist, corrections: dict[str, int]) -> ArtistRespo
         is_artist=result.is_artist,
         musicbrainz_id=result.musicbrainz_id,
         source=result.source,
+        votes=VoteCounts(
+            same=len(counts.same_voters),
+            different=len(counts.different_voters),
+            not_artist=len(counts.not_artist),
+        ),
         artist_confidence=artist.artist_confidence,
         identity_confidence=artist.identity_confidence,
         candidates=[CandidateResponse(**c) for c in artist.candidates or []],
@@ -178,7 +194,7 @@ def _artist(artist: StationIdArtist, corrections: dict[str, int]) -> ArtistRespo
     )
 
 
-def _matches(artist: StationIdArtist, q: str, kind: ArtistFilter) -> bool:
+def _matches(artist: StationIdArtist, q: str, kind: ArtistFilter, votes: list) -> bool:
     if q:
         needle = q.lower()
         haystack = [artist.name] + [r.title for r in artist.recordings]
@@ -190,7 +206,7 @@ def _matches(artist: StationIdArtist, q: str, kind: ArtistFilter) -> bool:
     if kind == "pending":
         return artist.lookup_status == LOOKUP_PENDING
     if kind == "not_artist":
-        return service.effective(artist).is_artist is False
+        return service.effective(artist, votes).is_artist is False
     if kind == "corrected":
         return (
             artist.override_is_artist is not None
@@ -230,11 +246,15 @@ def list_artists(
         .order_by(StationIdArtist.name_key)
         .all()
     )
-    found = [b for b in bands if _matches(b, q.strip(), filter)]
+    votes = service.votes_by_artist(db, [b.id for b in bands])
+    found = [b for b in bands if _matches(b, q.strip(), filter, votes.get(b.id, []))]
     corrections = _corrections_by_title(db)
     return ArtistListResponse(
         total=len(found),
-        artists=[_artist(b, corrections) for b in found[offset : offset + limit]],
+        artists=[
+            _artist(b, corrections, votes.get(b.id, []))
+            for b in found[offset : offset + limit]
+        ],
         waiting=len(service.pending_bands(db)),
         recordings=db.query(StationIdRecording).count(),
     )
@@ -260,7 +280,11 @@ def set_override(
     except ValueError as e:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     db.commit()
-    return _artist(artist, _corrections_by_title(db))
+    return _artist(
+        artist,
+        _corrections_by_title(db),
+        service.votes_by_artist(db, [artist.id]).get(artist.id, []),
+    )
 
 
 @router.post("/{artist_id}/lookup", response_model=ArtistResponse)
@@ -273,7 +297,11 @@ def queue_lookup(
     artist = _get_band(db, artist_id)
     service.queue_lookup(db, artist, admin.email)
     db.commit()
-    return _artist(artist, _corrections_by_title(db))
+    return _artist(
+        artist,
+        _corrections_by_title(db),
+        service.votes_by_artist(db, [artist.id]).get(artist.id, []),
+    )
 
 
 async def _read_upload(file: UploadFile) -> service.ParsedUpload:

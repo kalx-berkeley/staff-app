@@ -151,8 +151,9 @@ export default {
   for outside services the recording can't reach, such as
   `fakeMusicBrainz(page, artists)`.
 - Browser confirmations (`confirm()`) are accepted automatically.
-- The seeded spin match only pops up in scripts with `spinMatches: true`;
-  elsewhere it would cover the bottom of the DJ pages.
+- The seeded spin match only pops up in scripts with `spinMatches: true`,
+  and the seeded station ID notifications only in scripts with
+  `stationIds: true`; elsewhere they would cover the bottom of the DJ pages.
 - Scripts with `callerId: true` get the studio agent (`studio-agent/`) with
   two simulated phone lines, which needs Go. `await s.fakeCall({ line: 2,
   number: '5105550177', name: 'REYES DAKOTA', rings: 3 })` rings one. Caller

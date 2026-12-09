@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import (
     JSON,
+    BigInteger,
     Boolean,
     Column,
     DateTime,
@@ -19,6 +20,7 @@ from sqlalchemy import (
     Integer,
     String,
     Text,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import relationship
 
@@ -145,3 +147,56 @@ class StationIdTitleCorrection(Base):
     created_by = Column(String, nullable=True)
     created_at = Column(DateTime, default=_now, nullable=False)
     updated_at = Column(DateTime, default=_now, onupdate=_now, nullable=False)
+
+
+# What a station ID vote says
+VOTE_SAME = "same"
+VOTE_DIFFERENT = "different"
+VOTE_NOT_ARTIST = "not_artist"
+# The voter key of every vote with no on-air persona (decision 20)
+STUDIO_VOTER = "studio"
+
+
+class StationIdVote(Base):
+    """
+    A DJ's vote on a station ID notification: the spin's artist is the same
+    band, a different one, or the station ID isn't from an artist at all.
+    One per spin and artist, so voting again on a spin changes the vote.
+    """
+
+    __tablename__ = "station_id_votes"
+    __table_args__ = (UniqueConstraint("spin_id", "artist_id"),)
+
+    id = Column(Integer, primary_key=True, index=True)
+    artist_id = Column(
+        Integer,
+        ForeignKey("station_id_artists.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    kind = Column(String, nullable=False)
+    spin_id = Column(BigInteger, nullable=False)
+    spin_artist = Column(String, nullable=False)
+    spin_song = Column(String, nullable=True)
+    spin_release = Column(String, nullable=True)
+    spin_label = Column(String, nullable=True)
+    spin_isrc = Column(String, nullable=True)
+    # The spin's MusicBrainz artist, once worked out (it may never be)
+    spin_musicbrainz_id = Column(String, nullable=True)
+    resolution_attempted_at = Column(DateTime, nullable=True)
+    persona_id = Column(Integer, nullable=True)
+    staff_id = Column(Integer, ForeignKey("staff.id", ondelete="SET NULL"), nullable=True)
+    # The persona ID, or "studio" for a vote with no persona on air
+    voter_key = Column(String, nullable=False)
+    created_at = Column(DateTime, default=_now, nullable=False)
+    updated_at = Column(DateTime, default=_now, onupdate=_now, nullable=False)
+
+
+class DismissedStationIdMatch(Base):
+    """A station ID notification someone dismissed, so no DJ tab shows it again."""
+
+    __tablename__ = "dismissed_station_id_matches"
+
+    spin_id = Column(BigInteger, primary_key=True)
+    artist_id = Column(Integer, primary_key=True)
+    dismissed_at = Column(DateTime, default=_now, nullable=False, index=True)

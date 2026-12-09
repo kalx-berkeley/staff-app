@@ -33,6 +33,7 @@ vi.mock('./pass-giveaway/api', () => ({
       can_switch_early: false,
     }),
     getSpinMatches: vi.fn().mockResolvedValue([]),
+    getStationIdMatches: vi.fn().mockResolvedValue([]),
   },
   specialtyShowsAPI: {
     list: vi.fn().mockResolvedValue([]),

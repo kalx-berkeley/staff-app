@@ -13,62 +13,21 @@ import asyncio
 import logging
 import time
 
-import httpx2 as httpx
 from sqlalchemy.orm import Session
 
 from app.common.schemas.admin import JobRunResult
-from app.common.services import cache_service
 from app.config import settings
 from app.models.job_log import JobLog
-from app.pass_giveaway.services import station_ids
+from app.pass_giveaway.services import station_id_matches, station_ids
+from app.pass_giveaway.services.musicbrainz_fetch import ServerFetch
 from app.pass_giveaway.services.on_air_identity import on_air
 
 logger = logging.getLogger(__name__)
 
 JOB_ID = "station_id_lookups"
 
-# MusicBrainz allows about one request per second per client.
-REQUEST_INTERVAL_SECONDS = 1.1
-
 # How long the worker thread looks names up before checking who's on air again.
 BATCH_SECONDS = 180
-
-# How long MusicBrainz answers stay cached. Names are only looked up once, or
-# again on request, so this mostly saves requests when a lookup is redone.
-CACHE_DAYS = 90
-
-
-class ServerFetch:
-    """The lookup's MusicBrainz GET: `external_api_cache`, one request a second."""
-
-    def __init__(self, db: Session) -> None:
-        self.db = db
-        self._last = 0.0
-        self.requests = 0
-
-    def __call__(self, url: str) -> dict | None:
-        if not cache_service.is_fresh(self.db, url):
-            wait = self._last + REQUEST_INTERVAL_SECONDS - time.monotonic()
-            if wait > 0:
-                time.sleep(wait)
-            self._last = time.monotonic()
-            self.requests += 1
-        try:
-            return cache_service.fetch_cached(
-                self.db, url, headers=headers(), ttl_days=CACHE_DAYS
-            )
-        except httpx.HTTPStatusError as error:
-            if error.response.status_code == 404:
-                return None
-            raise
-
-
-def headers() -> dict:
-    """MusicBrainz's required User-Agent, with the app's contact."""
-    return {
-        "User-Agent": f"kalx-staff-app/1.0 ( {settings.api_contact_url} )",
-        "Accept-Encoding": "gzip, deflate",
-    }
 
 
 def _no_dj_titles() -> set[str]:
@@ -98,31 +57,42 @@ def _new_session() -> Session:
 
 
 def _batch(seconds: float) -> int:
-    """Look up pending names for up to *seconds*, in this thread's own session."""
+    """Do up to *seconds* of lookups, in this thread's own session.
+
+    Names first, then votes whose spin couldn't be worked out at the time.
+    """
     db = _new_session()
     try:
         deadline = time.monotonic() + seconds
-        return station_ids.look_up_pending(
-            db, ServerFetch(db), lambda: time.monotonic() < deadline
+        fetch = ServerFetch(db)
+        done = station_ids.look_up_pending(db, fetch, lambda: time.monotonic() < deadline)
+        done += station_id_matches.resolve_votes(
+            db, fetch, lambda: time.monotonic() < deadline
         )
+        return done
     finally:
         db.close()
 
 
+def _waiting(db: Session) -> tuple[int, int]:
+    """Names waiting for their lookup, and votes waiting for their spin."""
+    return len(station_ids.pending_bands(db)), len(station_id_matches.unresolved_votes(db))
+
+
 async def run(db: Session, trigger: str) -> JobRunResult:
-    """Look up pending names while no DJ is on air.
+    """Look up pending names (and votes' spins) while no DJ is on air.
 
     A run that finds nothing to do, or a DJ on air, isn't written to the job log.
     """
-    waiting = len(station_ids.pending_bands(db))
-    if not waiting:
+    names, votes = _waiting(db)
+    if not names and not votes:
         return JobRunResult(success=True, message="No station ID names are waiting")
     if not await no_dj_on_air(db):
         return JobRunResult(
             success=True,
             message=(
-                f"{waiting} station ID name(s) waiting. They're only looked up while"
-                " KALX Overnights is on air."
+                f"{names} station ID name(s) and {votes} vote(s) waiting. They're only"
+                " looked up while KALX Overnights is on air."
             ),
         )
     db.add(JobLog(job_id=JOB_ID, trigger=trigger))
@@ -133,7 +103,7 @@ async def run(db: Session, trigger: str) -> JobRunResult:
             done = await asyncio.to_thread(_batch, BATCH_SECONDS)
             total += done
             db.expire_all()
-            if not done or not station_ids.pending_bands(db):
+            if not done or not any(_waiting(db)):
                 break
             if not await no_dj_on_air(db):
                 break
@@ -141,12 +111,15 @@ async def run(db: Session, trigger: str) -> JobRunResult:
         logger.exception("Station ID lookup stopped")
         return JobRunResult(
             success=False,
-            message=f"Looked up {total} name(s), then stopped: {error}",
+            message=f"Looked up {total} name(s) and spin(s), then stopped: {error}",
         )
-    left = len(station_ids.pending_bands(db))
+    names, votes = _waiting(db)
     return JobRunResult(
         success=True,
-        message=f"Looked up {total} station ID name(s); {left} still waiting",
+        message=(
+            f"Looked up {total} station ID name(s) and spin(s); {names} name(s) and"
+            f" {votes} vote(s) still waiting"
+        ),
     )
 
 

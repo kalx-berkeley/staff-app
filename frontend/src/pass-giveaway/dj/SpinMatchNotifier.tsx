@@ -1,82 +1,49 @@
-import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { onAirAPI } from '../api';
-import type { SpinMatch } from '../types';
+import type { SpinMatch, StationIdMatch } from '../types';
 import { formatCalendarDate } from '../../common/dateTime';
+import { usePolledMatches } from './usePolledMatches';
+import StationIdCard from './StationIdCard';
 
-// How often to ask the backend for new spin matches. The backend itself
-// throttles its own Spinitron calls independently (see spin_match_service.py),
-// so this only controls how quickly a DJ finds out about a match already
-// sitting in the backend's cache.
+// How often to ask the backend for new matches. The backend itself throttles
+// its own Spinitron calls independently (see spin_match_service.py), so this
+// only controls how quickly a DJ finds out about a match already sitting in
+// the backend's cache.
 const POLL_INTERVAL_MS = 30000;
 
 const formatShowDate = (dateStr: string) =>
   formatCalendarDate(dateStr, { weekday: 'short', month: 'short', day: 'numeric' });
 
-/** Identifies one notification card — a spin can match more than one show. */
+/** Identifies one pass card: a spin can match more than one show. */
 const matchKey = (match: SpinMatch) => `${match.spin_id}:${match.show.id}`;
+/** Identifies one station ID card: a spin can match more than one artist. */
+const stationIdKey = (match: StationIdMatch) => `${match.spin_id}:${match.artist_id}`;
 
 /**
- * Polls for spins currently matching a show with passes to give away, and
- * pops up a dismissible toast for each one pointing the DJ at
- * `/dj/shows/:id`. Mounted once in DJLayout so it's active across every DJ
- * page.
- *
- * GET /api/dj/spin-matches returns every current, not-yet-dismissed match
- * on every poll, so each poll result is treated as authoritative: matches
- * this tab is showing that the backend no longer returns get removed here
- * too, which is how a dismissal or "Go to show" in one tab clears the same
- * toast from every other open tab, on their next poll. dismissedKeysRef
- * guards against the reverse race — a poll already in flight when this tab
- * dismisses a toast can still land afterward with that match in it (the
- * dismiss hadn't been recorded server-side yet when that poll was sent), so
- * anything this tab has dismissed locally is filtered out of every
- * subsequent poll response regardless of what the backend says, until the
- * next poll cycle catches up. A toast otherwise persists until dismissed
- * rather than auto-expiring, since the point is to still be there at the
- * next mic break.
+ * Polls for spins matching a show with passes to give away, and for artists
+ * we have station IDs from, and pops up a dismissible card for each. Mounted
+ * once in DJLayout so it's active across every DJ page. Both endpoints
+ * return every current, not-yet-dismissed match on every poll, so a
+ * dismissal in one tab clears the card from every tab (see usePolledMatches).
  */
 const SpinMatchNotifier = () => {
-  const [matches, setMatches] = useState<SpinMatch[]>([]);
-  const dismissedKeysRef = useRef<Set<string>>(new Set());
+  const [matches, removeMatch] = usePolledMatches(onAirAPI.getSpinMatches, matchKey, POLL_INTERVAL_MS);
+  const [stationIds, removeStationId] = usePolledMatches(
+    onAirAPI.getStationIdMatches,
+    stationIdKey,
+    POLL_INTERVAL_MS,
+  );
 
-  useEffect(() => {
-    let cancelled = false;
-
-    const poll = () => {
-      onAirAPI
-        .getSpinMatches()
-        .then((currentMatches) => {
-          if (cancelled) return;
-          const current = currentMatches.filter(
-            (m) => !dismissedKeysRef.current.has(matchKey(m))
-          );
-          const currentKeys = new Set(current.map(matchKey));
-          setMatches((prev) => {
-            const stillPresent = prev.filter((m) => currentKeys.has(matchKey(m)));
-            const stillPresentKeys = new Set(stillPresent.map(matchKey));
-            const added = current.filter((m) => !stillPresentKeys.has(matchKey(m)));
-            if (added.length === 0 && stillPresent.length === prev.length) return prev;
-            return [...stillPresent, ...added];
-          });
-        })
-        .catch(() => {});
-    };
-
-    poll();
-    const interval = setInterval(poll, POLL_INTERVAL_MS);
-    return () => {
-      cancelled = true;
-      clearInterval(interval);
-    };
-  }, []);
-
-  if (matches.length === 0) return null;
+  if (matches.length === 0 && stationIds.length === 0) return null;
 
   const dismiss = (match: SpinMatch, action: 'dismissed' | 'clicked') => {
-    dismissedKeysRef.current.add(matchKey(match));
-    setMatches((prev) => prev.filter((m) => matchKey(m) !== matchKey(match)));
+    removeMatch(match);
     onAirAPI.dismissSpinMatch(match.spin_id, match.show.id, action).catch(() => {});
+  };
+
+  const dismissStationId = (match: StationIdMatch) => {
+    removeStationId(match);
+    onAirAPI.dismissStationIdMatch(match.spin_id, match.artist_id).catch(() => {});
   };
 
   return (
@@ -108,6 +75,9 @@ const SpinMatchNotifier = () => {
             </Link>
           </div>
         </div>
+      ))}
+      {stationIds.map((match) => (
+        <StationIdCard key={stationIdKey(match)} match={match} onDismiss={dismissStationId} />
       ))}
     </div>
   );

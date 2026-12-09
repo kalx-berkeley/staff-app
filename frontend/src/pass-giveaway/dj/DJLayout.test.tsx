@@ -21,6 +21,7 @@ vi.mock('../api', () => ({
   onAirAPI: {
     getCurrent: vi.fn(),
     getSpinMatches: vi.fn(),
+    getStationIdMatches: vi.fn(),
   },
   prohibitedCallersAPI: { list: vi.fn().mockResolvedValue([]) },
   callerIdAPI: { reportStatus: vi.fn().mockResolvedValue(undefined), reportCall: vi.fn().mockResolvedValue(undefined) },
@@ -57,6 +58,7 @@ describe('DJLayout', () => {
       can_switch_early: false,
     } as never);
     vi.mocked(onAirAPI.getSpinMatches).mockReset().mockResolvedValue([]);
+    vi.mocked(onAirAPI.getStationIdMatches).mockReset().mockResolvedValue([]);
     vi.mocked(prohibitedCallersAPI.list).mockClear();
   });
 

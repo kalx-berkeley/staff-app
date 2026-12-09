@@ -102,6 +102,11 @@ DJ_GUEST_ROUTES = SHARED_GUEST_ROUTES | {
     "POST /api/pass-giveaway/analytics/studio-calls",
     "GET /api/dj/spin-matches",
     "POST /api/dj/spin-matches/{spin_id}/dismiss",
+    # Station ID notifications: see and dismiss them, and vote on whether the
+    # spin is the same band (credited to who is on air).
+    "GET /api/dj/station-id-matches",
+    "POST /api/dj/station-id-matches/dismiss",
+    "POST /api/dj/station-id-matches/vote",
     "GET /api/passes/my-giveaways",
     "POST /api/passes/{pass_id}/giveaway",
     # Correcting the winner the DJ just recorded, within 4 hours.

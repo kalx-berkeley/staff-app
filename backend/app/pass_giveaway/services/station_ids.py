@@ -18,7 +18,7 @@ import csv
 import io
 import logging
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field, replace
 from datetime import datetime, timezone
 from typing import Optional
@@ -34,6 +34,10 @@ from app.models.station_id import (
     StationIdRecording,
     StationIdRecordingArtist,
     StationIdTitleCorrection,
+    StationIdVote,
+    VOTE_DIFFERENT,
+    VOTE_NOT_ARTIST,
+    VOTE_SAME,
 )
 from app.pass_giveaway.services import station_id_lookup as lookup
 from app.pass_giveaway.services.station_id_titles import (
@@ -105,9 +109,58 @@ class Effective:
     # None while the name waits for its lookup
     is_artist: Optional[bool]
     musicbrainz_id: Optional[str]
-    # "correction", "lookup" or "pending"
+    # "correction", "votes", "lookup" or "pending"
     source: str
     settled: bool = False
+
+
+@dataclass
+class Tally:
+    """An artist's votes, as the distinct voters behind each (decision 20)."""
+
+    # Spin MusicBrainz ID (None while unresolved) to the voters who said the
+    # spin's artist is the same band, or a different one
+    same: dict[Optional[str], set[str]] = field(default_factory=dict)
+    different: dict[Optional[str], set[str]] = field(default_factory=dict)
+    not_artist: set[str] = field(default_factory=set)
+
+    @property
+    def same_voters(self) -> set[str]:
+        return set().union(*self.same.values()) if self.same else set()
+
+    @property
+    def different_voters(self) -> set[str]:
+        return set().union(*self.different.values()) if self.different else set()
+
+    def voted_out(self) -> set[str]:
+        """Candidates at least two voters said are a different band."""
+        return {
+            mbid for mbid, voters in self.different.items() if mbid and len(voters) >= 2
+        }
+
+
+def tally(votes: Iterable[StationIdVote]) -> Tally:
+    result = Tally()
+    for vote in votes:
+        if vote.kind == VOTE_NOT_ARTIST:
+            result.not_artist.add(vote.voter_key)
+        elif vote.kind in (VOTE_SAME, VOTE_DIFFERENT):
+            by_spin = result.same if vote.kind == VOTE_SAME else result.different
+            by_spin.setdefault(vote.spin_musicbrainz_id, set()).add(vote.voter_key)
+    return result
+
+
+def votes_by_artist(
+    db: Session, artist_ids: Iterable[int]
+) -> dict[int, list[StationIdVote]]:
+    """Each artist's votes."""
+    ids = list(set(artist_ids))
+    result: dict[int, list[StationIdVote]] = {}
+    if not ids:
+        return result
+    for vote in db.query(StationIdVote).filter(StationIdVote.artist_id.in_(ids)):
+        result.setdefault(vote.artist_id, []).append(vote)
+    return result
 
 
 def _now() -> datetime:
@@ -169,12 +222,32 @@ def parse_upload(content: bytes) -> ParsedUpload:
     return ParsedUpload(rows=rows, errors=errors, enriched=enriched)
 
 
-def effective(artist: StationIdArtist) -> Effective:
-    """Work out an artist's result (rules 1, 2 and 5; votes come in part 2)."""
+def effective(artist: StationIdArtist, votes: Iterable[StationIdVote] = ()) -> Effective:
+    """Work out an artist's result from the first rule that applies.
+
+    1. Corrected to not an artist. 2. Corrected to a MusicBrainz artist.
+    3. Votes say not an artist: two or more voters, outnumbering those who
+    said it's the same band. 4. Votes settle a candidate: two or more voters
+    said the same band on spins of it, and nobody said different; or every
+    other candidate has two or more "different" voters. 5. The lookup.
+
+    :param votes: The artist's votes; leave out to ignore votes.
+    """
     if artist.override_is_artist is False:
         return Effective(False, None, "correction", settled=True)
     if artist.override_musicbrainz_id:
         return Effective(True, artist.override_musicbrainz_id, "correction", settled=True)
+    counts = tally(votes)
+    if len(counts.not_artist) >= 2 and len(counts.not_artist) > len(counts.same_voters):
+        return Effective(False, None, "votes", settled=True)
+    candidates = [c["id"] for c in artist.candidates or []]
+    for candidate in candidates:
+        if len(counts.same.get(candidate, ())) >= 2 and not counts.different.get(candidate):
+            return Effective(True, candidate, "votes", settled=True)
+    if len(candidates) > 1:
+        left = [c for c in candidates if c not in counts.voted_out()]
+        if len(left) == 1:
+            return Effective(True, left[0], "votes", settled=True)
     if artist.lookup_status != LOOKUP_DONE:
         is_artist = True if artist.override_is_artist else None
         return Effective(is_artist, None, "pending")
@@ -849,6 +922,9 @@ def report_csv(db: Session) -> str:
     ])
     corrected = {t for (t,) in db.query(StationIdTitleCorrection.title)}
     recordings = db.query(StationIdRecording).order_by(StationIdRecording.title).all()
+    votes = votes_by_artist(
+        db, [a for (a,) in db.query(StationIdVote.artist_id).distinct()]
+    )
     for recording in recordings:
         base = [
             recording.title,
@@ -859,7 +935,7 @@ def report_csv(db: Session) -> str:
         if not recording.artists:
             writer.writerow(base + ["", "False", "", "", "", "", "", "", correction])
         for artist in recording.artists:
-            result = effective(artist)
+            result = effective(artist, votes.get(artist.id, []))
             misspelling = artist.possible_misspelling or {}
             writer.writerow(
                 base

@@ -285,7 +285,7 @@ def name_key(name: str) -> str:
     return re.sub(r"[^a-z0-9]", "", text)
 
 
-def _flip_last_first(text: str) -> str | None:
+def flip_last_first(text: str) -> str | None:
     """Return "First Last" for a "Last, First" name, or None if it isn't one.
 
     Handles messy spacing ("Watt,Mike", "McDonald ,Country Joe"), a trailing
@@ -310,7 +310,7 @@ def _flip_last_first(text: str) -> str | None:
     else:
         flipped = f"{first} {last}"
     if sep:
-        flipped_rest = _flip_last_first(rest) or rest
+        flipped_rest = flip_last_first(rest) or rest
         flipped = f"{flipped} & {flipped_rest}"
     return flipped
 
@@ -527,12 +527,12 @@ def parse_title(title: str) -> ParsedTitle:
         right_is_variant = _is_variant_note(right)
         if right_is_variant:
             base = left
-        elif _flip_last_first(left) and _flip_last_first(right):
+        elif flip_last_first(left) and flip_last_first(right):
             # "Amendola, Scott - Blades, Will": two people, not a band and
             # its member.
             base = f"{left} & {right}"
-        elif _looks_like_people(right) or _flip_last_first(right):
-            flipped = _flip_last_first(right)
+        elif _looks_like_people(right) or flip_last_first(right):
+            flipped = flip_last_first(right)
             parsed.members.append([flipped] if flipped else [right])
             base = left
         else:
@@ -540,7 +540,7 @@ def parse_title(title: str) -> ParsedTitle:
             _add(readings, base)
             base = left
 
-    flipped = _flip_last_first(base)
+    flipped = flip_last_first(base)
     if flipped:
         parsed.artist_signals.append("Last, First")
         _add(readings, flipped)

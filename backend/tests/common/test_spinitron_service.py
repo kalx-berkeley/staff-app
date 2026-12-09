@@ -47,3 +47,48 @@ class TestDedupeById:
 
     def test_handles_empty_lists(self):
         assert dedupe_by_id([], []) == []
+
+
+def test_spins_keep_their_release_label_and_isrc(monkeypatch):
+    """Station ID notifications work out a spin's artist from these."""
+    import asyncio
+
+    import httpx2 as httpx
+
+    from app.common.services import spinitron_service
+    from app.config import settings
+
+    monkeypatch.setattr(settings, "spinitron_api_key", "key")
+    payload = {
+        "items": [
+            {
+                "id": 7,
+                "start": "2026-12-09T02:00:00+0000",
+                "artist": "Nemesis",
+                "song": "Birdforest",
+                "release": "Birdforest EP ",
+                "label": "Thrill Jockey",
+                "isrc": "USABC1234567",
+                "playlist_id": 3,
+            },
+            {"id": 8, "start": "2026-12-09T02:05:00+0000", "artist": "Wilco"},
+        ],
+        "_meta": {"pageCount": 1},
+    }
+    real = httpx.AsyncClient
+    monkeypatch.setattr(
+        spinitron_service.httpx,
+        "AsyncClient",
+        lambda *args, **kwargs: real(
+            transport=httpx.MockTransport(lambda request: httpx.Response(200, json=payload))
+        ),
+    )
+    first, second = asyncio.run(
+        SpinitronService.fetch_spins(datetime.now(timezone.utc) - timedelta(minutes=15))
+    )
+    assert (first["release"], first["label"], first["isrc"]) == (
+        "Birdforest EP",
+        "Thrill Jockey",
+        "USABC1234567",
+    )
+    assert (second["release"], second["label"], second["isrc"]) == (None, None, None)

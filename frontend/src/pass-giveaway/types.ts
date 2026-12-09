@@ -1203,6 +1203,28 @@ export interface SpinMatch {
   show: SpinMatchShow;
 }
 
+export type StationIdVoteKind = 'same' | 'different' | 'not_artist';
+
+/** A recently played artist we have station IDs from (DJ pages). */
+export interface StationIdMatch {
+  spin_id: number;
+  spin_artist: string;
+  spin_song: string;
+  artist_id: number;
+  /** The band the station IDs are from. */
+  artist_name: string;
+  /** The member the spin matched through ("Andy Bell of Ride"), if any. */
+  member_name: string | null;
+  /** Legal first. */
+  recordings: { title: string; length_seconds: number; is_legal: boolean }[];
+  /** Whether to ask if it's the same band as the candidate. */
+  ambiguous: boolean;
+  candidate_name: string | null;
+  candidate_disambiguation: string | null;
+  /** This studio's earlier vote on it, if any. */
+  vote: StationIdVoteKind | null;
+}
+
 // Station IDs (Promotions → Admin → Station IDs)
 
 export interface StationIdCandidate {
@@ -1231,7 +1253,9 @@ export interface StationIdArtist {
   /** The effective result; null while waiting for the lookup. */
   is_artist: boolean | null;
   musicbrainz_id: string | null;
-  source: 'lookup' | 'correction' | 'pending';
+  source: 'lookup' | 'correction' | 'votes' | 'pending';
+  /** Distinct voters who said same band, different band, or not an artist. */
+  votes: { same: number; different: number; not_artist: number };
   artist_confidence: number | null;
   identity_confidence: number | null;
   candidates: StationIdCandidate[];

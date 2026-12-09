@@ -73,6 +73,11 @@ class SpinitronSpinItem(TypedDict):
     image: Optional[str]
     # The playlist the spin was logged in, which says who is on air
     playlist_id: NotRequired[Optional[int]]
+    # The album, its label and the recording's ISRC, which station ID
+    # notifications use to work out the spin's MusicBrainz artist
+    release: NotRequired[Optional[str]]
+    label: NotRequired[Optional[str]]
+    isrc: NotRequired[Optional[str]]
 
 
 def dedupe_by_id(*item_lists: List[SpinitronShowItem]) -> List[SpinitronShowItem]:
@@ -488,6 +493,9 @@ class SpinitronService:
                                 if item.get("playlist_id") is not None
                                 else None
                             ),
+                            release=(item.get("release") or "").strip() or None,
+                            label=(item.get("label") or "").strip() or None,
+                            isrc=(item.get("isrc") or "").strip() or None,
                         )
                     )
 

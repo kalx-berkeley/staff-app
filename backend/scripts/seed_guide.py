@@ -377,8 +377,9 @@ SHORT_LINKS = [
 
 # DAD's station ID export (Promotions → Admin → Station
 # IDs), and what the nightly lookup found for each name: (MusicBrainz ID or
-# None, whether it's an artist, a near name if nothing matched). Names not
-# listed are still waiting for the lookup.
+# None, whether it's an artist, a near name if nothing matched, other bands
+# with the name). Names not listed are still waiting for the lookup. Two
+# bands are called Dune Choir, so a spin of one asks the DJ which.
 STATION_ID_EXPORT = """TITLE,LENGTH,Legal ID
 Velvet Orchard (Mira),00:00:05.2,True
 Velvet Orchard,00:00:31.0,False
@@ -389,11 +390,16 @@ Lowlight Parad,00:00:04.8,True
 KALX Word 20 Flibbertigibbet,00:00:09.5,True
 """
 STATION_ID_LOOKUPS = {
-    "Velvet Orchard": ("3f1c2a6e-8d4b-4c1e-9a7f-2b5d6e8f0a11", True, None),
-    "Juniper Wade": ("7a2b9c4d-1e3f-4a5b-8c6d-9e0f1a2b3c22", True, None),
-    "Dune Choir": ("c4d5e6f7-a8b9-4c0d-9e1f-2a3b4c5d6e33", True, None),
-    "Lowlight Parad": (None, True, "Lowlight Parade"),
-    "KALX Word 20 Flibbertigibbet": (None, False, None),
+    "Velvet Orchard": ("3f1c2a6e-8d4b-4c1e-9a7f-2b5d6e8f0a11", True, None, []),
+    "Juniper Wade": ("7a2b9c4d-1e3f-4a5b-8c6d-9e0f1a2b3c22", True, None, []),
+    "Dune Choir": (
+        "c4d5e6f7-a8b9-4c0d-9e1f-2a3b4c5d6e33",
+        True,
+        None,
+        [("d5e6f7a8-b9c0-4d1e-8f2a-3b4c5d6e7f55", "Glasgow folk duo")],
+    ),
+    "Lowlight Parad": (None, True, "Lowlight Parade", []),
+    "KALX Word 20 Flibbertigibbet": (None, False, None, []),
 }
 
 # The nightly jobs' last runs, as (job ID, hour Pacific today it ran)
@@ -526,21 +532,33 @@ def seed(db: Session) -> None:
         )
     )
 
-    # DJ Sammo just played Juniper Wade, who has passes to give away. The DJ
-    # pages refetch spins after a minute, which fails with no Spinitron key,
-    # so the spin match shows for the first minute of a recording.
+    # DJ Sammo just played Juniper Wade, who has passes to give away and a
+    # station ID, and before that Dune Choir, who has a station ID from one of
+    # two bands with the name. The DJ pages refetch spins after a minute,
+    # which fails with no Spinitron key, so these show for the first minute
+    # of a recording.
     db.add(
         SpinitronSpinCache(
             id=1,
             fetched_at=GUIDE_NOW,
-            spins=[{
-                "id": 5001,
-                "start": (GUIDE_NOW - datetime.timedelta(minutes=3)).isoformat(),
-                "artist": "Juniper Wade",
-                "song": "Harbor Light",
-                "image": None,
-                "playlist_id": None,
-            }],
+            spins=[
+                {
+                    "id": 5002,
+                    "start": (GUIDE_NOW - datetime.timedelta(minutes=1)).isoformat(),
+                    "artist": "Dune Choir",
+                    "song": "Salt Flats",
+                    "image": None,
+                    "playlist_id": None,
+                },
+                {
+                    "id": 5001,
+                    "start": (GUIDE_NOW - datetime.timedelta(minutes=3)).isoformat(),
+                    "artist": "Juniper Wade",
+                    "song": "Harbor Light",
+                    "image": None,
+                    "playlist_id": None,
+                },
+            ],
         )
     )
 
@@ -615,18 +633,21 @@ def seed_station_ids(db: Session) -> None:
     for band in station_ids.pending_bands(db):
         if band.name not in STATION_ID_LOOKUPS:
             continue
-        musicbrainz_id, is_artist, near = STATION_ID_LOOKUPS[band.name]
+        musicbrainz_id, is_artist, near, others = STATION_ID_LOOKUPS[band.name]
         band.lookup_status = LOOKUP_DONE
         band.looked_up_at = pacific(day(-1), 2, 10)
         band.lookup_is_artist = is_artist
         band.artist_confidence = 0.95 if is_artist else 0.05
         band.lookup_musicbrainz_id = musicbrainz_id
-        band.identity_confidence = 0.9 if musicbrainz_id else 0.0
+        band.identity_confidence = (0.45 if others else 0.9) if musicbrainz_id else 0.0
         band.candidates = (
-            [{"id": musicbrainz_id, "name": band.name, "disambiguation": ""}]
+            [{"id": musicbrainz_id, "name": band.name, "disambiguation": "Oakland choir"}]
             if musicbrainz_id
             else []
-        )
+        ) + [
+            {"id": other, "name": band.name, "disambiguation": note}
+            for other, note in others
+        ]
         band.possible_misspelling = (
             {
                 "id": "e8f9a0b1-c2d3-4e4f-8a5b-6c7d8e9f0a44",

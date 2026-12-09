@@ -99,10 +99,16 @@ try {
       await page.clock.install({ time: GUIDE_NOW });
       // A clip confirms what it asks for (Playwright would dismiss it)
       page.on('dialog', (dialog) => dialog.accept());
-      // The seed has a spin match, whose pop-up would cover the bottom of the
-      // DJ pages, so only the clips that ask for it (spinMatches: true) get it
+      // The seed has a spin match and station ID notifications, whose pop-ups
+      // would cover the bottom of the DJ pages, so only the clips that ask
+      // for them (spinMatches: true, stationIds: true) get them
       if (!script.spinMatches) {
         await page.route(/\/api\/dj\/spin-matches/, (route) =>
+          route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
+        );
+      }
+      if (!script.stationIds) {
+        await page.route(/\/api\/dj\/station-id-matches(\?|$)/, (route) =>
           route.fulfill({ status: 200, contentType: 'application/json', body: '[]' }),
         );
       }

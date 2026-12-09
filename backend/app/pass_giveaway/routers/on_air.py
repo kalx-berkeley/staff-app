@@ -4,7 +4,9 @@ from dataclasses import asdict
 from datetime import datetime, timezone
 from typing import Literal, Optional
 
-from fastapi import APIRouter, Depends, status
+import asyncio
+
+from fastapi import APIRouter, Depends, Header, HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.auth import check_dj_access
@@ -16,10 +18,18 @@ from app.pass_giveaway.schemas.on_air import (
     SpinMatch as SpinMatchSchema,
     SpinMatchShow,
     StaffCaller as StaffCallerSchema,
+    StationIdMatch as StationIdMatchSchema,
+    StationIdMatchRef,
+    StationIdRecording as StationIdRecordingSchema,
+    StationIdVote as StationIdVoteData,
 )
 from app.pass_giveaway.services.caller_lookup import staff_callers
+from app.models.station_id import StationIdArtist
+from app.pass_giveaway.services import station_id_matches
+from app.pass_giveaway.services.musicbrainz_fetch import ServerFetch
 from app.pass_giveaway.services.on_air_identity import (
     OnAirIdentity,
+    credit,
     dj_identity,
     on_air,
 )
@@ -29,6 +39,7 @@ from app.pass_giveaway.services.tracking import (
     dj_tracking,
     record_spin_action,
     record_spin_suggestions,
+    record_station_id_notices,
 )
 from app.pass_giveaway.guest_redaction import GuestRedactingRoute
 
@@ -134,3 +145,102 @@ def dismiss_spin_match(
     SpinMatchService.dismiss(db, spin_id=spin_id, show_id=show_id)
     if action:
         record_spin_action(db, spin_id, show_id, action)
+
+
+async def _recent_spins(db: Session) -> list[dict]:
+    if not SpinMatchService.is_configured():
+        return []
+    try:
+        return await SpinMatchService.recent_spins(db)
+    except Exception:
+        return []
+
+
+@router.get("/station-id-matches", response_model=list[StationIdMatchSchema])
+async def get_station_id_matches(
+    dj_access: bool = Depends(check_dj_access),
+    dj: Optional[DjTracking] = Depends(dj_tracking),
+    identity: Optional[OnAirIdentity] = Depends(dj_identity),
+    db: Session = Depends(get_db),
+):
+    """
+    Recently played artists we have station IDs from (station ID spec), polled
+    by the DJ pages with the pass-pair spin matches. Every current match is
+    returned on every call until someone dismisses it.
+    """
+    spins = await _recent_spins(db)
+    if not spins:
+        return []
+    persona_id, _ = credit(identity)
+    matches = await asyncio.to_thread(
+        station_id_matches.current_matches,
+        db,
+        ServerFetch(db),
+        spins,
+        station_id_matches.voter_key(persona_id),
+    )
+    # KALX Staff Analytics counts each notification once, the first time it's sent
+    record_station_id_notices(db, dj, [(m.spin_id, m.artist_id) for m in matches])
+    db.commit()
+    return [
+        StationIdMatchSchema(
+            spin_id=m.spin_id,
+            spin_artist=m.spin_artist,
+            spin_song=m.spin_song,
+            artist_id=m.artist_id,
+            artist_name=m.artist_name,
+            member_name=m.member_name,
+            recordings=[StationIdRecordingSchema(**asdict(r)) for r in m.recordings],
+            ambiguous=m.ambiguous,
+            candidate_name=m.candidate_name,
+            candidate_disambiguation=m.candidate_disambiguation,
+            vote=m.vote,
+        )
+        for m in matches
+    ]
+
+
+@router.post("/station-id-matches/dismiss", status_code=status.HTTP_204_NO_CONTENT)
+def dismiss_station_id_match(
+    data: StationIdMatchRef,
+    dj_access: bool = Depends(check_dj_access),
+    db: Session = Depends(get_db),
+):
+    """Stop showing a station ID notification, in every open DJ tab."""
+    station_id_matches.dismiss(db, data.spin_id, data.artist_id)
+    db.commit()
+
+
+@router.post("/station-id-matches/vote", status_code=status.HTTP_204_NO_CONTENT)
+async def vote_on_station_id_match(
+    data: StationIdVoteData,
+    dj_access: bool = Depends(check_dj_access),
+    identity: Optional[OnAirIdentity] = Depends(dj_identity),
+    x_forwarded_user: Optional[str] = Header(None, alias="X-Forwarded-User"),
+    db: Session = Depends(get_db),
+):
+    """
+    Vote that a notification's spin is the same band as the station ID's, a
+    different one, or that the station ID isn't from an artist. Credited to
+    who is on air, and to the signed-in staff member if there is one.
+    """
+    spin = next((s for s in await _recent_spins(db) if s["id"] == data.spin_id), None)
+    artist = db.get(StationIdArtist, data.artist_id)
+    if spin is None or artist is None:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="That notification is no longer current",
+        )
+    persona_id, _ = credit(identity)
+    staff = station_id_matches.staff_by_email(db, x_forwarded_user)
+    await asyncio.to_thread(
+        station_id_matches.vote,
+        db,
+        ServerFetch(db),
+        spin,
+        artist,
+        data.kind,
+        persona_id,
+        staff,
+    )
+    db.commit()

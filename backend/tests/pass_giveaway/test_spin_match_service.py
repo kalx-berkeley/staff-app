@@ -105,6 +105,9 @@ class TestGetCachedSpins:
             "song": "Some Song",
             "image": None,
             "playlist_id": None,
+            "release": None,
+            "label": None,
+            "isrc": None,
         }]
         assert db.query(SpinitronSpinCache).count() == 1
 
@@ -169,6 +172,9 @@ class TestGetCachedSpins:
             "song": "Some Song",
             "image": None,
             "playlist_id": None,
+            "release": None,
+            "label": None,
+            "isrc": None,
         }]
 
 

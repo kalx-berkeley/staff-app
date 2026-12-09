@@ -167,6 +167,11 @@ DJ studio guests can also:
   on air, within 4 hours of the giveaway and before the show closes;
 - see the on-air identity's giveaways and pre-assigned passes, and who is on air;
 - see and dismiss spin matches;
+- see and dismiss station ID notifications (`/api/dj/station-id-matches`), and vote on them:
+  whether the spin's artist is the same band as the station ID's, a different one, or the
+  station ID isn't from an artist. Votes are credited to who is on air (and the signed-in
+  staff member, if any), count once per persona, and only change which notifications
+  show; recordings and names come from admins' uploads;
 - look up a calling number's current staff (`GET /api/dj/caller-lookup`), for caller ID: it
   returns only the staff members' names and DJ names, never a phone number or email, and only
   for a full 10-digit number;

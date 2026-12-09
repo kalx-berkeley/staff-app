@@ -7338,3 +7338,64 @@ body.staging-active .workforms-review-detail {
     grid-template-columns: 1fr;
   }
 }
+
+/* DJ pages: station ID notifications, next to the pass toasts */
+.station-id-toast {
+  border-left-color: #6f42c1;
+}
+
+.station-id-toast-recordings {
+  list-style: none;
+  margin: 0 0 0.75rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.station-id-toast-badge {
+  display: inline-block;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  background: #e9ecef;
+  color: #495057;
+}
+
+.station-id-toast-badge.is-legal {
+  background: #e7dbff;
+  color: #4a2a8a;
+}
+
+.station-id-toast-length {
+  color: var(--secondary-color);
+  font-variant-numeric: tabular-nums;
+}
+
+.station-id-toast-question {
+  margin: 0 0 0.6rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 6px;
+  background: #fff8e1;
+}
+
+.station-id-toast-question p {
+  margin: 0 0 0.5rem;
+}
+
+.station-id-toast-votes {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.station-id-toast-thanks {
+  margin: 0.4rem 0 0 !important;
+  font-size: 0.9rem;
+  color: var(--secondary-color);
+}
+
+.station-id-toast-produced {
+  font-size: 0.85rem;
+  color: var(--secondary-color);
+}

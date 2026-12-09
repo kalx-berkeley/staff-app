@@ -220,9 +220,25 @@ A new Alembic migration. The models are in
   vote.
 - `dismissed_station_id_matches`: (`spin_id`, `artist_id`) primary key,
   `dismissed_at`. Pruned like `dismissed_spin_matches`.
-- `station_id_notices`: (`spin_id`, `artist_id`) primary key,
-  `spin_start`, `first_sent_at`. This dedupes the analytics event and is
-  pruned the same way.
+
+The first time each (spin, artist) notification is sent to a tracked DJ
+view, a `station_id_notice` analytics event is recorded (ref the spin ID,
+entity the artist), deduped against earlier events the way pass-pair spin
+suggestions are. The analytics metric reads those events, so there's no
+separate notices table.
+
+### Votes
+
+- **Same band / different band** votes are on the artist the spin matched,
+  which can be a member alias (decision 21). They're recorded with the
+  spin's MusicBrainz artist, worked out when the vote is cast; one that
+  can't be is retried by the nightly job during KALX Overnights.
+- **Not an artist** votes are on the band, since they're about the
+  recordings, and stop its member aliases notifying too.
+- One vote per spin and notification: voting again replaces it.
+- A vote counts once per persona on air, and every vote with no persona
+  counts as one voter, "studio" (decision 20). A signed-in staff member is
+  recorded too, but doesn't change how votes count.
 
 ### Effective identity
 
@@ -333,7 +349,9 @@ For each matched artist:
    `IDENTITY_THRESHOLD`: a plain notification.
 3. Otherwise the server resolves the spin's MusicBrainz artist: ISRC lookup
    first, then a release plus artist search, cached in
-   `external_api_cache` at one request per second.
+   `external_api_cache` at one request per second (shared with the nightly
+   lookup, in `services/musicbrainz_fetch.py`). The spin's artist is the
+   one credited artist with the spin's artist's `name_key`.
    - If the spin resolves to the best candidate: a plain notification.
    - If it resolves to a candidate already voted out (≥2 distinct
      `different` voters): no notification.
@@ -375,13 +393,14 @@ Every endpoint uses `route_class=GuestRedactingRoute`.
 - In `pass_giveaway/routers/on_air.py` (`/api/dj`), open to the DJ studio
   network the same way as `spin-matches`:
   - `GET /api/dj/station-id-matches`: the current matches, with recordings
-    sorted legal first, `ambiguous`, and the candidate's name and
-    disambiguation. The first time each (spin, artist) is sent, it writes
-    `station_id_notices` and a tracking event.
-  - `POST /api/dj/station-id-matches/dismiss`
-  - `POST /api/dj/station-id-matches/vote` (`kind`): credited to the
-    on-air persona (`on_air_identity`) and to the signed-in staff member
-    when there is one.
+    sorted legal first, `ambiguous`, the candidate's name and
+    disambiguation, and this studio's earlier vote. The first time each
+    (spin, artist) is sent, it records the analytics event.
+  - `POST /api/dj/station-id-matches/dismiss` (`spin_id`, `artist_id`)
+  - `POST /api/dj/station-id-matches/vote` (`spin_id`, `artist_id`,
+    `kind`): credited to the on-air persona (`on_air_identity`) and to the
+    signed-in staff member when there is one. A spin that's no longer
+    among the recent spins is a 404.
   - These also go in the allowlist in
     `backend/tests/common/test_guest_access.py` and in SECURITY.md.
 - In `pass_giveaway/routers/station_ids.py`
@@ -408,8 +427,9 @@ Every endpoint uses `route_class=GuestRedactingRoute`.
 
 ### Frontend
 
-- `dj/SpinMatchNotifier.tsx` also polls `station-id-matches` and shows
-  station ID cards with their own style:
+- `dj/SpinMatchNotifier.tsx` also polls `station-id-matches` (both through
+  `dj/usePolledMatches.ts`) and shows station ID cards
+  (`dj/StationIdCard.tsx`) with their own style:
   - **Content:** the spin's artist and song, plus "*Andy Bell* of *Ride*"
     for aliases, then each recording with its title, length and a
     Legal/Non-Legal badge.
@@ -434,8 +454,8 @@ Every endpoint uses `route_class=GuestRedactingRoute`.
 ### Analytics
 
 `pass_giveaway/analytics.py` gets the "Station ID notifications shown"
-metric on the DJs tab: a count and a daily chart, placed by the spin's
-Pacific date. Its ⓘ explains that each spin and artist is counted once,
+metric on the DJs tab: a count and a daily chart of `station_id_notice`
+events, placed by their Pacific date (within minutes of the spin's). Its ⓘ explains that each spin and artist is counted once,
 the first time a DJ view receives it.
 
 ### Tests

@@ -31,6 +31,7 @@ const artist = (fields: Partial<StationIdArtist> = {}): StationIdArtist => ({
   is_artist: true,
   musicbrainz_id: MBID,
   source: 'lookup',
+  votes: { same: 0, different: 0, not_artist: 0 },
   artist_confidence: 0.95,
   identity_confidence: 0.97,
   candidates: [{ id: MBID, name: 'Rancid', disambiguation: '' }],

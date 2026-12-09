@@ -30,6 +30,9 @@ GIVEAWAY_VISIT = "giveaway_visit"
 GUEST_SESSION = "guest_session"
 SPIN_MATCH_SUGGESTED = "spin_match_suggested"
 SPIN_MATCH_GIVEAWAY = "spin_match_giveaway"
+# A station ID notification, the first time any DJ client gets it (station
+# ID spec, Analytics)
+STATION_ID_NOTICE = "station_id_notice"
 
 # A giveaway page visit's outcome, best last
 OUTCOMES = ("neither", "tried", "given_away")
@@ -281,4 +284,36 @@ def record_giveaway_after_suggestion(
             ref=str(pass_id),
             entity_type="show",
             entity_id=show_id,
+        )
+
+
+def record_station_id_notices(
+    db: Session, tracking: Optional[DjTracking], matches: list[tuple[int, int]]
+) -> None:
+    """
+    Record each (spin ID, station ID artist ID) notification the first time
+    any DJ client gets it.
+    """
+    if tracking is None or not matches:
+        return
+    refs = {str(spin_id) for spin_id, _ in matches}
+    seen = {
+        (e.ref, e.entity_id)
+        for e in db.query(AnalyticsEvent.ref, AnalyticsEvent.entity_id).filter(
+            AnalyticsEvent.event_type == STATION_ID_NOTICE, AnalyticsEvent.ref.in_(refs)
+        )
+    }
+    for spin_id, artist_id in matches:
+        if (str(spin_id), artist_id) in seen:
+            continue
+        seen.add((str(spin_id), artist_id))
+        tracking_service.record_event(
+            db,
+            STATION_ID_NOTICE,
+            area=PASS_GIVEAWAY_AREA,
+            actor_email=tracking.actor_email,
+            network=tracking.network,
+            ref=str(spin_id),
+            entity_type="station_id_artist",
+            entity_id=artist_id,
         )

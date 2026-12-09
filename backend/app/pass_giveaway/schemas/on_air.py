@@ -61,6 +61,44 @@ class SpinMatch(BaseModel):
     show: SpinMatchShow
 
 
+class StationIdRecording(BaseModel):
+    """A station ID recording, as the DJ sees it (station ID spec, decision 12)."""
+
+    title: str
+    length_seconds: float
+    is_legal: bool
+
+
+class StationIdMatch(BaseModel):
+    """A recently played spin's artist that we have station IDs from."""
+
+    spin_id: int
+    spin_artist: str
+    spin_song: str
+    artist_id: int
+    # The band the station IDs are from, and the member the spin matched
+    # through ("Andy Bell of Ride"), if any
+    artist_name: str
+    member_name: str | None = None
+    # Legal first
+    recordings: list[StationIdRecording]
+    # Whether to ask if it's the same band as the candidate below
+    ambiguous: bool
+    candidate_name: str | None = None
+    candidate_disambiguation: str | None = None
+    # This studio's earlier vote on the notification, if any
+    vote: Literal["same", "different", "not_artist"] | None = None
+
+
+class StationIdMatchRef(BaseModel):
+    spin_id: int
+    artist_id: int
+
+
+class StationIdVote(StationIdMatchRef):
+    kind: Literal["same", "different", "not_artist"]
+
+
 class StaffCaller(BaseModel):
     """
     A current staff member calling the studio: only their names, never

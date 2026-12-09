@@ -423,3 +423,10 @@ export const specialtyShowLabel = (category: SpecialtyShowCategory | null | unde
 /** The staff page of one Specialty Music Show or Talk & Info Show. */
 export const specialtyShowPath = (show: { id: number; category?: SpecialtyShowCategory | null }): string =>
   `${SPECIALTY_SHOW_KINDS[show.category ?? 'music'].path}/${show.id}`;
+
+/** A station ID recording's length as DAD shows it, minus the hours: "0:04.7". */
+export function formatRecordingLength(seconds: number): string {
+  const minutes = Math.floor(seconds / 60);
+  const rest = (seconds - minutes * 60).toFixed(1).padStart(4, '0');
+  return `${minutes}:${rest}`;
+}

@@ -103,6 +103,7 @@ const ArtistCard = ({
           <strong>{artist.name}</strong>
           <ResultBadge artist={artist} />
           {artist.source === 'correction' && <span className="field-hint">corrected</span>}
+          {artist.source === 'votes' && <span className="field-hint">settled by DJs’ votes</span>}
           {artist.possible_misspelling && (
             <span className="field-hint">possibly misspelled</span>
           )}
@@ -181,6 +182,16 @@ const ArtistCard = ({
                     .filter((a) => a.active)
                     .map((a) => a.name)
                     .join(', ')}
+                </dd>
+              </>
+            )}
+            {artist.votes.same + artist.votes.different + artist.votes.not_artist > 0 && (
+              <>
+                <dt>DJs’ votes</dt>
+                <dd>
+                  {artist.votes.same} same band, {artist.votes.different} different band,{' '}
+                  {artist.votes.not_artist} not an artist
+                  <span className="field-hint"> (voters; everyone in the studio with no DJ on air counts once)</span>
                 </dd>
               </>
             )}

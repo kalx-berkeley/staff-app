@@ -96,8 +96,9 @@ class SpinMatchService:
         Spinitron at most once a minute.
 
         Each is {"id", "start" (ISO), "artist", "song", "image",
-        "playlist_id"}. Also read by `on_air_identity`, so the DJ pages'
-        polling keeps both features fresh with one Spinitron call a minute.
+        "playlist_id", "release", "label", "isrc"}. Also read by
+        `on_air_identity` and the station ID notifications, so the DJ pages'
+        polling keeps every feature fresh with one Spinitron call a minute.
         """
         return await SpinMatchService._get_cached_spins(db)
 
@@ -124,6 +125,9 @@ class SpinMatchService:
                 "song": s["song"],
                 "image": s["image"],
                 "playlist_id": s.get("playlist_id"),
+                "release": s.get("release"),
+                "label": s.get("label"),
+                "isrc": s.get("isrc"),
             }
             for s in spins
         ]
