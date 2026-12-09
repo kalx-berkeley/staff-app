@@ -55,7 +55,7 @@ from app.models.talk_show_staff import TalkShowStaff  # noqa: E402
 from app.models.venue import Venue  # noqa: E402
 from app.models.venue_contact import VenueContact  # noqa: E402
 from app.models.venue_owner import VenueOwner  # noqa: E402
-from app.models.station_id import LOOKUP_DONE  # noqa: E402
+from app.models.station_id import LOOKUP_DONE, StationIdArtist  # noqa: E402
 from app.pass_giveaway.services import station_ids  # noqa: E402
 
 # The guide's "today": Thursday 12 March 2026 at 3:30pm Pacific (22:30 UTC,
@@ -754,6 +754,25 @@ def history(db: Session) -> None:
                 entity_type="prohibited_caller" if prohibited else None,
                 entity_id=prohibited,
                 details={"number": number} if number else None,
+            )
+
+    # Station ID notifications the DJ pages showed: a few most evenings, each
+    # (spin, station ID artist) once
+    artists = [
+        a.id
+        for a in db.query(StationIdArtist).filter(StationIdArtist.alias_of_id.is_(None))
+    ]
+    per_evening = [2, 1, 3, 0, 1, 4, 2, 1, 0, 2, 3, 1, 2, 0, 1, 3, 2, 1, 4, 0, 2]
+    for offset in range(1, 22):
+        for index in range(per_evening[offset - 1]):
+            event(
+                pacific(day(-offset), 17 + index, (offset * 11) % 60),
+                "station_id_notice",
+                "Radio Pass Giveaway",
+                network="dj_studio",
+                ref=str(7000 + offset * 10 + index),
+                entity_type="station_id_artist",
+                entity_id=artists[(offset + index) % len(artists)],
             )
 
     # The DJ studio's pages report caller ID working (KALX Staff Admin)

@@ -21,7 +21,7 @@ Shared rules (spec: docs/analytics/specs/analytics-site/plan.md):
 
 from collections import Counter, defaultdict
 from dataclasses import dataclass
-from datetime import date, datetime, time
+from datetime import date, datetime, time, timedelta, timezone
 from typing import Callable, Iterable, Optional
 
 from sqlalchemy.orm import Session, selectinload
@@ -80,6 +80,7 @@ from app.pass_giveaway.services.tracking import (
     GUEST_SESSION,
     SPIN_MATCH_GIVEAWAY,
     SPIN_MATCH_SUGGESTED,
+    STATION_ID_NOTICE,
 )
 
 COUNTED_STATUSES = ("published", "closed")
@@ -2217,6 +2218,54 @@ def build_venue(db: Session, window: Window, params: Params) -> list[dict]:
 # DJs tab and DJ page
 
 
+def _station_id_notices(db: Session, window: Window) -> list[dict]:
+    """How many station ID notifications the DJ pages showed, in total and per day."""
+    since = tracking_service.data_since(db, [STATION_ID_NOTICE])
+    per_day: Counter = Counter()
+    for c in tracking_service.event_counts(
+        db, [STATION_ID_NOTICE], window.start, window.end
+    ):
+        per_day[c.day] += c.count
+    # Every day the events could have happened on, so quiet days show as 0
+    today = tracking_service.pacific_date(datetime.now(timezone.utc))
+    first = max(window.start, since) if since else None
+    last = min(window.end, today)
+    days = []
+    while first is not None and first <= last:
+        days.append(first)
+        first += timedelta(days=1)
+    expl = explanation(
+        "Station ID notifications the DJ pages showed: when a track by an artist KALX"
+        " has a station ID from plays on air, the DJ view lists that artist's station"
+        " IDs. Each (track play, artist) counts once, the first time a DJ view"
+        " receives it, however many DJ tabs show it.",
+        "The day the notification was first shown, minutes after the track played",
+        includes="DJ views on the DJ studio network.",
+        excludes=(
+            f"{_VISIT_EXCLUDES} Tracks matching a station ID that's waiting for its"
+            " lookup, isn't from an artist, or is a band DJs voted out."
+        ),
+        data_since=since,
+    )
+    return [
+        stat(
+            "station_id_notifications",
+            "Station ID notifications shown",
+            sum(per_day.values()),
+            "number",
+            expl,
+        ),
+        series(
+            "station_id_notifications_per_day",
+            "Station ID notifications per day",
+            column("day", "Day", "date"),
+            [column("notifications", "Notifications", "number")],
+            [{"day": d.isoformat(), "notifications": per_day[d]} for d in days],
+            expl,
+        ),
+    ]
+
+
 def build_djs(db: Session, window: Window, params: Params) -> list[dict]:
     names = _dj_display_names(db)
     giveaways = _giveaways_in_window(db, window)
@@ -2276,7 +2325,7 @@ def build_djs(db: Session, window: Window, params: Params) -> list[dict]:
                 data_since=tracking_service.data_since(db, [GIVEAWAY_VISIT]),
             ),
         )
-    ]
+    ] + _station_id_notices(db, window)
 
 
 def dj_title(db: Session, params: Params) -> Optional[str]:

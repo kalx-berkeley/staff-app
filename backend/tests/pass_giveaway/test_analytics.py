@@ -952,3 +952,31 @@ def test_winner_page_covers_a_linked_caller(client, db, promo, venue):
     assert _tab(client, "winner", "&win_id=999") == {}
     rows = _tab(client, "winners", window=window)["winners"]["rows"]
     assert [(r["name"], r["all_time"]) for r in rows] == [("Jane D.", 2)]
+
+
+# ---------------------------------------------------------------------------
+# Station ID notifications (station ID spec, Analytics)
+
+
+def test_station_id_notifications_shown(client, db, promo):
+    studio = tracking.DjTracking(network="dj_studio", actor_email=None)
+    tracking.record_station_id_notices(db, studio, [(101, 1), (101, 2)])
+    # Another poll, or another DJ tab, of the same notification counts once
+    tracking.record_station_id_notices(db, studio, [(101, 1)])
+    # Promotions staff previewing the DJ view aren't tracked
+    tracking.record_station_id_notices(db, None, [(102, 1)])
+    old = db.query(AnalyticsEvent).filter_by(ref="101", entity_id=2).one()
+    old.occurred_at = NOW - timedelta(days=3)
+    db.commit()
+
+    djs = _tab(client, "djs")
+    assert djs["station_id_notifications"]["value"] == 2
+    rows = djs["station_id_notifications_per_day"]["rows"]
+    # One row per day since the first notification, quiet days included
+    assert [r["notifications"] for r in rows] == [1, 0, 0, 1]
+    assert rows[-1]["day"] == today_pacific().isoformat()
+
+    today = today_pacific().isoformat()
+    one_day = _tab(client, "djs", window=f"from={today}&to={today}")
+    assert one_day["station_id_notifications"]["value"] == 1
+    assert len(one_day["station_id_notifications_per_day"]["rows"]) == 1

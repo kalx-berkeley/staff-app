@@ -39,7 +39,7 @@ The export used to design this is `non-legal-and-legal-ids.csv` (columns
 `TITLE`, `LENGTH` as `HH:MM:SS.s`, `Legal ID` as `True`/`False`). It isn't
 committed.
 
-Design agreed 2026-11-29. Revised 2026-12-09 for re-exports and recordings
+Design agreed 2026-11-29. Built 2026-12-08 to 2026-12-09. Revised 2026-12-09 for re-exports and recordings
 with several artists (decisions 3, 5, 7, 9, 14 to 16, 25 and 26).
 
 ## Decisions
@@ -454,8 +454,10 @@ Every endpoint uses `route_class=GuestRedactingRoute`.
 ### Analytics
 
 `pass_giveaway/analytics.py` gets the "Station ID notifications shown"
-metric on the DJs tab: a count and a daily chart of `station_id_notice`
-events, placed by their Pacific date (within minutes of the spin's). Its ⓘ explains that each spin and artist is counted once,
+metric on the DJs tab: a count (`station_id_notifications`) and a daily
+chart (`station_id_notifications_per_day`, quiet days as 0) of
+`station_id_notice` events, placed by their Pacific date (within minutes of
+the spin's). Its ⓘ explains that each spin and artist is counted once,
 the first time a DJ view receives it.
 
 ### Tests
