@@ -15,7 +15,6 @@ from app.models.show import Show
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
 from app.models.staff_pass_alternate import StaffPassAlternate
-from app.models.staff_status import StaffStatus
 from app.models.venue import Venue
 from app.pass_giveaway.services.alternate_service import AlternateService
 from app.pass_giveaway.services.lottery_service import LotteryService
@@ -41,7 +40,7 @@ def promo(db: Session):
     db.add(staff)
     db.flush()
     db.add(StaffDepartment(staff_id=staff.id, department="Promotions"))
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
     db.refresh(staff)
     return staff
@@ -51,7 +50,7 @@ def _make_staff(db: Session, name: str) -> Staff:
     staff = Staff(email=f"{name.lower()}@alt.test", name=name, phone="555-0000")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
     db.refresh(staff)
     return staff

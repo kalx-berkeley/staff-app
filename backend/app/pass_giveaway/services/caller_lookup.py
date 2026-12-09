@@ -34,7 +34,7 @@ def us_phone_digits(phone: str | None) -> str:
 
 def staff_callers(db: Session, phone: str) -> list[StaffCaller]:
     """
-    The current staff (Active or 🆕) whose phone number is *phone*, in any
+    The current staff (Recruit or Staffer) whose phone number is *phone*, in any
     format. Usually one; two staff can share a number. Only a full 10-digit
     number matches, so a short or partial number never names anyone.
     """

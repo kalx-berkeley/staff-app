@@ -8,18 +8,20 @@ import ipaddress
 
 from app.database import get_db
 from app.models.staff import Staff
-from app.models.staff_status import StaffStatus
 from app.config import settings
 
 logger = logging.getLogger(__name__)
 
 PAID_STAFF_STATUS = "Paid Staff"
-ACTIVE_STATUS = "Active"
-# New students who haven't become Active yet. They can use everything Active
-# staff can, except claiming staff passes, being a site admin and the Sublist
-# DJ actions, which stay Active-only.
-NEW_STATUS = "🆕"
-CURRENT_STAFF_STATUSES = frozenset({ACTIVE_STATUS, NEW_STATUS})
+# Values of Airtable's "Lifecycle" field (Staff.lifecycle). A Recruit has
+# finished recruitment and is in their first 3 months (probation); a Staffer has
+# completed them. Recruits can use everything Staffers can, except claiming
+# staff passes, being a site admin and the Sublist DJ actions, which stay
+# Staffer-only. The other two values, "Lapsed" (a Recruit who left) and "Alum"
+# (a Staffer who left), aren't current staff.
+RECRUIT = "Recruit"
+STAFFER = "Staffer"
+CURRENT_LIFECYCLES = frozenset({RECRUIT, STAFFER})
 PROMOTIONS_DEPARTMENT = "Promotions"
 # Publicity staff the KALX Co-Announce Table at co-announce shows
 PUBLICITY_DEPARTMENT = "Publicity"
@@ -126,32 +128,32 @@ def _staff_departments(staff: Staff) -> set[str]:
 
 
 def is_current_staff(staff: Staff | None) -> bool:
-    """Return True if *staff* has the "Active" or "🆕" status."""
-    return staff is not None and bool(_staff_statuses(staff) & CURRENT_STAFF_STATUSES)
+    """Return True if *staff* is a Recruit or a Staffer."""
+    return staff is not None and staff.lifecycle in CURRENT_LIFECYCLES
+
+
+def is_staffer(staff: Staff | None) -> bool:
+    """Return True if *staff* is a Staffer, not a Recruit or former staff."""
+    return staff is not None and staff.lifecycle == STAFFER
 
 
 def current_staff_filter():
-    """
-    A query filter matching Staff with the "Active" or "🆕" status.
-
-    An EXISTS clause rather than a join, so someone with both statuses is
-    matched once.
-    """
-    return Staff.statuses.any(StaffStatus.status.in_(CURRENT_STAFF_STATUSES))
+    """A query filter matching Staff who are Recruits or Staffers."""
+    return Staff.lifecycle.in_(CURRENT_LIFECYCLES)
 
 
 def can_claim_staff_passes(staff: Staff | None) -> bool:
     """
     Return True if *staff* may claim staff passes, enter the staff pass lottery
-    and join the alternate queue. Only Active staff can, not "🆕" ones.
+    and join the alternate queue. Only Staffers can, not Recruits.
     """
-    return staff is not None and ACTIVE_STATUS in _staff_statuses(staff)
+    return is_staffer(staff)
 
 
 def can_claim_tabler_passes(staff: Staff | None) -> bool:
     """
     Return True if *staff* may claim a tabler pass for the KALX Co-Announce
-    Table: current staff (Active or 🆕) in the Publicity department.
+    Table: current staff (Recruit or Staffer) in the Publicity department.
     """
     return is_current_staff(staff) and PUBLICITY_DEPARTMENT in _staff_departments(staff)
 
@@ -161,12 +163,10 @@ def _is_promotions_staff(staff: Staff) -> bool:
     Return True if a staff member qualifies for the promotions role.
 
     Promotions role is granted when:
-    - Status contains both 'Paid Staff' and 'Active', OR
-    - Department contains 'Promotions' and Status contains 'Active' or '🆕'
+    - They're a Staffer and Status contains 'Paid Staff', OR
+    - They're a Recruit or Staffer and Department contains 'Promotions'
     """
-    statuses = _staff_statuses(staff)
-
-    if PAID_STAFF_STATUS in statuses and ACTIVE_STATUS in statuses:
+    if is_paid_staff(staff):
         return True
 
     if PROMOTIONS_DEPARTMENT in _staff_departments(staff) and is_current_staff(staff):
@@ -225,9 +225,9 @@ def get_user_role(
     Determine user role from email.
 
     Role mapping (checked in order):
-    - 'Paid Staff' + 'Active' statuses → promotions
-    - 'Promotions' department + 'Active' or '🆕' status → promotions
-    - 'Active' or '🆕' status → staff
+    - Staffer with the 'Paid Staff' status → promotions
+    - Recruit or Staffer in the 'Promotions' department → promotions
+    - Recruit or Staffer → staff
     - otherwise → dj
 
     :param email: User email from authentication
@@ -347,17 +347,14 @@ def is_site_admin(db: Session, staff: Staff | None) -> bool:
     """
     Return True if *staff* is a site admin.
 
-    Site admins are Active staff who head a department, have the Paid Staff
+    Site admins are Staffers who head a department, have the Paid Staff
     status, or are listed in SITE_ADMIN_EMAILS. They can use all of KALX Staff
     Admin and the pass giveaway's admin tools.
     """
-    if staff is None:
-        return False
-    statuses = _staff_statuses(staff)
-    if ACTIVE_STATUS not in statuses:
+    if not is_staffer(staff):
         return False
     return (
-        PAID_STAFF_STATUS in statuses
+        PAID_STAFF_STATUS in _staff_statuses(staff)
         or staff.email.lower() in _site_admin_emails()
         or _is_department_head(db, staff)
     )
@@ -365,19 +362,16 @@ def is_site_admin(db: Session, staff: Staff | None) -> bool:
 
 def is_paid_staff(staff: Staff | None) -> bool:
     """
-    Return True if *staff* has both the "Paid Staff" and "Active" statuses.
+    Return True if *staff* is a Staffer with the "Paid Staff" status.
 
     Only they can edit other people's KALX Staff Directory profiles.
     """
-    if staff is None:
-        return False
-    statuses = _staff_statuses(staff)
-    return PAID_STAFF_STATUS in statuses and ACTIVE_STATUS in statuses
+    return is_staffer(staff) and PAID_STAFF_STATUS in _staff_statuses(staff)
 
 
 def is_promotions_admin(staff: Staff | None) -> bool:
     """
-    Return True if *staff* is a promotions admin: an Active or "🆕" member of
+    Return True if *staff* is a promotions admin: a Recruit or Staffer in
     the Promotions department.
 
     Promotions admins can use the pass giveaway's admin tools, and in KALX Staff
@@ -439,7 +433,7 @@ def get_staff_member(
     email: str = Depends(require_authentication), db: Session = Depends(get_db)
 ) -> Staff:
     """
-    Get staff member (Active or "🆕") from authenticated user.
+    Get staff member (Recruit or Staffer) from authenticated user.
 
     In staging, resolves any active impersonation session so that a promotions
     staff member impersonating a staff account acts as that staff member.
@@ -640,15 +634,14 @@ def check_station_office_access(
 
 def _is_sublist_dj(staff: Staff) -> bool:
     """
-    Return True if a staff member is an Active DJ.
+    Return True if a staff member is a Staffer and a DJ.
 
     Both the "Sublist DJ" and "DJ in training" statuses count.
 
     :param staff: Staff record
-    :returns: True if staff is Active and has a DJ status
+    :returns: True if they are a Staffer with a DJ status
     """
-    statuses = _staff_statuses(staff)
-    return bool(DJ_STATUSES & statuses) and ACTIVE_STATUS in statuses
+    return is_staffer(staff) and bool(DJ_STATUSES & _staff_statuses(staff))
 
 
 def get_sublist_dj_staff(
@@ -742,11 +735,11 @@ def require_staff_pass_claimant(
 
     :param user_info: (role, staff) from `require_promotions_or_staff`
     :returns: The same (role, staff) tuple
-    :raises HTTPException: 403 if the staff member is "🆕" rather than Active
+    :raises HTTPException: 403 if the staff member is a Recruit, not yet a Staffer
     """
     if not can_claim_staff_passes(user_info[1]):
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="Staff passes open to you once your status is Active",
+            detail="Staff passes open to you once you're a Staffer",
         )
     return user_info

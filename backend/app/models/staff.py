@@ -47,6 +47,10 @@ class Staff(Base):
     # Airtable: the ID of the "Photo" attachment whose resized copies are on
     # disk (see app/common/services/staff_photo_service.py). Null when there's no photo.
     photo_attachment_id = Column(String, nullable=True)
+    # Airtable: "Lifecycle", when it's "Recruit" or "Staffer": the people who are
+    # current staff (see app/auth.py). Null for everyone else: those whose
+    # Lifecycle is "Lapsed", "Alum" or blank, or who are no longer in Airtable.
+    lifecycle = Column(String, nullable=True, index=True)
     # Airtable: "LOA start" and "LOA end", the first and last days (inclusive)
     # of a leave of absence. Either may be blank: a start alone is open-ended,
     # an end alone means on leave until then. See app/common/services/leave_service.py.

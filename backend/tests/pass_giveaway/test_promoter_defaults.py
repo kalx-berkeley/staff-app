@@ -12,7 +12,6 @@ from app.models.promoter import Promoter
 from app.models.show import Show
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
-from app.models.staff_status import StaffStatus
 from app.models.venue import Venue
 from app.pass_giveaway.services.linked_callers import (
     _all_wins,
@@ -42,7 +41,7 @@ def promo(db: Session) -> dict:
     db.add(staff)
     db.flush()
     db.add(StaffDepartment(staff_id=staff.id, department="Promotions"))
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
     return {"X-Forwarded-User": staff.email}
 

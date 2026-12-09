@@ -154,17 +154,17 @@ export const showsAPI = {
    * @returns Promise resolving to created show
    */
   /**
-   * List the Active staff who can get a staff pass, for the show form's staff
+   * List the Staffers who can get a staff pass, for the show form's staff
    * winner picker (promotions staff only).
    */
   /**
-   * List the staff who can get a staff pass. With `includeNew`, also lists
-   * "🆕" staff, who can be given a tabler pass.
+   * List the staff who can get a staff pass. With `includeRecruits`, also lists
+   * Recruits, who can be given a tabler pass.
    */
-  listStaffPassClaimants: async (includeNew = false): Promise<StaffPassClaimant[]> => {
+  listStaffPassClaimants: async (includeRecruits = false): Promise<StaffPassClaimant[]> => {
     try {
       const response = await apiClient.get<StaffPassClaimant[]>('/shows/staff-pass-claimants', {
-        params: includeNew ? { include_new: true } : undefined,
+        params: includeRecruits ? { include_recruits: true } : undefined,
       });
       return response.data;
     } catch (error) {

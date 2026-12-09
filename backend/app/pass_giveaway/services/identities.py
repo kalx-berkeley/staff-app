@@ -41,7 +41,7 @@ def show_identity(show: SpecialtyShow) -> Identity:
 
 
 def current_staff_with_personas(db: Session) -> list[Staff]:
-    """Current staff members (Active or 🆕) with at least one persona."""
+    """Current staff members (Recruit or Staffer) with at least one persona."""
     return [
         s
         for s in (

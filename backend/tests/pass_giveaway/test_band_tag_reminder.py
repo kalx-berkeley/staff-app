@@ -13,7 +13,6 @@ from app.models.promoter import Promoter
 from app.models.show import Show
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
-from app.models.staff_status import StaffStatus
 from app.models.venue import Venue
 
 
@@ -22,7 +21,7 @@ def promo(db: Session) -> Staff:
     staff = Staff(email="pat@bands.test", name="Pat", phone="555-0100")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.add(StaffDepartment(staff_id=staff.id, department="Promotions"))
     db.commit()
     return staff

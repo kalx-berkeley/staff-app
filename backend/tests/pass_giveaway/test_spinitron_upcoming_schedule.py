@@ -10,7 +10,6 @@ from app.common.services.spinitron_service import SpinitronShowItem
 from app.models.specialty_show import SpecialtyShow
 from app.models.specialty_show_spinitron_show import SpecialtyShowSpinitronShow
 from app.models.staff import Staff
-from app.models.staff_status import StaffStatus
 from app.pass_giveaway.services.spinitron_upcoming_schedule_service import (
     SpinitronUpcomingScheduleService,
 )
@@ -36,7 +35,7 @@ def staff_member(db: Session) -> Staff:
     staff = Staff(email="staff@test.com", name="Test Staff", phone="555-0002")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
     db.refresh(staff)
     return staff
@@ -288,7 +287,7 @@ class TestSuggestByDateEndpoint:
         )
         db.add(dj)
         db.flush()
-        db.add(StaffStatus(staff_id=dj.id, status="Active"))
+        dj.lifecycle = "Staffer"
         db.commit()
         brunch = _specialty(db, "Sunday Jazz Brunch", 300)
 

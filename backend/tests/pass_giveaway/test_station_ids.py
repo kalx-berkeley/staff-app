@@ -13,7 +13,6 @@ from app.models.audit_log import AuditLog
 from app.models.job_log import JobLog
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
-from app.models.staff_status import StaffStatus
 from app.models.station_id import (
     LOOKUP_DONE,
     LOOKUP_PENDING,
@@ -37,7 +36,7 @@ def _staff(db: Session, email: str, department: str) -> dict:
     staff = Staff(email=email, name=email.split("@")[0], phone="5105550000")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.add(StaffDepartment(staff_id=staff.id, department=department))
     db.commit()
     return {"X-Forwarded-User": email, "X-Forwarded-For": "10.0.0.1"}

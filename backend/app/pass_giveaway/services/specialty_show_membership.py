@@ -4,7 +4,7 @@ A Specialty Music Show's members are DJ personas (`SpecialtyShowDJ`), matched
 against the personas linked to a staff member, who must be a Sublist DJ to
 reserve passes. A Talk &
 Information show's members are staff members (`TalkShowStaff`), and any
-current staff member (Active or 🆕) on the show may reserve.
+current staff member (Recruit or Staffer) on the show may reserve.
 """
 
 from fastapi import HTTPException, status

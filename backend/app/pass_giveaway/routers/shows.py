@@ -50,7 +50,7 @@ from app.pass_giveaway.services.feature_bin_service import (
 )
 from app.pass_giveaway.services.kalx_live_service import KalxLiveService, KalxLiveIndex
 from app.auth import (
-    ACTIVE_STATUS,
+    STAFFER,
     current_staff_filter,
     get_site_or_promotions_admin,
     get_user_role_or_dj,
@@ -61,7 +61,6 @@ from app.auth import (
     get_staff_member,
 )
 from app.models.staff import Staff
-from app.models.staff_status import StaffStatus
 from app.models.show import Show
 from app.models.show_band import ShowBand
 from app.models.venue_owner import VenueOwner
@@ -927,19 +926,17 @@ def analyze_on_air_description(
 
 @router.get("/staff-pass-claimants")
 def list_staff_pass_claimants(
-    include_new: bool = False,
+    include_recruits: bool = False,
     _: Staff = Depends(get_promotions_staff),
     db: Session = Depends(get_db),
 ):
     """List the staff who can get a staff pass, for the show form's staff winner picker.
 
-    With ``include_new``, also lists "🆕" staff, who can be given a tabler pass.
+    With ``include_recruits``, also lists Recruits, who can be given a tabler pass.
     Declared before `/{show_id}` so it isn't swallowed by that route.
     """
     status_filter = (
-        current_staff_filter()
-        if include_new
-        else Staff.statuses.any(StaffStatus.status == ACTIVE_STATUS)
+        current_staff_filter() if include_recruits else Staff.lifecycle == STAFFER
     )
     staff_members = db.query(Staff).filter(status_filter).order_by(Staff.name).all()
     return [{"id": s.id, "name": s.name, "email": s.email} for s in staff_members]
@@ -1153,7 +1150,7 @@ def _check_tabler_open_days(
     close_time: time | None,
 ) -> None:
     """
-    Check the opening of a co-announce show's tabler passes to all Active staff.
+    Check the opening of a co-announce show's tabler passes to all Staffers.
 
     A co-announce show needs a planned close. The days are limited to the days
     until the close, but only checked when this save changes them, the close or

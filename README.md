@@ -56,7 +56,7 @@ links to the ones the signed-in user can use:
   impersonation for every sub-site
 - **KALX Staff Analytics** (`/analytics/`), metrics about every sub-site for a chosen time window
 
-Short Links (`/go/<slug>`) redirect active staff to links that site admins manage in KALX Staff
+Short Links (`/go/<slug>`) redirect current staff to links that site admins manage in KALX Staff
 Admin.
 
 ## Before Deploying
@@ -167,7 +167,7 @@ grouped by area (the pass giveaway first, then the other sub-sites):
   show's staff passes (2 by default when Co-Announce is checked), are first come, first served,
   and never have a +1 guest, an alternate list or a lottery. Tablers appear on the guest list as
   "KALX Co-Announce Table". A set number of days before the close, unclaimed tabler passes open
-  to all Active staff. The Publicity department heads get an email when a tabler claims or
+  to all Staffers. The Publicity department heads get an email when a tabler claims or
   releases one, and site admins can release them.
 - **Under-21 staff and 21+ shows.** Airtable's birth year (never shown to anyone) keeps staff who
   will be under 21 on the show date from getting staff or tabler passes, lottery entries,
@@ -358,14 +358,14 @@ two-month lookback, with no limit on future dates), complete with the performanc
 
 ### Short Links
 
-- Site admins manage `/go/<slug>` links in KALX Staff Admin, and only active staff can follow
+- Site admins manage `/go/<slug>` links in KALX Staff Admin, and only current staff can follow
   them. Someone signed in with a Google account that isn't their KALX one can log out, switch
   accounts and land back on the short link.
 
 ### Auth & integrations
 
-- Three-tier role model (promotions / staff / DJ) computed from Airtable-sourced staff status and
-  department, with two separate trusted-network bypasses (the DJ studio and the station office)
+- Three-tier role model (promotions / staff / DJ) computed from Airtable-sourced staff lifecycle,
+  status and department, with two separate trusted-network bypasses (the DJ studio and the station office)
   so those locations don't need Google logins, backed by a defense-in-depth check that rejects any
   request Apache didn't actually authenticate.
 - Nightly syncs from **Airtable** (staff directory), **Google Sheets** (feature bin), a **Google
@@ -607,7 +607,7 @@ Client
 | `LOCAL_SMTP_PORT` | Port of the local SMTP relay that sends notification emails | `25` |
 | `WEBMASTER_EMAIL` | Recipient for in-app feedback and bug reports | — |
 | `APP_VERSION` | The deployed build, which open tabs compare with their own to know when to reload. Set by the deploy | — (tabs don't check when unset) |
-| `SITE_ADMIN_EMAILS` | Comma-separated emails of extra site admins, besides department heads and Paid Staff (they must still be Active staff) | — |
+| `SITE_ADMIN_EMAILS` | Comma-separated emails of extra site admins, besides department heads and Paid Staff (they must still be Staffers) | — |
 | `FEATURE_BIN_SHEET_ID` | Google Sheet ID for the KALX feature bin (new-arrivals) list | — (feature bin sync is disabled if unset) |
 | `FEATURE_BIN_SHEET_GID` | Worksheet `gid` of the sheet's "Currently Active Titles by Date" tab (only releases in the bin now) | — (feature bin sync is disabled if unset) |
 | `KALX_LIVE_CALENDAR_ID` | Google Calendar ID for the KALX Live! performance schedule | — (KALX Live! sync is disabled if unset) |
@@ -633,7 +633,8 @@ Emails are sent via the OS's local SMTP relay (`LOCAL_SMTP_HOST`/`LOCAL_SMTP_POR
 | `Titles and Roles` | richText |
 | `DJ Name` | richText |
 | `Department` | singleLineText |
-| `Status` | multipleSelects (only records including `Active` are imported) |
+| `Lifecycle` | singleSelect: `Recruit`, `Staffer`, `Lapsed` or `Alum` (only `Recruit` and `Staffer` records are imported) |
+| `Status` | multipleSelects (`Paid Staff`, `Sublist DJ`, `DJ in training` and `On leave` have effects in the app) |
 | `LOA start` | date (first day of a leave of absence, inclusive) |
 | `LOA end` | date (last day of a leave of absence, inclusive) |
 

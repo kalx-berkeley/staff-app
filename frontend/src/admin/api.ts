@@ -55,7 +55,7 @@ export const adminAPI = {
     }
   },
 
-  /** Active users to impersonate. Staging only. */
+  /** Current staff to impersonate. Staging only. */
   listUsers: async (): Promise<UserListItem[]> => {
     try {
       const response = await apiClient.get<UserListItem[]>('/admin/users');

@@ -17,7 +17,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from app.database import SessionLocal  # noqa: E402
 from app.models.staff import Staff  # noqa: E402
 from app.models.staff_department import StaffDepartment  # noqa: E402
-from app.models.staff_status import StaffStatus  # noqa: E402
 from app.models.venue import Venue  # noqa: E402
 from app.models.venue_owner import VenueOwner  # noqa: E402
 
@@ -40,17 +39,16 @@ def _get_or_create_staff(db: Session, email: str, name: str) -> Staff:
     :type email: str
     :param name: Staff member's display name.
     :type name: str
-    :returns: The staff member, with Active status and Promotions department.
+    :returns: The staff member, a Staffer in the Promotions department.
     :rtype: Staff
     """
     existing = db.query(Staff).filter(Staff.email == email).first()
     if existing:
         return existing
-    staff = Staff(email=email, name=name, phone="555-0100")
+    staff = Staff(email=email, name=name, phone="555-0100", lifecycle="Staffer")
     db.add(staff)
     db.flush()
     db.add(StaffDepartment(staff_id=staff.id, department="Promotions"))
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
     return staff
 
 

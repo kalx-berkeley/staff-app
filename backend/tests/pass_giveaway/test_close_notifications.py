@@ -15,7 +15,6 @@ from app.models.show import Show
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
 from app.models.staff_pass_alternate import StaffPassAlternate
-from app.models.staff_status import StaffStatus
 from app.models.venue import Venue
 from app.models.venue_owner import VenueOwner
 from app.scheduler import _reschedule_pending_auto_close_jobs, auto_close_show
@@ -36,7 +35,7 @@ def _staff(db: Session, name: str, department: str | None = None) -> Staff:
     staff = Staff(email=f"{name.lower()}@hold.test", name=name, phone="555-0100")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     if department:
         db.add(StaffDepartment(staff_id=staff.id, department=department))
     db.commit()

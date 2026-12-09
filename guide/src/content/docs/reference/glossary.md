@@ -5,11 +5,6 @@ sidebar:
   order: 1
 ---
 
-**🆕**
-: An Airtable status for a new student who isn't Active yet. 🆕 staff can do
-  what Active staff can, except claim staff passes, enter the staff pass
-  lottery or join the alternate list.
-
 **Alternate list**
 : The waiting list for a show's staff passes once they're all claimed. When a
   pass is freed, the next person on the list gets it, by email. Your +1 guest
@@ -88,6 +83,11 @@ sidebar:
   can have its own contacts, KALX promotions reps, win frequency limit and New
   Show Defaults.
 
+**Recruit**
+: Someone who has finished recruitment and is in their first 3 months at KALX.
+  Recruits can do what Staffers can, except claim staff passes, enter the staff
+  pass lottery or join the alternate list.
+
 **Specialty Music Show**
 : A music show with its own name and DJs, such as a genre show. Its DJs can
   reserve on-air pass pairs for it.
@@ -99,6 +99,10 @@ sidebar:
 **Staff pass**
 : A pass for a KALX staff member, claimed on the site. A show gets one per
   pass pair unless promotions changes that.
+
+**Staffer**
+: A KALX staff member who has completed their first 3 months. Before that,
+  they're a Recruit.
 
 **Sublist DJ**
 : A DJ who fills in for other DJs' shifts. Sublist DJs are suggested to

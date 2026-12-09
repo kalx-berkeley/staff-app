@@ -5,7 +5,7 @@ import { Tooltip, EnrichedShowName, FeatureBinBadge, KalxLiveBadge, DatePicker, 
 import { formatPhone, formatLeave, isOnLeave, leaveCoversShow, formatDateValue } from '../../common/utils';
 import { useAuth } from '../../common/contexts/authHooks';
 import { usePageTitle } from '../../common/hooks/usePageTitle';
-import { STAFF_PASSES_NOT_YET_ACTIVE, ageCheckMessage, guestAgeNote, seatedFallbackNote, specialtyShowLabel, staffPassesNotYetActive, waitingFallbackNote } from '../utils';
+import { STAFF_PASSES_NOT_YET_STAFFER, ageCheckMessage, guestAgeNote, seatedFallbackNote, specialtyShowLabel, staffPassesNotYetStaffer, waitingFallbackNote } from '../utils';
 import type { ShowResponse, ClaimData, LotteryStatus, MyIdentity, IdentityChoice, AlternateQueue, AlternateJoinRequest, GuestFallback } from '../types';
 import type { StaffProfile, APIError } from '../../common/types';
 import { formatCalendarDate, formatPacific } from '../../common/dateTime';
@@ -516,10 +516,10 @@ const ShowDetail = () => {
       )
     : false;
   const alreadyHasStaffPass = holdsStaffPass || holdsTablerPass;
-  const notYetActive = staffPassesNotYetActive(user);
+  const notYetStaffer = staffPassesNotYetStaffer(user);
   // Why the claim buttons are disabled, if they are
-  const claimBlockedTitle = notYetActive
-    ? STAFF_PASSES_NOT_YET_ACTIVE
+  const claimBlockedTitle = notYetStaffer
+    ? STAFF_PASSES_NOT_YET_STAFFER
     : holdsTablerPass
       ? 'You have a tabler pass for this show.'
       : alreadyHasStaffPass
@@ -627,7 +627,7 @@ const ShowDetail = () => {
         setPassActionError(null);
       }}
       className="btn-small"
-      disabled={passActionId === passId || alreadyHasStaffPass || notYetActive}
+      disabled={passActionId === passId || alreadyHasStaffPass || notYetStaffer}
       title={claimBlockedTitle ?? 'Claim this pass with a +1 guest. Guest spot is tentative until show closes.'}
     >
       Claim with +1 Guest
@@ -1117,7 +1117,7 @@ const ShowDetail = () => {
             <p className="field-hint">{passesBlockedMessage}</p>
           )}
 
-          {notYetActive && <p className="field-hint">{STAFF_PASSES_NOT_YET_ACTIVE}</p>}
+          {notYetStaffer && <p className="field-hint">{STAFF_PASSES_NOT_YET_STAFFER}</p>}
 
           {staffPasses.length === 0 && (
             <p className="field-hint">This show has no staff passes.</p>
@@ -1226,7 +1226,7 @@ const ShowDetail = () => {
               <button
                 onClick={() => setShowStaffLotteryForm(true)}
                 className="btn-small btn-primary"
-                disabled={notYetActive || holdsTablerPass}
+                disabled={notYetStaffer || holdsTablerPass}
                 title={claimBlockedTitle ?? 'Enter the lottery for a staff pass to attend this show.'}
               >
                 Enter Lottery
@@ -1295,7 +1295,7 @@ const ShowDetail = () => {
                           availableCount={availableStaffCount}
                           requireGuestName={show.guest_list_requirements.staff_guest_requires_name}
                           guestNote={guestNote}
-                          canAddGuest={!lotteryActive && !passesBlocked && !notYetActive}
+                          canAddGuest={!lotteryActive && !passesBlocked && !notYetStaffer}
                           onChanged={async (message) => {
                             showEphemeralSuccess(message);
                             await loadShow(true);
@@ -1344,7 +1344,7 @@ const ShowDetail = () => {
                             <button
                               onClick={() => handleClaimPass(pass.id)}
                               className="btn-small btn-primary"
-                              disabled={passActionId === pass.id || alreadyHasStaffPass || notYetActive}
+                              disabled={passActionId === pass.id || alreadyHasStaffPass || notYetStaffer}
                               title={claimBlockedTitle}
                             >
                               {passActionId === pass.id ? 'Claiming...' : 'Claim'}
@@ -1374,7 +1374,7 @@ const ShowDetail = () => {
                             <button
                               onClick={() => handleClaimPass(pass.id)}
                               className="btn-small btn-primary"
-                              disabled={passActionId === pass.id || alreadyHasStaffPass || notYetActive}
+                              disabled={passActionId === pass.id || alreadyHasStaffPass || notYetStaffer}
                               title={claimBlockedTitle ?? 'Claim this staff pass to attend the show (1 person).'}
                             >
                               {passActionId === pass.id ? 'Claiming...' : 'Claim'}
@@ -1420,8 +1420,8 @@ const ShowDetail = () => {
                 <button
                   onClick={() => setAlternateFormMode('join')}
                   className="btn-small btn-primary"
-                  disabled={notYetActive}
-                  title={notYetActive ? STAFF_PASSES_NOT_YET_ACTIVE : 'Get in line for a staff pass in case someone releases theirs.'}
+                  disabled={notYetStaffer}
+                  title={notYetStaffer ? STAFF_PASSES_NOT_YET_STAFFER : 'Get in line for a staff pass in case someone releases theirs.'}
                 >
                   Join Alternate List
                 </button>

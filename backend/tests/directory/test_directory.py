@@ -22,11 +22,14 @@ def _make_staff(
     db: Session,
     email: str,
     name: str,
-    statuses: tuple[str, ...] = ("Active",),
+    lifecycle: str | None = "Staffer",
+    statuses: tuple[str, ...] = (),
     departments: tuple[str, ...] = (),
     **columns,
 ) -> Staff:
-    staff = Staff(email=email, name=name, phone="510-555-0100", **columns)
+    staff = Staff(
+        email=email, name=name, phone="510-555-0100", lifecycle=lifecycle, **columns
+    )
     db.add(staff)
     db.flush()
     for status in statuses:
@@ -67,7 +70,7 @@ def test_directory_lists_active_staff_sorted_by_name(client: TestClient, db: Ses
         db,
         "zed@example.com",
         "Zed Zulu",
-        statuses=("Active", "Paid Staff"),
+        statuses=("Paid Staff",),
         departments=("Music", "News"),
         pronouns="he/him",
         titles_and_roles="News Director\nOffice hours: Tue 2-4",
@@ -77,7 +80,9 @@ def test_directory_lists_active_staff_sorted_by_name(client: TestClient, db: Ses
         photo_attachment_id="attA",
     )
     _make_staff(db, "amy@example.com", "amy Adams")
-    _make_staff(db, "gone@example.com", "Gone Person", statuses=("Sublist DJ",))
+    _make_staff(
+        db, "gone@example.com", "Gone Person", lifecycle=None, statuses=("Sublist DJ",)
+    )
 
     response = client.get("/api/directory", headers=_as("amy@example.com"))
 
@@ -95,7 +100,8 @@ def test_directory_lists_active_staff_sorted_by_name(client: TestClient, db: Ses
         {"id": 456, "name": "Zed, Esq."},
     ]
     assert zed["departments"] == ["Music", "News"]
-    assert zed["statuses"] == ["Active", "Paid Staff"]
+    assert zed["lifecycle"] == "Staffer"
+    assert zed["statuses"] == ["Paid Staff"]
     assert zed["photo_version"] == f"attA.{PHOTO_FORMAT_VERSION}"
     assert entries[0]["photo_version"] is None
 
@@ -127,7 +133,7 @@ def test_directory_shows_past_leave_dates_for_on_leave_status(
         db,
         "eve@example.com",
         "Eve Ellis",
-        statuses=("Active", "On leave"),
+        statuses=("On leave",),
         loa_start=date(2000, 1, 1),
         loa_end=date(2000, 2, 1),
     )
@@ -167,26 +173,25 @@ def test_directory_pairs_dj_names_for_records_without_dj_personas(
 
 
 def test_new_staff_see_and_are_listed_in_the_directory(client: TestClient, db: Session):
-    """'🆕' staff (new students, not yet Active) can use the directory and are
-    listed in it, once each even with both statuses."""
+    """Recruits can use the directory and are listed in it."""
     _make_staff(db, "amy@example.com", "Amy Adams")
-    _make_staff(db, "new@example.com", "Nia New", statuses=("🆕",))
-    _make_staff(db, "both@example.com", "Bo Both", statuses=("Active", "🆕"))
-    _make_staff(db, "alum@example.com", "Al Alum", statuses=("Alumni",))
+    _make_staff(db, "new@example.com", "Nia New", lifecycle="Recruit")
+    _make_staff(db, "alum@example.com", "Al Alum", lifecycle=None)
 
     response = client.get("/api/directory", headers=_as("new@example.com"))
 
     assert response.status_code == 200
-    assert [(e["name"], e["statuses"]) for e in response.json()] == [
-        ("Amy Adams", ["Active"]),
-        ("Bo Both", ["Active", "🆕"]),
-        ("Nia New", ["🆕"]),
+    assert [(e["name"], e["lifecycle"]) for e in response.json()] == [
+        ("Amy Adams", "Staffer"),
+        ("Nia New", "Recruit"),
     ]
 
 
 @pytest.mark.parametrize("email", ["gone@example.com", "stranger@example.com"])
 def test_directory_rejects_anyone_not_active(client: TestClient, db: Session, email):
-    _make_staff(db, "gone@example.com", "Gone Person", statuses=("Sublist DJ",))
+    _make_staff(
+        db, "gone@example.com", "Gone Person", lifecycle=None, statuses=("Sublist DJ",)
+    )
 
     response = client.get("/api/directory", headers=_as(email))
 
@@ -196,7 +201,7 @@ def test_directory_rejects_anyone_not_active(client: TestClient, db: Session, em
 def test_directory_follows_impersonation(client: TestClient, db: Session, monkeypatch):
     monkeypatch.setattr(config.settings, "environment", "staging")
     _make_staff(db, "promo@example.com", "Promo Person", departments=("Promotions",))
-    _make_staff(db, "gone@example.com", "Gone Person", statuses=())
+    _make_staff(db, "gone@example.com", "Gone Person", lifecycle=None)
     db.add(
         ImpersonationSession(
             real_email="promo@example.com", impersonated_email="gone@example.com"
@@ -300,7 +305,7 @@ def test_photo_404s_without_a_photo_or_for_inactive_staff(
     _make_staff(db, "amy@example.com", "Amy Adams")
     no_photo = _make_staff(db, "bob@example.com", "Bob Brown")
     gone = _make_staff(
-        db, "gone@example.com", "Gone Person", statuses=(), photo_attachment_id="attG"
+        db, "gone@example.com", "Gone Person", lifecycle=None, photo_attachment_id="attG"
     )
     save_photo(gone.id, _jpeg_bytes())
 
@@ -346,7 +351,7 @@ def _admin_record() -> dict:
             "Email address": "admin@example.com",
             "Name": "Admin, Ada",
             "Department": ["Promotions"],
-            "Status": ["Active"],
+            "Lifecycle": "Staffer",
         },
     }
 
@@ -369,7 +374,7 @@ def test_sync_stores_pronouns_titles_and_record_id(
                     "Surname": "Doe",
                     "Pronouns": "she/they",
                     "Titles and Roles": "  Music Director\nOffice hours: Mon 1-3 \n",
-                    "Status": ["Active"],
+                    "Lifecycle": "Staffer",
                 },
             },
         ],
@@ -401,7 +406,7 @@ def test_sync_falls_back_to_name_when_first_name_and_surname_are_blank(
                     "Email address": "mono@example.com",
                     "Name": "Mononym (they/them)",
                     "First Name": "",
-                    "Status": ["Active"],
+                    "Lifecycle": "Staffer",
                 },
             },
             {
@@ -410,7 +415,7 @@ def test_sync_falls_back_to_name_when_first_name_and_surname_are_blank(
                     "Email address": "first@example.com",
                     "Name": "Only, First",
                     "First Name": "First",
-                    "Status": ["Active"],
+                    "Lifecycle": "Staffer",
                 },
             },
         ],
@@ -443,7 +448,7 @@ def test_sync_stores_and_audits_leave_of_absence(
                     "Surname": "Doe",
                     "LOA start": "2027-03-01",
                     "LOA end": "not a date",
-                    "Status": ["Active"],
+                    "Lifecycle": "Staffer",
                 },
             },
         ],
@@ -477,7 +482,7 @@ def test_sync_follows_an_email_change_by_record_id(
                 "fields": {
                     "Email address": "new@example.com",
                     "Name": "Doe, Jane",
-                    "Status": ["Active"],
+                    "Lifecycle": "Staffer",
                 },
             },
         ],
@@ -501,7 +506,7 @@ def test_sync_reports_an_email_change_that_collides(
             _admin_record(),
             {
                 "id": "recJane",
-                "fields": {"Email address": "taken@example.com", "Status": ["Active"]},
+                "fields": {"Email address": "taken@example.com", "Lifecycle": "Staffer"},
             },
         ],
     )

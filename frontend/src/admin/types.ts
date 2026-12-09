@@ -29,8 +29,8 @@ export interface UserListItem {
   email: string;
   name: string;
   role: 'promotions' | 'staff';
-  /** Whether they have the "🆕" status (a new student, not yet Active). */
-  is_new?: boolean;
+  /** Whether they're a Recruit (in their first 3 months, not yet a Staffer). */
+  is_recruit?: boolean;
 }
 
 export interface AuditLogItem {

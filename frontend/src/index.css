@@ -1708,8 +1708,8 @@ fieldset.radio-group legend {
   background-color: #fef3c7;
 }
 
-/* A "🆕" (new student, not yet Active) directory entry. */
-.new-staff-badge {
+/* A Recruit's (not yet a Staffer) directory entry. */
+.recruit-badge {
   font-size: 0.7rem;
   font-weight: 600;
   padding: 0.1rem 0.4rem;

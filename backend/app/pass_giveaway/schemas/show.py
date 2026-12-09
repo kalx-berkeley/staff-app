@@ -172,8 +172,8 @@ class ShowCreate(BaseModel):
         None,
         ge=0,
         description=(
-            "Days before the planned close that the tabler passes open to all Active"
-            " staff, not only Publicity (co-announce shows; defaults to 7, or fewer"
+            "Days before the planned close that the tabler passes open to all Staffers,"
+            " not only Publicity (co-announce shows; defaults to 7, or fewer"
             " when the close is nearer)"
         ),
     )
@@ -461,8 +461,8 @@ class ShowUpdate(BaseModel):
         None,
         ge=0,
         description=(
-            "Days before the planned close that the tabler passes open to all Active"
-            " staff, not only Publicity (co-announce shows). Limited to the days until"
+            "Days before the planned close that the tabler passes open to all Staffers,"
+            " not only Publicity (co-announce shows). Limited to the days until"
             " the close, checked only when it or the close changes"
         ),
     )
@@ -655,7 +655,7 @@ class ShowResponse(BaseModel):
     tabler_open_to_all_at: UtcDatetime | None = Field(
         default=None,
         description=(
-            "When the tabler passes open to all Active staff, not only Publicity"
+            "When the tabler passes open to all Staffers, not only Publicity"
             " (co-announce shows with a planned close)"
         ),
     )

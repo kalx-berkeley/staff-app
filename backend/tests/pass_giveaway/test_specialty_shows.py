@@ -12,7 +12,6 @@ from app.models.specialty_show_owner import SpecialtyShowOwner
 from app.models.specialty_show_spinitron_show import SpecialtyShowSpinitronShow
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
-from app.models.staff_status import StaffStatus
 from app.pass_giveaway.services.specialty_show_spinitron import specialty_show_ids
 
 PROMO = {"X-Forwarded-User": "promo@example.com"}
@@ -28,7 +27,7 @@ def promo(db: Session) -> Staff:
     staff = Staff(email="promo@example.com", name="Promo", phone="")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.add(StaffDepartment(staff_id=staff.id, department="Promotions"))
     db.commit()
     return staff
@@ -179,13 +178,11 @@ def test_retiring_a_show(client: TestClient, promo, db: Session):
 
 def test_owners_can_retire_and_other_staff_cant(client: TestClient, promo, db: Session):
     show = _create(client).json()
-    owner = Staff(email="owner@example.com", name="Owner", phone="")
-    other = Staff(email="other@example.com", name="Other", phone="")
+    owner = Staff(email="owner@example.com", name="Owner", phone="", lifecycle="Staffer")
+    other = Staff(email="other@example.com", name="Other", phone="", lifecycle="Staffer")
     db.add_all([owner, other])
     db.flush()
     db.add_all([
-        StaffStatus(staff_id=owner.id, status="Active"),
-        StaffStatus(staff_id=other.id, status="Active"),
         SpecialtyShowOwner(specialty_show_id=show["id"], staff_id=owner.id),
     ])
     db.commit()

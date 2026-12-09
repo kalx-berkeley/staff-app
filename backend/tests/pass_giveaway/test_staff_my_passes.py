@@ -19,8 +19,14 @@ from tests.personas import dj_fields
 URL = "/api/passes/staff/my-giveaways"
 
 
-def _staff(db: Session, email: str, statuses=("Active",), **fields) -> Staff:
-    staff = Staff(email=email, name=email.split("@")[0].title(), phone="555", **fields)
+def _staff(db: Session, email: str, lifecycle="Staffer", statuses=(), **fields) -> Staff:
+    staff = Staff(
+        email=email,
+        name=email.split("@")[0].title(),
+        phone="555",
+        lifecycle=lifecycle,
+        **fields,
+    )
     db.add(staff)
     db.flush()
     for s in statuses:
@@ -88,7 +94,7 @@ def test_covers_every_persona_and_show_the_dj_belongs_to(
     client: TestClient, db: Session, show
 ):
     dj = _staff(
-        db, "dj@test.com", ("Active", "Sublist DJ"), **dj_fields("A", "B", ids=[1, 2])
+        db, "dj@test.com", statuses=("Sublist DJ",), **dj_fields("A", "B", ids=[1, 2])
     )
     music = SpecialtyShow(name="Take Five")
     other = SpecialtyShow(name="Someone Else's Show")
@@ -128,7 +134,7 @@ def test_a_talk_show_member_who_is_not_a_sublist_dj_sees_the_shows_passes(
 def test_reserved_passes_count_only_on_published_shows(
     client: TestClient, db: Session, show
 ):
-    dj = _staff(db, "dj@test.com", ("Active", "Sublist DJ"), **dj_fields("A", ids=[1]))
+    dj = _staff(db, "dj@test.com", statuses=("Sublist DJ",), **dj_fields("A", ids=[1]))
     reserved = _reserved(db, show, persona_id=1)
     assert _ids(client, dj) == [reserved.id]
 
@@ -143,6 +149,6 @@ def test_someone_with_no_personas_or_shows_has_none(client: TestClient, db: Sess
 
 
 def test_needs_current_staff(client: TestClient, db: Session):
-    gone = _staff(db, "gone@test.com", ("Inactive",))
+    gone = _staff(db, "gone@test.com", lifecycle=None)
     response = client.get(URL, headers={"X-Forwarded-User": gone.email})
     assert response.status_code in (401, 403)

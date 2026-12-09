@@ -41,7 +41,8 @@ _FIELDS = {
     "Email address": "dj@example.com",
     "First Name": "Zed",
     "Surname": "Zulu",
-    "Status": ["Active", "Sublist DJ"],
+    "Lifecycle": "Staffer",
+    "Status": ["Sublist DJ"],
     "DJ Quiz": ["2026", "2025", "not a year"],
 }
 
@@ -75,7 +76,8 @@ def test_sync_one_updates_one_staff_member(db: Session):
     assert staff.name == "Zed Zulu"
     assert staff.pronouns == "they/them"
     assert staff.phone == "(510) 555-0199"
-    assert sorted(s.status for s in staff.statuses) == ["Active", "Sublist DJ"]
+    assert staff.lifecycle == "Staffer"
+    assert [s.status for s in staff.statuses] == ["Sublist DJ"]
 
 
 def test_update_staff_record_patches_the_record(monkeypatch, airtable_config):

@@ -270,7 +270,7 @@ def test_department_people(client: TestClient, db, people, airtable):
     window = [last]
     for _ in range(3):
         window.insert(0, previous_month(window[0]))
-    make_staff(db, "lee@example.com", "Lee", "recLEE00000000000", statuses=())
+    make_staff(db, "lee@example.com", "Lee", "recLEE00000000000", lifecycle=None)
 
     def add(record_id, month, **departments):
         fields = {"Name": [record_id], "Month": month.isoformat()}
@@ -428,7 +428,7 @@ def test_head_adds_people_to_their_department(
 def test_adding_to_department_only_adds_people_on_the_list(
     client: TestClient, db, people, airtable, adding
 ):
-    lee = make_staff(db, "lee@example.com", "Lee", "recLEE00000000000", statuses=())
+    lee = make_staff(db, "lee@example.com", "Lee", "recLEE00000000000", lifecycle=None)
     _music_hours(db, airtable, "recSAM00000000000", "recLEE00000000000")
 
     # Pat reported no Music hours, and Lee isn't current staff

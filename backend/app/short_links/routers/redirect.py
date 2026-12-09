@@ -1,7 +1,7 @@
 """
 The /go/<slug> redirects. Apache proxies /go/ here (outside /api/), and lets
 DJ studio network requests through without a login (nobody can sign in from
-there), so this route is the access check: only current (Active or 🆕) staff
+there), so this route is the access check: only current (Recruit or Staffer) staff
 can follow a short link.
 """
 

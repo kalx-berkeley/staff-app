@@ -37,7 +37,8 @@ def _make_staff(
     name: str,
     loa_start: date | None = None,
     loa_end: date | None = None,
-    statuses: tuple[str, ...] = ("Active",),
+    lifecycle: str | None = "Staffer",
+    statuses: tuple[str, ...] = (),
     departments: tuple[str, ...] = (),
     dj_name: str | None = None,
 ) -> Staff:
@@ -45,6 +46,7 @@ def _make_staff(
         email=f"{name.lower()}@leave.test",
         name=name,
         phone="555-0000",
+        lifecycle=lifecycle,
         loa_start=loa_start,
         loa_end=loa_end,
         **dj_fields(*[n.strip() for n in (dj_name or "").split(",") if n.strip()]),
@@ -323,7 +325,7 @@ def test_genre_suggestions_label_djs_on_leave_and_sort_them_last(
     today = today_pt()
     for name, loa_start in (("Aaron", today), ("Zed", None)):
         dj = _make_staff(
-            db, name, loa_start=loa_start, statuses=("Active", "Sublist DJ"), dj_name=name
+            db, name, loa_start=loa_start, statuses=("Sublist DJ",), dj_name=name
         )
         db.add(StaffGenrePreference(staff_id=dj.id, genres=["rock"]))
     db.commit()

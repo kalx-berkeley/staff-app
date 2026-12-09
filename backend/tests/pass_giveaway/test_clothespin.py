@@ -25,11 +25,16 @@ def _add_staff(
     statuses: list[str],
     dj_name: str | None = None,
     department: str | None = None,
+    lifecycle: str | None = "Staffer",
 ) -> Staff:
     """Create a staff member with the given statuses."""
     names = [n.strip() for n in (dj_name or "").split(",") if n.strip()]
     staff = Staff(
-        email=email, name=email.split("@")[0], phone="555-0100", **dj_fields(*names)
+        email=email,
+        name=email.split("@")[0],
+        phone="555-0100",
+        lifecycle=lifecycle,
+        **dj_fields(*names),
     )
     db.add(staff)
     db.flush()
@@ -44,8 +49,8 @@ def _add_staff(
 
 @pytest.fixture
 def dj(db: Session) -> Staff:
-    """An Active Sublist DJ with two DJ names."""
-    return _add_staff(db, "wolf@test.com", ["Active", "Sublist DJ"], "DJ Wolfman, Wolfie")
+    """A Staffer Sublist DJ with two DJ names."""
+    return _add_staff(db, "wolf@test.com", ["Sublist DJ"], "DJ Wolfman, Wolfie")
 
 
 @pytest.fixture
@@ -123,8 +128,8 @@ def test_any_of_a_djs_personas_counts(client, show, dj, on_air):
 
 
 def test_new_student_persona_counts(client, db, show, on_air):
-    """A 🆕 staff member's persona is a current staff persona."""
-    newbie = _add_staff(db, "new@test.com", ["🆕"], "DJ Newbie")
+    """A Recruit's persona is a current staff persona."""
+    newbie = _add_staff(db, "new@test.com", [], "DJ Newbie", lifecycle="Recruit")
     on_air(persona_id=persona_id(newbie, "DJ Newbie"), name="DJ Newbie")
     assert _clothespin(client, show.id).status_code == 200
 
@@ -138,7 +143,7 @@ def test_no_one_on_air_is_refused(client, show, on_air):
 
 def test_former_staff_persona_is_refused(client, db, show, on_air):
     """A persona of someone who isn't current staff doesn't count."""
-    gone = _add_staff(db, "gone@test.com", ["Inactive"], "DJ Gone")
+    gone = _add_staff(db, "gone@test.com", [], "DJ Gone", lifecycle=None)
     on_air(persona_id=persona_id(gone, "DJ Gone"), name="DJ Gone")
     response = _clothespin(client, show.id)
     assert response.status_code == 400
@@ -169,7 +174,7 @@ def test_during_a_specialty_show_the_reservation_is_the_shows(
 
 def test_signed_in_staff_outside_the_studio_cannot_clothespin(client, db, show, dj):
     """Outside the studio, in production, signed-in staff (even promotions) can't."""
-    promo = _add_staff(db, "promo@test.com", ["Active"], department="Promotions")
+    promo = _add_staff(db, "promo@test.com", [], department="Promotions")
     for email in (dj.email, promo.email):
         response = _clothespin(client, show.id, {"X-Forwarded-User": email})
         assert response.status_code == 401

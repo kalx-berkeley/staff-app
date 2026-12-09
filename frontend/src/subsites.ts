@@ -27,8 +27,8 @@ export const SUBSITES: Subsite[] = [
     basePath: '/directory',
     name: 'KALX Staff Directory',
     description: 'Look up contact details for other KALX staff members.',
-    // The promotions and staff roles both require the Active or 🆕 status in
-    // Airtable, which is what the directory API requires, and only where the
+    // The promotions and staff roles both require being a Recruit or Staffer
+    // in Airtable, which is what the directory API requires, and only where the
     // backend has the sub-site turned on (staging, while it's under construction)
     isAvailable: (user) =>
       !!user?.directory_enabled && (user.role === 'promotions' || user.role === 'staff'),
@@ -38,7 +38,7 @@ export const SUBSITES: Subsite[] = [
     name: 'KALX Workforms',
     description:
       'Under construction, not yet the official way to submit workforms. A preview of reporting your monthly work and having department heads review it.',
-    // Active or 🆕 staff, as the workforms API requires, and only where the
+    // Recruits and Staffers, as the workforms API requires, and only where the
     // backend has the sub-site turned on (staging, while it's under construction)
     isAvailable: (user) =>
       !!user?.workforms_enabled && (user.role === 'promotions' || user.role === 'staff'),

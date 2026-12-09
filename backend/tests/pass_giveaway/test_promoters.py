@@ -8,7 +8,6 @@ from app.models.promoter import Promoter
 from app.models.promoter_contact import PromoterContact
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
-from app.models.staff_status import StaffStatus
 
 
 @pytest.fixture
@@ -30,7 +29,7 @@ def _staff(db: Session, email: str, department: str | None = None) -> Staff:
     staff = Staff(email=email, name=email.split("@")[0], phone="555-0000")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     if department:
         db.add(StaffDepartment(staff_id=staff.id, department=department))
     db.commit()

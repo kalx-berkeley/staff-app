@@ -46,7 +46,7 @@ def _staff(db: Session, email: str, department: str | None = None) -> Staff:
     db.flush()
     if department:
         db.add(StaffDepartment(staff_id=staff.id, department=department))
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
     return staff
 
@@ -187,7 +187,7 @@ def test_staff_pass_reach_uses_todays_active_staff(client, db, promo, venue):
     )
     db.commit()
     m = _tab(client, "overview")
-    # promo, a and b are Active
+    # promo, a and b are Staffers
     assert m["staff_pass_reach"]["value"] == pytest.approx(1 / 3)
     [row] = m["top_staff_claimants"]["rows"]
     assert (row["name"], row["claims"]) == ("A", 1)

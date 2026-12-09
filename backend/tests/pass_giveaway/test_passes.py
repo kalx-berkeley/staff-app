@@ -43,7 +43,7 @@ def promotions_staff(db: Session):
     db.add(staff)
     db.flush()
     db.add(StaffDepartment(staff_id=staff.id, department="Promotions"))
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
     db.refresh(staff)
     return staff
@@ -55,7 +55,7 @@ def staff_member(db: Session):
     staff = Staff(email="staff@test.com", name="Test Staff", phone="555-0002")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
     db.refresh(staff)
     return staff
@@ -67,7 +67,7 @@ def staff_member2(db: Session):
     staff = Staff(email="staff2@test.com", name="Test Staff Two", phone="555-0003")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
     db.refresh(staff)
     return staff
@@ -270,7 +270,7 @@ def test_giveaway_allowed_while_impersonating_sublist_dj_in_staging(
     sublist_dj = Staff(email="sublist-imp@test.com", name="Sublist Imp", phone="555-0009")
     db.add(sublist_dj)
     db.flush()
-    db.add(StaffStatus(staff_id=sublist_dj.id, status="Active"))
+    sublist_dj.lifecycle = "Staffer"
     db.add(StaffStatus(staff_id=sublist_dj.id, status="Sublist DJ"))
     db.add(
         ImpersonationSession(
@@ -547,13 +547,13 @@ def test_cannot_claim_closed_show_pass(client, show, staff_member, db):
 
 
 def _add_persona_holder(db: Session, email: str, dj_name: str) -> Staff:
-    """An Active staff member holding one persona named *dj_name*."""
+    """A Staffer holding one persona named *dj_name*."""
     staff = Staff(
         email=email, name=email.split("@")[0], phone="555-0007", **dj_fields(dj_name)
     )
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
     db.refresh(staff)
     return staff
@@ -640,7 +640,7 @@ def test_remove_preassignment_uses_impersonated_identity(
     real_staff = Staff(email="real@test.com", name="Real Staff", phone="555-0005")
     db.add(real_staff)
     db.flush()
-    db.add(StaffStatus(staff_id=real_staff.id, status="Active"))
+    real_staff.lifecycle = "Staffer"
 
     # The impersonated staff member holds the pre-assigned persona.
     impersonated_staff = _add_persona_holder(db, "imp@test.com", "DJ Match")
@@ -979,7 +979,7 @@ def test_dj_view_sublist_dj_staff_staging_access(client, db, monkeypatch, on_air
     dj_staff = Staff(email="sublistdj@test.com", name="Sublist Staffer", phone="555-0006")
     db.add(dj_staff)
     db.flush()
-    db.add(StaffStatus(staff_id=dj_staff.id, status="Active"))
+    dj_staff.lifecycle = "Staffer"
     db.add(StaffStatus(staff_id=dj_staff.id, status="Sublist DJ"))
     db.commit()
 
@@ -1001,7 +1001,7 @@ def test_dj_view_sublist_dj_staff_denied_outside_staging(client, db, monkeypatch
     dj_staff = Staff(email="sublistdj2@test.com", name="Sublist Staffer", phone="555-0007")
     db.add(dj_staff)
     db.flush()
-    db.add(StaffStatus(staff_id=dj_staff.id, status="Active"))
+    dj_staff.lifecycle = "Staffer"
     db.add(StaffStatus(staff_id=dj_staff.id, status="Sublist DJ"))
     db.commit()
 
@@ -1022,7 +1022,7 @@ def test_dj_view_plain_staff_denied_in_staging(client, db, monkeypatch, on_air):
     plain_staff = Staff(email="plainstaff@test.com", name="Plain Staffer", phone="555-0008")
     db.add(plain_staff)
     db.flush()
-    db.add(StaffStatus(staff_id=plain_staff.id, status="Active"))
+    plain_staff.lifecycle = "Staffer"
     db.commit()
 
     on_air(None)
@@ -1196,7 +1196,7 @@ def _make_sublist_dj(db: Session, email: str, dj_name: str, genres: list[str]) -
     staff = Staff(email=email, name=dj_name, phone="555-0003", **dj_fields(dj_name))
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.add(StaffStatus(staff_id=staff.id, status="Sublist DJ"))
     db.add(StaffGenrePreference(staff_id=staff.id, genres=genres))
     db.commit()
@@ -1270,7 +1270,7 @@ def test_suggest_by_genre_excludes_non_matching_and_non_sublist(
     )
     db.add(non_sublist)
     db.flush()
-    db.add(StaffStatus(staff_id=non_sublist.id, status="Active"))
+    non_sublist.lifecycle = "Staffer"
     db.add(StaffGenrePreference(staff_id=non_sublist.id, genres=["rock"]))
     db.commit()
 
@@ -1430,7 +1430,7 @@ def _add_staff(db, name):
     member = Staff(email=f"{name}@example.com", name=name, phone="555-0100")
     db.add(member)
     db.flush()
-    db.add(StaffStatus(staff_id=member.id, status="Active"))
+    member.lifecycle = "Staffer"
     db.commit()
     return member
 

@@ -1,5 +1,13 @@
 import type { DirectoryEntry } from './types';
 
+/**
+ * What the directory shows as someone's status: "Recruit" or "Staffer", then
+ * their other Airtable statuses.
+ */
+export function lifecycleAndStatuses(entry: DirectoryEntry): string[] {
+  return [entry.lifecycle, ...entry.statuses];
+}
+
 /** The digits in a string, e.g. "(510) 642-1111" → "5106421111". */
 export function digitsOnly(value: string): string {
   return value.replace(/\D/g, '');
@@ -9,7 +17,7 @@ export function digitsOnly(value: string): string {
  * Whether a directory entry matches a search query.
  *
  * Every whitespace-separated term must match somewhere (case-insensitively)
- * in the name, DJ name, email, departments, statuses, or Titles and Roles.
+ * in the name, DJ name, email, departments, lifecycle, statuses, or Titles and Roles.
  * A term made up of digits and phone punctuation also matches the phone
  * number by its digits alone, so "510-642" finds "(510) 642-1111".
  */
@@ -22,7 +30,7 @@ export function matchesSearch(entry: DirectoryEntry, query: string): boolean {
     entry.dj_name ?? '',
     entry.email,
     ...entry.departments,
-    ...entry.statuses,
+    ...lifecycleAndStatuses(entry),
     entry.titles_and_roles ?? '',
   ]
     .join('\n')

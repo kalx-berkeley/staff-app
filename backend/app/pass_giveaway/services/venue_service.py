@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 def _resolve_promotions_staff_id(db: Session, email: str) -> int | None:
     """
-    Return the Staff.id for a current (Active or 🆕) promotions department
+    Return the Staff.id for a current (Recruit or Staffer) promotions department
     member with the given email, or None.
     """
     staff = (
@@ -104,7 +104,7 @@ class VenueService:
     @staticmethod
     def list_promotions_staff(db: Session) -> list[Staff]:
         """
-        List current (Active or 🆕) promotions department staff, ordered by
+        List current (Recruit or Staffer) promotions department staff, ordered by
         name (for owner pickers).
         """
         return (

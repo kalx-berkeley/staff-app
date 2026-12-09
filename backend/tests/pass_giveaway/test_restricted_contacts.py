@@ -31,8 +31,12 @@ ADMIN = "admin@example.com"
 PROMOTER_REP = "promoter-rep@example.com"
 
 
-def _staff(db: Session, email: str, statuses=("Active",), department="Promotions") -> Staff:
-    staff = Staff(email=email, name=email.split("@")[0], phone="5550000000")
+def _staff(
+    db: Session, email: str, lifecycle="Staffer", statuses=(), department="Promotions"
+) -> Staff:
+    staff = Staff(
+        email=email, name=email.split("@")[0], phone="5550000000", lifecycle=lifecycle
+    )
     db.add(staff)
     db.flush()
     if department:
@@ -54,7 +58,7 @@ def people(db: Session) -> dict:
         "other": _staff(db, OTHER),
         # Paid Staff makes a site admin; not in Promotions, but Paid Staff
         # also have the promotions role
-        "admin": _staff(db, ADMIN, statuses=("Active", "Paid Staff"), department=None),
+        "admin": _staff(db, ADMIN, statuses=("Paid Staff",), department=None),
         "promoter_rep": _staff(db, PROMOTER_REP),
     }
 

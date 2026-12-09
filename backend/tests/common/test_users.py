@@ -13,12 +13,12 @@ from app.models.audit_log import AuditLog
 
 
 def _make_promotions_staff(db: Session, email: str, name: str, phone: str) -> Staff:
-    """Create a staff member with Promotions department and Active status."""
+    """Create a staff member who is a Staffer in the Promotions department."""
     staff = Staff(email=email, name=name, phone=phone)
     db.add(staff)
     db.flush()
     db.add(StaffDepartment(staff_id=staff.id, department="Promotions"))
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
     return staff
 
@@ -33,11 +33,11 @@ def _airtable_records(fields_list: list[dict]) -> list[dict]:
 
 
 def _make_active_staff(db: Session, email: str, name: str, phone: str) -> Staff:
-    """Create a staff member with Active status but no Promotions department."""
+    """Create a staff member who is a Staffer but not in Promotions."""
     staff = Staff(email=email, name=name, phone=phone)
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
     return staff
 
@@ -45,11 +45,11 @@ def _make_active_staff(db: Session, email: str, name: str, phone: str) -> Staff:
 def _make_new_staff(
     db: Session, email: str, name: str, phone: str, department: str | None = None
 ) -> Staff:
-    """Create a staff member with the "🆕" status (a new student, not yet Active)."""
+    """Create a staff member who is a Recruit (not yet a Staffer)."""
     staff = Staff(email=email, name=name, phone=phone)
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="🆕"))
+    staff.lifecycle = "Recruit"
     if department:
         db.add(StaffDepartment(staff_id=staff.id, department=department))
     db.commit()
@@ -57,7 +57,7 @@ def _make_new_staff(
 
 
 def test_get_current_user_promotions_via_department(client: TestClient, db: Session):
-    """Promotions department + Active status → role=promotions."""
+    """Staffer in the Promotions department → role=promotions."""
     _make_promotions_staff(db, "promo@example.com", "Promo User", "555-1234")
 
     response = client.get(
@@ -94,7 +94,7 @@ def test_get_current_user_promotions_who_is_also_sublist_dj(
 
 
 def test_get_current_user_dj_in_training_is_sublist_dj(client: TestClient, db: Session):
-    """An Active "DJ in training" counts as a DJ, like a Sublist DJ."""
+    """A Staffer who is a "DJ in training" counts as a DJ, like a Sublist DJ."""
     staff = _make_active_staff(db, "trainee@example.com", "Trainee DJ", "555-1234")
     db.add(StaffStatus(staff_id=staff.id, status="DJ in training"))
     db.commit()
@@ -110,7 +110,7 @@ def test_get_current_user_dj_in_training_is_sublist_dj(client: TestClient, db: S
 
 
 def test_get_current_user_new_student_sublist_dj_is_not_dj(client: TestClient, db: Session):
-    """A "🆕" (not yet Active) Sublist DJ doesn't get the DJ views."""
+    """A Recruit (not yet a Staffer) with Sublist DJ status doesn't get the DJ views."""
     staff = _make_new_staff(db, "new-dj@example.com", "New DJ", "555-1234")
     db.add(StaffStatus(staff_id=staff.id, status="Sublist DJ"))
     db.commit()
@@ -124,12 +124,12 @@ def test_get_current_user_new_student_sublist_dj_is_not_dj(client: TestClient, d
 
 
 def test_get_current_user_promotions_via_paid_staff_status(client: TestClient, db: Session):
-    """'Paid Staff' + 'Active' statuses → role=promotions, regardless of department."""
+    """Staffer with 'Paid Staff' status → role=promotions, in any department."""
     staff = Staff(email="paid@example.com", name="Paid Staff User", phone="555-9999")
     db.add(staff)
     db.flush()
     db.add(StaffStatus(staff_id=staff.id, status="Paid Staff"))
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
 
     response = client.get("/api/users/me", headers={"X-Forwarded-User": "paid@example.com"})
@@ -141,7 +141,7 @@ def test_get_current_user_promotions_via_paid_staff_status(client: TestClient, d
 
 
 def test_paid_staff_without_active_is_not_promotions(client: TestClient, db: Session):
-    """'Paid Staff' status alone (without 'Active') does not grant promotions role."""
+    """'Paid Staff' status alone (without being a Staffer) grants no promotions role."""
     staff = Staff(email="paid@example.com", name="Paid Staff User", phone="555-9999")
     db.add(staff)
     db.flush()
@@ -158,7 +158,7 @@ def test_paid_staff_without_active_is_not_promotions(client: TestClient, db: Ses
 def test_promotions_department_without_active_is_not_promotions(
     client: TestClient, db: Session
 ):
-    """Promotions department without 'Active' status does not grant promotions role."""
+    """Promotions department without a lifecycle doesn't grant the promotions role."""
     staff = Staff(email="promo@example.com", name="Promo User", phone="555-1234")
     db.add(staff)
     db.flush()
@@ -175,7 +175,7 @@ def test_promotions_department_without_active_is_not_promotions(
 
 
 def test_get_current_user_staff(client: TestClient, db: Session):
-    """Active status (no Promotions dept, no Paid Staff) → role=staff."""
+    """Staffer (no Promotions dept, no Paid Staff) → role=staff."""
     _make_active_staff(db, "staff@example.com", "Staff User", "555-5678")
 
     response = client.get(
@@ -192,11 +192,11 @@ def test_get_current_user_staff(client: TestClient, db: Session):
 
 
 def test_inactive_staff_is_unauthorized(client: TestClient, db: Session):
-    """Staff member without 'Active' status is treated as unauthorized."""
+    """Someone who isn't a Recruit or Staffer is treated as unauthorized."""
     staff = Staff(email="inactive@example.com", name="Inactive User", phone="555-0000")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Inactive"))
+    db.add(StaffStatus(staff_id=staff.id, status="Sublist DJ"))
     db.commit()
 
     response = client.get(
@@ -436,17 +436,17 @@ async def test_sync_populates_promotions_from_airtable(client: TestClient, db: S
         {
             "Email address": "admin@example.com",
             "Department": ["Promotions"],
-            "Status": ["Active"],
+            "Lifecycle": "Staffer",
         },
         {
             "Email address": "promouser@example.com",
             "Department": ["Promotions"],
-            "Status": ["Active"],
+            "Lifecycle": "Staffer",
         },
         {
             "Email address": "staffuser@example.com",
             "Department": ["Music", "Operations"],
-            "Status": ["Active"],
+            "Lifecycle": "Staffer",
         },
     ]
 
@@ -475,10 +475,7 @@ async def test_sync_populates_promotions_from_airtable(client: TestClient, db: S
         .first()
         is not None
     )
-    assert (
-        db.query(StaffStatus).filter_by(staff_id=promo_user.id, status="Active").first()
-        is not None
-    )
+    assert promo_user.lifecycle == "Staffer"
     # Non-promotions users are in staff only, not Promotions department
     other_user = db.query(Staff).filter_by(email="staffuser@example.com").first()
     assert other_user is not None
@@ -506,11 +503,11 @@ async def test_sync_looks_up_dj_names_for_each_persona(
         {
             "Email address": "admin@example.com",
             "Department": ["Promotions"],
-            "Status": ["Active"],
+            "Lifecycle": "Staffer",
         },
         {
             "Email address": "dj@example.com",
-            "Status": ["Active"],
+            "Lifecycle": "Staffer",
             "DJ Name": (
                 "[DJ Zed](https://spinitron.com/KALX/dj/111/), "
                 "[Gone](https://spinitron.com/KALX/dj/999/), "
@@ -571,7 +568,7 @@ def test_extract_spinitron_ids(raw: str, expected: list[int]):
 
 @pytest.mark.asyncio
 async def test_sync_paid_staff_gets_promotions_role(client: TestClient, db: Session):
-    """Sync: user with 'Paid Staff' + 'Active' statuses gets promotions role after sync."""
+    """Sync: Staffer with 'Paid Staff' status gets promotions role after sync."""
     from unittest.mock import patch, AsyncMock
 
     _make_promotions_staff(db, "admin@example.com", "Admin", "555-0000")
@@ -582,12 +579,13 @@ async def test_sync_paid_staff_gets_promotions_role(client: TestClient, db: Sess
         {
             "Email address": "admin@example.com",
             "Department": ["Promotions"],
-            "Status": ["Active"],
+            "Lifecycle": "Staffer",
         },
         {
             "Email address": "paidstaff@example.com",
             "Department": ["Music"],
-            "Status": ["Paid Staff", "Active"],
+            "Lifecycle": "Staffer",
+            "Status": ["Paid Staff"],
         },
     ]
 
@@ -618,12 +616,12 @@ async def test_sync_idempotent(client: TestClient, db: Session):
         {
             "Email address": "admin@example.com",
             "Department": ["Promotions"],
-            "Status": ["Active"],
+            "Lifecycle": "Staffer",
         },
         {
             "Email address": "user@example.com",
             "Department": ["Library"],
-            "Status": ["Active"],
+            "Lifecycle": "Staffer",
         },
     ]
 
@@ -636,7 +634,7 @@ async def test_sync_idempotent(client: TestClient, db: Session):
         client.post("/api/users/sync", headers={"X-Forwarded-User": "admin@example.com"})
 
     assert db.query(Staff).filter_by(email="user@example.com").count() == 1
-    assert db.query(StaffStatus).filter_by(status="Active").count() >= 1
+    assert db.query(Staff).filter_by(email="user@example.com").one().lifecycle == "Staffer"
 
 
 PROMOTIONS_REC = "recPromotions0001"
@@ -654,12 +652,12 @@ async def test_sync_resolves_linked_department_record_ids(client: TestClient, db
         {
             "Email address": "admin@example.com",
             "Department": [PROMOTIONS_REC],
-            "Status": ["Active"],
+            "Lifecycle": "Staffer",
         },
         {
             "Email address": "user@example.com",
             "Department": [PROMOTIONS_REC, MUSIC_REC],
-            "Status": ["Active"],
+            "Lifecycle": "Staffer",
         },
     ]
 
@@ -705,7 +703,7 @@ async def test_sync_keeps_departments_when_record_ids_unresolved(
         {
             "Email address": "admin@example.com",
             "Department": [PROMOTIONS_REC],
-            "Status": ["Active"],
+            "Lifecycle": "Staffer",
         },
     ]
 
@@ -758,8 +756,8 @@ async def test_fetch_department_names_maps_record_ids_to_names():
 async def test_sync_deactivates_staff_missing_from_airtable(
     client: TestClient, db: Session
 ):
-    """Sync removes 'Active' status (only) for staff no longer present in Airtable,
-    but leaves their Staff row and other departments/statuses in place."""
+    """Sync clears the lifecycle (only) of staff no longer present in Airtable,
+    but leaves their Staff row and departments/statuses in place."""
     from unittest.mock import patch, AsyncMock
 
     _make_promotions_staff(db, "admin@example.com", "Admin", "555-0000")
@@ -774,7 +772,7 @@ async def test_sync_deactivates_staff_missing_from_airtable(
         {
             "Email address": "admin@example.com",
             "Department": ["Promotions"],
-            "Status": ["Active"],
+            "Lifecycle": "Staffer",
         },
     ]
 
@@ -792,7 +790,7 @@ async def test_sync_deactivates_staff_missing_from_airtable(
     assert data["deactivated"] == ["gone@example.com"]
     assert data["errors"] == []
 
-    # Staff row and non-Active data survive.
+    # Staff row, departments and statuses survive.
     still_there = db.query(Staff).filter_by(email="gone@example.com").first()
     assert still_there is not None
     assert (
@@ -807,14 +805,11 @@ async def test_sync_deactivates_staff_missing_from_airtable(
         .first()
         is not None
     )
-    # Only "Active" is gone.
-    assert (
-        db.query(StaffStatus).filter_by(staff_id=still_there.id, status="Active").first()
-        is None
-    )
+    # Only the lifecycle is gone.
+    assert still_there.lifecycle is None
 
     # Locked out of promotions/staff access as a result (a Google-authenticated
-    # user off the DJ network with no "Active" status is "unauthorized", not
+    # user off the DJ network who is no longer staff is "unauthorized", not
     # "dj" — see get_current_user()).
     me_response = client.get(
         "/api/users/me", headers={"X-Forwarded-User": "gone@example.com"}
@@ -827,9 +822,9 @@ async def test_sync_deactivates_staff_missing_from_airtable(
 
 
 @pytest.mark.asyncio
-async def test_sync_imports_active_and_new_records_only(client: TestClient, db: Session):
-    """Sync imports records whose Status includes 'Active' or '🆕' (a new
-    student, not yet Active), and skips the rest as if absent."""
+async def test_sync_imports_recruits_and_staffers_only(client: TestClient, db: Session):
+    """Sync imports records whose Lifecycle is Recruit or Staffer, and skips
+    the rest as if absent, whatever their old statuses say."""
     from unittest.mock import patch, AsyncMock
 
     _make_promotions_staff(db, "admin@example.com", "Admin", "555-0000")
@@ -838,15 +833,23 @@ async def test_sync_imports_active_and_new_records_only(client: TestClient, db: 
         {
             "Email address": "admin@example.com",
             "Department": ["Promotions"],
-            "Status": ["Active"],
+            "Lifecycle": "Staffer",
         },
-        {"Email address": "new@example.com", "Department": ["Music"], "Status": ["🆕"]},
+        {
+            "Email address": "new@example.com",
+            "Department": ["Music"],
+            "Lifecycle": "Recruit",
+        },
         {
             "Email address": "alum@example.com",
             "Department": ["Music"],
-            "Status": ["Alumni"],
+            "Lifecycle": "Alum",
         },
-        {"Email address": "nostatus@example.com", "Department": ["Music"]},
+        {
+            "Email address": "nostatus@example.com",
+            "Department": ["Music"],
+            "Status": ["Active", "Sublist DJ"],
+        },
     ]
 
     with patch(
@@ -863,18 +866,18 @@ async def test_sync_imports_active_and_new_records_only(client: TestClient, db: 
     assert sorted(data["staff_upserted"]) == ["admin@example.com", "new@example.com"]
     assert data["errors"] == []
     new = db.query(Staff).filter_by(email="new@example.com").first()
-    assert {s.status for s in new.statuses} == {"🆕"}
+    assert new.lifecycle == "Recruit"
     assert db.query(Staff).filter_by(email="alum@example.com").first() is None
     assert db.query(Staff).filter_by(email="nostatus@example.com").first() is None
 
 
 @pytest.mark.asyncio
-async def test_sync_deactivates_staff_no_longer_active_or_new_in_airtable(
+async def test_sync_deactivates_staff_no_longer_recruit_or_staffer_in_airtable(
     client: TestClient, db: Session
 ):
-    """Sync removes the 'Active' and '🆕' statuses of staff still listed in
-    Airtable but with neither status there, the same as if they'd left the
-    table, and leaves their record otherwise untouched."""
+    """Sync clears the lifecycle of staff still listed in Airtable but as
+    neither a Recruit nor a Staffer, the same as if they'd left the table, and
+    leaves their record otherwise untouched."""
     from unittest.mock import patch, AsyncMock
 
     _make_promotions_staff(db, "admin@example.com", "Admin", "555-0000")
@@ -885,12 +888,12 @@ async def test_sync_deactivates_staff_no_longer_active_or_new_in_airtable(
         {
             "Email address": "admin@example.com",
             "Department": ["Promotions"],
-            "Status": ["Active"],
+            "Lifecycle": "Staffer",
         },
         {
             "Email address": "lapsed@example.com",
             "Name": "Renamed, Someone",
-            "Status": ["Alumni"],
+            "Lifecycle": "Alum",
         },
     ]
 
@@ -911,15 +914,15 @@ async def test_sync_deactivates_staff_no_longer_active_or_new_in_airtable(
 
     lapsed = db.query(Staff).filter_by(email="lapsed@example.com").first()
     assert lapsed.name == "Lapsed User"
-    assert {s.status for s in lapsed.statuses} == set()
+    assert lapsed.lifecycle is None
     gone = db.query(Staff).filter_by(email="gone@example.com").first()
-    assert {s.status for s in gone.statuses} == set()
+    assert gone.lifecycle is None
 
 
 @pytest.mark.asyncio
-async def test_sync_moves_new_staff_to_active(client: TestClient, db: Session):
-    """A '🆕' staff member who becomes Active in Airtable loses '🆕' and gains
-    'Active', and isn't reported as deactivated."""
+async def test_sync_moves_recruit_to_staffer(client: TestClient, db: Session):
+    """A Recruit who becomes a Staffer in Airtable does here too, and isn't
+    reported as deactivated."""
     from unittest.mock import patch, AsyncMock
 
     _make_promotions_staff(db, "admin@example.com", "Admin", "555-0000")
@@ -929,9 +932,9 @@ async def test_sync_moves_new_staff_to_active(client: TestClient, db: Session):
         {
             "Email address": "admin@example.com",
             "Department": ["Promotions"],
-            "Status": ["Active"],
+            "Lifecycle": "Staffer",
         },
-        {"Email address": "trainee@example.com", "Status": ["Active"]},
+        {"Email address": "trainee@example.com", "Lifecycle": "Staffer"},
     ]
 
     with patch(
@@ -946,7 +949,7 @@ async def test_sync_moves_new_staff_to_active(client: TestClient, db: Session):
     assert response.status_code == 200
     assert response.json()["deactivated"] == []
     trainee = db.query(Staff).filter_by(email="trainee@example.com").first()
-    assert {s.status for s in trainee.statuses} == {"Active"}
+    assert trainee.lifecycle == "Staffer"
 
 
 @pytest.mark.asyncio
@@ -973,10 +976,7 @@ async def test_sync_skips_deactivation_when_airtable_returns_empty(
     assert response.json()["deactivated"] == []
 
     admin = db.query(Staff).filter_by(email="admin@example.com").first()
-    assert (
-        db.query(StaffStatus).filter_by(staff_id=admin.id, status="Active").first()
-        is not None
-    )
+    assert admin.lifecycle == "Staffer"
 
 
 # --- Notification preferences tests ---
@@ -1001,7 +1001,7 @@ def test_get_notification_preferences_returns_existing(client: TestClient, db: S
     staff = Staff(email="staff@example.com", name="Staff User", phone="555-5678")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.add(NotificationPreferences(staff_id=staff.id, email_enabled=False))
     db.commit()
 
@@ -1090,7 +1090,7 @@ def test_get_genre_preferences_returns_existing(client: TestClient, db: Session)
     staff = Staff(email="staff@example.com", name="Staff User", phone="555-5678")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.add(StaffGenrePreference(staff_id=staff.id, genres=["rock", "jazz"]))
     db.commit()
 
@@ -1246,7 +1246,7 @@ def test_notification_preferences_use_impersonated_identity(
 
 
 def test_get_current_user_new_staff(client: TestClient, db: Session):
-    """'🆕' status → role=staff, but no staff pass claims."""
+    """Recruit → role=staff, but no staff pass claims."""
     _make_new_staff(db, "trainee@example.com", "Trainee", "555-3333")
 
     response = client.get(
@@ -1263,7 +1263,7 @@ def test_get_current_user_new_staff(client: TestClient, db: Session):
 
 
 def test_get_current_user_new_promotions_member(client: TestClient, db: Session):
-    """'🆕' Promotions member → role=promotions and promotions admin, but no
+    """Recruit in Promotions → role=promotions and promotions admin, but no
     staff pass claims and not a site admin."""
     _make_new_staff(db, "newpromo@example.com", "New Promo", "555-4444", "Promotions")
 
@@ -1282,7 +1282,7 @@ def test_get_current_user_new_promotions_member(client: TestClient, db: Session)
 def test_get_current_user_active_staff_can_claim_staff_passes(
     client: TestClient, db: Session
 ):
-    """Active staff and promotions staff can claim staff passes."""
+    """Staffers, in Promotions or not, can claim staff passes."""
     _make_active_staff(db, "staff@example.com", "Staff", "555-5555")
     _make_promotions_staff(db, "promo@example.com", "Promo", "555-6666")
 
@@ -1309,7 +1309,7 @@ def test_get_current_user_can_claim_tabler_passes(client: TestClient, db: Sessio
 
 
 def test_new_staff_is_not_site_admin_even_as_paid_staff(db: Session):
-    """Site admin stays Active-only, whatever else a '🆕' person has."""
+    """Site admin stays Staffer-only, whatever else a Recruit has."""
     from app.auth import is_site_admin
 
     trainee = _make_new_staff(db, "trainee@example.com", "Trainee", "555-3333")

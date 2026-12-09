@@ -9,7 +9,8 @@ import { directoryAPI } from './api';
 import { DIRECTORY_TITLE } from './DirectoryPage';
 import DjNames from './DjNames';
 import EligibilityChecklist from './EligibilityChecklist';
-import NewStaffBadge from './NewStaffBadge';
+import RecruitBadge from './RecruitBadge';
+import { lifecycleAndStatuses } from './directorySearch';
 import ProfileEditForm from './ProfileEditForm';
 import StaffPhoto from './StaffPhoto';
 import WorkformsSummary from './WorkformsSummary';
@@ -75,7 +76,7 @@ export default function ProfilePage() {
               <div>
                 <h2 id="profile-details">
                   {entry.name}
-                  <NewStaffBadge entry={entry} />
+                  <RecruitBadge entry={entry} />
                 </h2>
                 {entry.pronouns && <div className="directory-pronouns">{entry.pronouns}</div>}
               </div>
@@ -94,7 +95,7 @@ export default function ProfilePage() {
               <dd>{entry.departments.length > 0 ? entry.departments.join(', ') : '—'}</dd>
 
               <dt>Status</dt>
-              <dd>{entry.statuses.join(', ')}</dd>
+              <dd>{lifecycleAndStatuses(entry).join(', ')}</dd>
 
               <dt>Titles and roles</dt>
               <dd>

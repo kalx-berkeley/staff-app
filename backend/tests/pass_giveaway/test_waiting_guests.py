@@ -15,7 +15,6 @@ from app.pass_giveaway.services.pass_service import PassService
 from app.pass_giveaway.services.show_service import ShowService
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
-from app.models.staff_status import StaffStatus
 from app.models.venue import Venue
 from tests.pass_giveaway.test_alternates import (
     SEND_EMAIL,
@@ -51,7 +50,7 @@ def promo(db: Session) -> Staff:
     db.add(staff)
     db.flush()
     db.add(StaffDepartment(staff_id=staff.id, department="Promotions"))
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
     db.refresh(staff)
     return staff

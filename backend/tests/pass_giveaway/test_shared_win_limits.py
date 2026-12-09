@@ -12,7 +12,6 @@ from app.models.pass_model import Pass
 from app.models.show import Show
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
-from app.models.staff_status import StaffStatus
 from app.models.venue import Venue
 
 DJ_STUDIO = {"X-Forwarded-For": "192.168.1.100"}  # in the default dj_studio_network
@@ -24,7 +23,7 @@ def promo(db: Session) -> dict:
     db.add(staff)
     db.flush()
     db.add(StaffDepartment(staff_id=staff.id, department="Promotions"))
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
     return {"X-Forwarded-User": staff.email}
 

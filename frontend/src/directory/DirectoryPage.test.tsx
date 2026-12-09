@@ -31,7 +31,8 @@ const entry = (overrides: Partial<DirectoryEntry>): DirectoryEntry => ({
   dj_name: null,
   dj_personas: [],
   departments: [],
-  statuses: ['Active'],
+  lifecycle: 'Staffer',
+  statuses: [],
   titles_and_roles: null,
   photo_version: null,
   on_leave: false,
@@ -61,7 +62,8 @@ const ENTRIES: DirectoryEntry[] = [
       { id: 43, name: 'Bea, Esq.' },
     ],
     departments: ['News'],
-    statuses: ['Active', 'Paid Staff', 'Sublist DJ'],
+    lifecycle: 'Staffer',
+    statuses: ['Paid Staff', 'Sublist DJ'],
     titles_and_roles: 'News Director\nOffice hours: Tue 2-4',
   }),
   entry({
@@ -72,7 +74,8 @@ const ENTRIES: DirectoryEntry[] = [
     departments: ['Music', 'News'],
     dj_name: 'DJ Cal',
     dj_personas: [{ id: 7, name: 'DJ Cal' }],
-    statuses: ['Active', 'Sublist DJ'],
+    lifecycle: 'Staffer',
+    statuses: ['Sublist DJ'],
     on_leave: true,
     loa_start: '2030-03-01',
     loa_end: '2030-06-01',
@@ -181,13 +184,13 @@ describe('DirectoryPage', () => {
   });
 
   it('filters on a department or status tag when it is clicked', async () => {
-    await renderDirectory('/directory?q=b&status=Active');
+    await renderDirectory('/directory?q=b&status=Staffer');
     const row = screen.getByRole('link', { name: 'Bea Brown' }).closest('tr')!;
 
     const newsTag = within(row).getByRole('link', { name: 'News' });
-    expect(newsTag).toHaveAttribute('href', '/directory?q=b&dept=News&status=Active');
+    expect(newsTag).toHaveAttribute('href', '/directory?q=b&dept=News&status=Staffer');
     fireEvent.click(newsTag);
-    await waitFor(() => expect(window.location.search).toBe('?q=b&dept=News&status=Active'));
+    await waitFor(() => expect(window.location.search).toBe('?q=b&dept=News&status=Staffer'));
     expect(window.location.pathname).toBe('/directory');
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
 
@@ -263,21 +266,21 @@ describe('DirectoryPage', () => {
     expect(screen.queryByText('On leave')).not.toBeInTheDocument();
   });
 
-  it('marks new students with a badge, and filters to them by status', async () => {
-    window.history.pushState({}, '', '/directory/7?status=%F0%9F%86%95');
+  it('marks Recruits with a badge, and filters to them by status', async () => {
+    window.history.pushState({}, '', '/directory/7?status=Recruit');
     vi.mocked(usersAPI.getMe).mockResolvedValue(staffUser);
     vi.mocked(directoryAPI.list).mockResolvedValue([
       entry({ id: 1, name: 'Amy Adams', email: 'amy@example.com' }),
-      entry({ id: 7, name: 'Nia New', email: 'nia@example.com', statuses: ['🆕'] }),
+      entry({ id: 7, name: 'Nia New', email: 'nia@example.com', lifecycle: 'Recruit' }),
     ]);
     await renderWithAuth(<App />);
     await screen.findByRole('table');
 
     expect(names()).toEqual(['Nia New']);
     const row = screen.getByRole('link', { name: 'Nia New' }).closest('tr')!;
-    expect(within(row).getByText('🆕 New')).toBeInTheDocument();
+    expect(within(row).getByText('Recruit', { selector: '.recruit-badge' })).toBeInTheDocument();
     const panel = await screen.findByRole('dialog', { name: /Nia New/ });
-    expect(within(panel).getByText('🆕 New')).toBeInTheDocument();
+    expect(within(panel).getByText('Recruit', { selector: '.recruit-badge' })).toBeInTheDocument();
   });
 
   it('shows the first line of Titles and Roles under the name in the table', async () => {
@@ -329,7 +332,8 @@ describe('DirectoryPage', () => {
         name: 'Eve Ellis',
         dj_name: 'DJ Eve',
         dj_personas: [{ id: 9, name: 'DJ Eve' }],
-        statuses: ['Active', 'On leave', 'Sublist DJ'],
+        lifecycle: 'Staffer',
+        statuses: ['On leave', 'Sublist DJ'],
         loa_start: '2000-01-01',
         loa_end: '2000-02-01',
       }),
@@ -351,7 +355,7 @@ describe('DirectoryPage', () => {
     window.history.pushState({}, '', '/directory/5');
     vi.mocked(usersAPI.getMe).mockResolvedValue(staffUser);
     vi.mocked(directoryAPI.list).mockResolvedValue([
-      entry({ id: 5, name: 'Eve Ellis', statuses: ['Active', 'On leave'] }),
+      entry({ id: 5, name: 'Eve Ellis', statuses: ['On leave'] }),
     ]);
     await renderWithAuth(<App />);
 

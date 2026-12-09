@@ -33,9 +33,9 @@ def _make_staff(
     if department:
         db.add(StaffDepartment(staff_id=staff.id, department=department))
     if active:
-        db.add(StaffStatus(staff_id=staff.id, status="Active"))
+        staff.lifecycle = "Staffer"
     if new:
-        db.add(StaffStatus(staff_id=staff.id, status="🆕"))
+        staff.lifecycle = "Recruit"
     if paid:
         db.add(StaffStatus(staff_id=staff.id, status="Paid Staff"))
     if head_of:
@@ -333,7 +333,7 @@ def test_impersonation_list_includes_and_marks_new_staff(
 
     users = client.get("/api/admin/users", headers=_as("head@example.com")).json()
 
-    assert [(u["email"], u["role"], u["is_new"]) for u in users] == [
+    assert [(u["email"], u["role"], u["is_recruit"]) for u in users] == [
         ("newpromo@example.com", "promotions", True),
         ("head@example.com", "staff", False),
         ("trainee@example.com", "staff", True),

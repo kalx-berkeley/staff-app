@@ -28,7 +28,7 @@ describe('directory URL state', () => {
   });
 
   it('round-trips, leaving defaults out of the query string', () => {
-    const params = 'q=music&dept=News&status=Active&sort=dj_name';
+    const params = 'q=music&dept=News&status=Staffer&sort=dj_name';
     expect(viewStateParams(parseViewState(new URLSearchParams(params))).toString()).toBe(params);
     expect(viewStateParams(parseViewState(new URLSearchParams('sort=name'))).toString()).toBe('');
   });

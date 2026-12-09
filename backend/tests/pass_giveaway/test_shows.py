@@ -8,7 +8,6 @@ from sqlalchemy.orm import Session
 from app.models.venue import Venue
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
-from app.models.staff_status import StaffStatus
 from app.models.spinitron_persona import SpinitronPersona
 
 
@@ -29,7 +28,7 @@ def test_promotions_staff(db: Session):
     db.add(staff)
     db.flush()
     db.add(StaffDepartment(staff_id=staff.id, department="Promotions"))
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
     db.refresh(staff)
     return staff
@@ -816,13 +815,12 @@ def test_role_based_show_visibility(
     """Test that shows are filtered based on user role."""
     from app.models.show import Show
     from app.models.staff import Staff
-    from app.models.staff_status import StaffStatus
 
     # Create a staff member
     staff = Staff(email="staff@test.com", name="Test Staff", phone="555-0200")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
 
     # Create draft, published, and closed shows
@@ -894,14 +892,13 @@ def test_show_visibility_uses_impersonated_role(
     from app.models.impersonation_session import ImpersonationSession
     from app.models.show import Show
     from app.models.staff import Staff
-    from app.models.staff_status import StaffStatus
 
     monkeypatch.setattr(config.settings, "environment", "staging")
 
     staff = Staff(email="staff@test.com", name="Test Staff", phone="555-0200")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
 
     draft_show = Show(
@@ -1174,13 +1171,12 @@ def test_search_shows_role_based_visibility(
     """Test that search respects role-based visibility."""
     from app.models.show import Show
     from app.models.staff import Staff
-    from app.models.staff_status import StaffStatus
 
     # Create a staff member
     staff = Staff(email="staff@test.com", name="Test Staff", phone="555-0200")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
 
     # Create draft and published shows
@@ -1240,14 +1236,13 @@ def test_show_detail_completeness(
     from app.models.on_air_winner import OnAirWinner
     from app.models.show_attempt import ShowAttempt
     from app.models.staff import Staff
-    from app.models.staff_status import StaffStatus
     from datetime import datetime
 
     # Create a staff member
     staff = Staff(email="staff@test.com", name="Jane Smith", phone="555-9999")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
     db.refresh(staff)
 

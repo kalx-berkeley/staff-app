@@ -33,8 +33,8 @@ class UserListItem(BaseModel):
     email: str
     name: str
     role: str  # "promotions" or "staff"
-    # Whether they have the "🆕" status (a new student, not yet Active)
-    is_new: bool = False
+    # Whether they're a Recruit (in their first 3 months, not yet a Staffer)
+    is_recruit: bool = False
 
 
 class AuditLogItem(BaseModel):

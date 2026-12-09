@@ -11,7 +11,6 @@ from app.models.show import Show
 from app.models.pass_model import Pass
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
-from app.models.staff_status import StaffStatus
 from app.models.on_air_winner import OnAirWinner
 from app.models.workform_department import DepartmentHead
 from app.common.areas import PASS_GIVEAWAY_AREA
@@ -39,7 +38,7 @@ def promotions_staff(db: Session):
     db.add(staff)
     db.flush()
     db.add(StaffDepartment(staff_id=staff.id, department="Promotions"))
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
     db.refresh(staff)
     return staff
@@ -50,7 +49,7 @@ def staff_member(db: Session):
     staff = Staff(email="staff@audit.test", name="Staff User", phone="555-2222")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
     db.refresh(staff)
     return staff
@@ -451,7 +450,7 @@ def test_department_head_undeleting_a_venue_is_audited_with_their_role(
     )
     db.add(head)
     db.flush()
-    db.add(StaffStatus(staff_id=head.id, status="Active"))
+    head.lifecycle = "Staffer"
     db.add(DepartmentHead(department="Music", staff_airtable_record_id="recH"))
     venue.deleted = True
     db.commit()

@@ -39,9 +39,9 @@ def determine_user_role(db: Session, email: str) -> str:
     Determine user role based on database records.
 
     Role mapping (checked in order):
-    - 'Paid Staff' + 'Active' statuses → promotions
-    - 'Promotions' department + 'Active' or '🆕' status → promotions
-    - 'Active' or '🆕' status → staff
+    - Staffer with the 'Paid Staff' status → promotions
+    - Recruit or Staffer in the 'Promotions' department → promotions
+    - Recruit or Staffer → staff
     - otherwise → dj
 
     :param db: Database session

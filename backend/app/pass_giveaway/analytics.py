@@ -26,7 +26,7 @@ from typing import Callable, Iterable, Optional
 
 from sqlalchemy.orm import Session, selectinload
 
-from app.auth import _staff_statuses
+from app.auth import STAFFER
 from app.common.services import tracking_service
 from app.common.services.analytics_metrics import (
     LOW_SAMPLE,
@@ -1714,12 +1714,7 @@ def _weekday_and_time_tables(completed: list[Show]) -> list[dict]:
 
 
 def _staff_reach(db: Session, window: Window) -> list[dict]:
-    active = [
-        s
-        for s in db.query(Staff).options(selectinload(Staff.statuses)).all()
-        if "Active" in _staff_statuses(s)
-    ]
-    active_ids = {s.id for s in active}
+    staffer_ids = {id for (id,) in db.query(Staff.id).filter(Staff.lifecycle == STAFFER)}
     claims = (
         db.query(Pass)
         .join(Show, Show.id == Pass.show_id)
@@ -1743,7 +1738,7 @@ def _staff_reach(db: Session, window: Window) -> list[dict]:
     by_staff: dict[int, list[Pass]] = defaultdict(list)
     for p in claims:
         by_staff[p.staff_id].append(p)
-    reached = len(active_ids & set(by_staff))
+    reached = len(staffer_ids & set(by_staff))
     names = (
         dict(db.query(Staff.id, Staff.name).filter(Staff.id.in_(list(by_staff))).all())
         if by_staff
@@ -1781,21 +1776,21 @@ def _staff_reach(db: Session, window: Window) -> list[dict]:
     return [
         stat(
             "staff_pass_reach",
-            "Active staff who claimed a staff pass",
-            ratio(reached, len(active_ids)),
+            "Staffers who claimed a staff pass",
+            ratio(reached, len(staffer_ids)),
             "percent",
             explanation(
-                "Active staff with at least one staff pass claimed for a show in the"
-                " window ÷ Active staff today.",
+                "Staffers with at least one staff pass claimed for a show in the"
+                " window ÷ Staffers today.",
                 _SHOW_DATE,
                 includes=(
-                    "Staff whose status is Active today. There's no record of who was"
-                    " Active in the past, so this uses today's staff for every window."
-                    " 🆕 staff can't claim staff passes, so they aren't counted."
+                    "Everyone who is a Staffer today. There's no record of who was"
+                    " one in the past, so this uses today's staff for every window."
+                    " Recruits can't claim staff passes, so they aren't counted."
                 ),
                 excludes=claim_excludes,
             ),
-            note=f"{reached} of {len(active_ids)} Active staff",
+            note=f"{reached} of {len(staffer_ids)} Staffers",
         ),
         table(
             "top_staff_claimants",

@@ -24,8 +24,16 @@ NEWS = {"X-Forwarded-User": "news@example.com"}
 OTHER = {"X-Forwarded-User": "other@example.com"}
 
 
-def _staff(db: Session, email: str, *statuses: str, department: str | None = None) -> Staff:
-    staff = Staff(email=email, name=email.split("@")[0].title(), phone="")
+def _staff(
+    db: Session,
+    email: str,
+    *statuses: str,
+    lifecycle: str = "Staffer",
+    department: str | None = None,
+) -> Staff:
+    staff = Staff(
+        email=email, name=email.split("@")[0].title(), phone="", lifecycle=lifecycle
+    )
     db.add(staff)
     db.flush()
     for status in statuses:
@@ -38,18 +46,18 @@ def _staff(db: Session, email: str, *statuses: str, department: str | None = Non
 
 @pytest.fixture
 def promo(db: Session) -> Staff:
-    return _staff(db, "promo@example.com", "Active", department="Promotions")
+    return _staff(db, "promo@example.com", department="Promotions")
 
 
 @pytest.fixture
 def news(db: Session) -> Staff:
-    """A new (🆕) staff member who isn't a DJ, on the talk show's staff."""
-    return _staff(db, "news@example.com", "🆕")
+    """A Recruit who isn't a DJ, on the talk show's staff."""
+    return _staff(db, "news@example.com", lifecycle="Recruit")
 
 
 @pytest.fixture
 def other(db: Session) -> Staff:
-    return _staff(db, "other@example.com", "Active")
+    return _staff(db, "other@example.com")
 
 
 @pytest.fixture
@@ -239,7 +247,7 @@ def test_reserving_under_your_own_name_still_needs_sublist_dj(
 
 
 def test_music_show_membership_still_needs_sublist_dj(client: TestClient, db: Session):
-    dj = _staff(db, "dj@example.com", "Active", "Sublist DJ")
+    dj = _staff(db, "dj@example.com", "Sublist DJ")
     for column, value in dj_fields("DJ Lite").items():
         setattr(dj, column, value)
     music = SpecialtyShow(name="Take Five")

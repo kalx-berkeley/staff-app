@@ -18,7 +18,6 @@ from app.models.promoter_owner import PromoterOwner
 from app.models.show import Show
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
-from app.models.staff_status import StaffStatus
 from app.models.venue import Venue
 from app.models.venue_owner import VenueOwner
 from app.pass_giveaway.services.show_service import ShowService
@@ -29,7 +28,7 @@ def _rep(db: Session, email: str) -> Staff:
     db.add(staff)
     db.flush()
     db.add(StaffDepartment(staff_id=staff.id, department="Promotions"))
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.flush()
     return staff
 

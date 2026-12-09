@@ -13,7 +13,6 @@ from app.models.show import Show
 from app.models.specialty_show import SpecialtyShow
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
-from app.models.staff_status import StaffStatus
 from app.models.venue import Venue
 from app.pass_giveaway.schemas.pass_schema import GiveawayData
 from app.pass_giveaway.services.on_air_identity import OnAirIdentity
@@ -241,12 +240,13 @@ def test_can_clear_the_email_when_the_venue_does_not_require_one(client, db, giv
 
 
 def test_promotions_staff_off_the_dj_network_cannot_correct(client, db, given_away):
-    staff = Staff(email="promotions@test.com", name="Promo", phone="555-0001")
+    staff = Staff(
+        email="promotions@test.com", name="Promo", phone="555-0001", lifecycle="Staffer"
+    )
     db.add(staff)
     db.flush()
     db.add_all([
         StaffDepartment(staff_id=staff.id, department="Promotions"),
-        StaffStatus(staff_id=staff.id, status="Active"),
     ])
     db.commit()
 

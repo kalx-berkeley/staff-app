@@ -17,7 +17,6 @@ from app.models.analytics_event import AnalyticsDailyCount, AnalyticsEvent
 from app.models.audit_log import AuditLog
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
-from app.models.staff_status import StaffStatus
 from app.pass_giveaway.services import studio_agent
 
 DJ_STUDIO = {"X-Forwarded-For": "192.168.1.100", "X-DJ-Network": "1"}
@@ -29,7 +28,7 @@ def _promo(db: Session) -> dict:
     staff = Staff(email="promo@test.com", name="Pat Promo", phone="5105550000")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.add(StaffDepartment(staff_id=staff.id, department="Promotions"))
     db.commit()
     return {"X-Forwarded-User": staff.email}

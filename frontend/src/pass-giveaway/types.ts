@@ -454,7 +454,7 @@ export interface EnteredStaffWinner {
   guest_name?: string | null;
 }
 
-// An Active staff member who can get a staff pass, for the show form's picker
+// A Staffer who can get a staff pass, for the show form's picker
 export interface StaffPassClaimant {
   id: number;
   name: string | null;
@@ -483,7 +483,7 @@ export interface ShowCreate {
   co_announce?: boolean;
   /** Staff passes set aside for Publicity at the KALX Co-Announce Table. */
   num_tabler_passes?: number;
-  /** Days before the planned close that tabler passes open to all Active staff. */
+  /** Days before the planned close that tabler passes open to all Staffers. */
   tabler_open_days?: number;
   lottery_enabled?: boolean;
   lottery_window_hours?: number;
@@ -756,9 +756,9 @@ export interface ShowResponse {
   /** How many of the staff passes are tabler passes for the KALX Co-Announce Table. */
   num_tabler_passes: number;
   available_tabler_count: number;
-  /** Days before the planned close that tabler passes open to all Active staff. */
+  /** Days before the planned close that tabler passes open to all Staffers. */
   tabler_open_days: number;
-  /** When tabler passes open to all Active staff, not only Publicity (UTC). */
+  /** When tabler passes open to all Staffers, not only Publicity (UTC). */
   tabler_open_to_all_at: string | null;
   tablers: Tabler[];
   promotions_contacts: PromotionsContact[];

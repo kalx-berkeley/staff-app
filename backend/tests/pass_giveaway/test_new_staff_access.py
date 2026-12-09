@@ -1,4 +1,4 @@
-"""Tests for what "🆕" staff (new students, not yet Active) can do in the pass giveaway."""
+"""Tests for what Recruits (not yet Staffers) can do in the pass giveaway."""
 
 from datetime import date, datetime, time, timedelta, timezone
 
@@ -9,17 +9,17 @@ from app.models.pass_model import Pass
 from app.models.show import Show
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
-from app.models.staff_status import StaffStatus
 from app.models.venue import Venue
 
-NOT_YET_ACTIVE = "Staff passes open to you once your status is Active"
+NOT_YET_STAFFER = "Staff passes open to you once you're a Staffer"
 
 
-def _make_staff(db: Session, email: str, status: str, department: str | None = None):
-    staff = Staff(email=email, name=email.split("@")[0], phone="555-0000")
+def _make_staff(db: Session, email: str, lifecycle: str, department: str | None = None):
+    staff = Staff(
+        email=email, name=email.split("@")[0], phone="555-0000", lifecycle=lifecycle
+    )
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status=status))
     if department:
         db.add(StaffDepartment(staff_id=staff.id, department=department))
     db.commit()
@@ -29,12 +29,12 @@ def _make_staff(db: Session, email: str, status: str, department: str | None = N
 
 @pytest.fixture
 def trainee(db: Session) -> Staff:
-    return _make_staff(db, "trainee@new.test", "🆕")
+    return _make_staff(db, "trainee@new.test", "Recruit")
 
 
 @pytest.fixture
 def new_promo(db: Session) -> Staff:
-    return _make_staff(db, "newpromo@new.test", "🆕", "Promotions")
+    return _make_staff(db, "newpromo@new.test", "Recruit", "Promotions")
 
 
 @pytest.fixture
@@ -87,13 +87,13 @@ def test_new_staff_cannot_claim_enter_lottery_or_join_alternates(
 
     for response in (claim, lottery, alternates):
         assert response.status_code == 403
-        assert response.json()["detail"] == NOT_YET_ACTIVE
+        assert response.json()["detail"] == NOT_YET_STAFFER
     db.expire_all()
     assert db.query(Pass).filter(Pass.status == "claimed").count() == 0
 
 
 def test_active_staff_can_still_claim(client, db, show):
-    staff = _make_staff(db, "active@new.test", "Active")
+    staff = _make_staff(db, "active@new.test", "Staffer")
     pass_item = _staff_pass(db, show)
 
     response = client.post(f"/api/passes/{pass_item.id}/claim", headers=_h(staff))

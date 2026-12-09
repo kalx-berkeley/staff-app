@@ -10,7 +10,7 @@ const call = async <T>(request: Promise<{ data: T }>): Promise<T> => {
 };
 
 /**
- * Staff Directory API: contact details for every active staff member, and
+ * Staff Directory API: contact details for every current staff member, and
  * profile pages.
  */
 export const directoryAPI = {

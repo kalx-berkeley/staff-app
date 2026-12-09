@@ -221,7 +221,7 @@ describe('TablerPassesSection', () => {
     );
   });
 
-  describe('opening to all Active staff', () => {
+  describe('opening to all Staffers', () => {
     const DAY = 24 * 60 * 60 * 1000;
     const later = new Date(Date.now() + 3 * DAY).toISOString();
     const earlier = new Date(Date.now() - DAY).toISOString();
@@ -239,12 +239,12 @@ describe('TablerPassesSection', () => {
           onChanged={vi.fn()}
         />,
       );
-      expect(screen.getByText(/^Open to all Active staff from /)).toBeInTheDocument();
+      expect(screen.getByText(/^Open to all Staffers from /)).toBeInTheDocument();
       expect(screen.getByText(/until then, only publicity members can claim/i)).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /claim a tabler pass/i })).not.toBeInTheDocument();
     });
 
-    it('lets Active staff claim once open', async () => {
+    it('lets Staffers claim once open', async () => {
       vi.mocked(passesAPI.claimTablerPass).mockResolvedValue({} as PassResponse);
       const onChanged = vi.fn();
       await renderAndSettle(
@@ -259,13 +259,13 @@ describe('TablerPassesSection', () => {
           onChanged={onChanged}
         />,
       );
-      expect(screen.getByText('Open to all Active staff.')).toBeInTheDocument();
+      expect(screen.getByText('Open to all Staffers.')).toBeInTheDocument();
       fireEvent.click(screen.getByRole('button', { name: /claim a tabler pass/i }));
       await waitFor(() => expect(passesAPI.claimTablerPass).toHaveBeenCalledWith(1));
       await waitFor(() => expect(onChanged).toHaveBeenCalled());
     });
 
-    it("doesn't let 🆕 staff outside Publicity claim once open", async () => {
+    it("doesn't let Recruits outside Publicity claim once open", async () => {
       await renderAndSettle(
         <TablerPassesSection
           show={makeShow([tablerPass({ id: 11 })], {
@@ -277,7 +277,7 @@ describe('TablerPassesSection', () => {
           onChanged={vi.fn()}
         />,
       );
-      expect(screen.getByText(/only active staff can claim/i)).toBeInTheDocument();
+      expect(screen.getByText(/only staffers can claim/i)).toBeInTheDocument();
       expect(screen.queryByRole('button', { name: /claim a tabler pass/i })).not.toBeInTheDocument();
     });
 
@@ -293,7 +293,7 @@ describe('TablerPassesSection', () => {
           onChanged={vi.fn()}
         />,
       );
-      expect(screen.getByText(/^Open to all Active staff from /)).toBeInTheDocument();
+      expect(screen.getByText(/^Open to all Staffers from /)).toBeInTheDocument();
       unmount();
       await renderAndSettle(
         <TablerPassesSection

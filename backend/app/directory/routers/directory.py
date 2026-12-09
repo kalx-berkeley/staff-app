@@ -50,7 +50,7 @@ _directory_rate_limit = create_rate_limit_dependency(
 
 
 def _current_staff_query(db: Session):
-    """Staff with the "Active" or "🆕" status."""
+    """Recruits and Staffers."""
     return db.query(Staff).filter(current_staff_filter())
 
 
@@ -116,6 +116,7 @@ def _entry(s: Staff, today: date) -> DirectoryEntry:
         dj_name=s.dj_name,
         dj_personas=_dj_personas(s),
         departments=sorted(d.department for d in s.departments),
+        lifecycle=s.lifecycle,
         statuses=sorted(st.status for st in s.statuses),
         titles_and_roles=s.titles_and_roles,
         photo_version=photo_version(s.photo_attachment_id),
@@ -134,7 +135,7 @@ def list_directory(
     db: Session = Depends(get_db),
 ):
     """
-    List every current (Active or 🆕) staff member, sorted by name. Current
+    List every current staff member (Recruit or Staffer), sorted by name. Current
     staff only.
 
     :returns: Directory entries for all current staff.

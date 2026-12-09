@@ -63,7 +63,7 @@ class UserInfo(BaseModel):
     # Whether the user heads a department, and so can review KALX Workforms
     is_department_head: bool = False
     # Whether the user can claim staff passes, enter the staff pass lottery and
-    # join the alternate queue: Active staff can, "🆕" staff can't
+    # join the alternate queue: Staffers can, Recruits can't
     can_claim_staff_passes: bool = False
     # Whether the user can claim tabler passes for the KALX Co-Announce Table:
     # current staff in the Publicity department
@@ -92,8 +92,8 @@ class SyncResult(BaseModel):
     deactivated: list[str] = Field(
         default_factory=list,
         description=(
-            "Staff emails whose 'Active' and '🆕' statuses were removed "
-            "because they no longer appear in Airtable as either"
+            "Staff emails whose lifecycle was cleared because they no "
+            "longer appear in Airtable as a Recruit or Staffer"
         ),
     )
     errors: list[str] = Field(

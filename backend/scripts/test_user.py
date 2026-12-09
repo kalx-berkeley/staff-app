@@ -5,13 +5,12 @@ removed by the next Airtable sync (sync_from_airtable only upserts records
 present in Airtable; see app/common/services/user_service.py). Delete it yourself
 with the `delete` subcommand when you're done testing.
 
---role sets which department/status combination the row gets: "staff"
-(Active status only) or "promotions" (Active status + Promotions
-department). Add --sublist-dj to either role to also grant Sublist DJ
-status. --dj-name sets Staff.dj_name directly as plain text — normally
-that field is only populated by the Airtable sync's Spinitron-resolution
-step, so pass it explicitly here if a Sublist DJ test user needs one (e.g.
-to see DJ-only UI that keys off dj_name).
+--role sets which departments the row gets: "staff" (none) or "promotions"
+(the Promotions department). Either way the user is a Staffer. Add
+--sublist-dj to either role to also grant Sublist DJ status. --dj-name sets
+Staff.dj_name directly as plain text — normally that field is only populated by
+the Airtable sync's Spinitron-resolution step, so pass it explicitly here if a
+Sublist DJ test user needs one (e.g. to see DJ-only UI that keys off dj_name).
 
 Run from the backend/ directory with the virtualenv activated:
 
@@ -38,7 +37,7 @@ from sqlalchemy.orm import Session
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app.auth import SUBLIST_DJ_STATUS  # noqa: E402
+from app.auth import STAFFER, SUBLIST_DJ_STATUS  # noqa: E402
 from app.config import settings  # noqa: E402
 from app.database import SessionLocal  # noqa: E402
 from app.models.pass_model import Pass  # noqa: E402
@@ -50,11 +49,11 @@ DEFAULT_EMAIL = "test.promoter@example.com"
 DEFAULT_NAME = "Test Promoter"
 DEFAULT_PHONE = "555-0100"
 
-# role -> (departments, statuses), matching the rules in app/auth.py and
+# role -> departments, matching the rules in app/auth.py and
 # determine_user_role() in app/common/routers/users.py
-ROLE_DEPARTMENTS_STATUSES: dict[str, tuple[list[str], list[str]]] = {
-    "promotions": (["Promotions"], ["Active"]),
-    "staff": ([], ["Active"]),
+ROLE_DEPARTMENTS: dict[str, list[str]] = {
+    "promotions": ["Promotions"],
+    "staff": [],
 }
 
 
@@ -109,8 +108,9 @@ def create_user(
         staff.phone = phone
         staff.dj_name = dj_name
 
-    target_departments, role_statuses = ROLE_DEPARTMENTS_STATUSES[role]
-    target_statuses = role_statuses + [SUBLIST_DJ_STATUS] if sublist_dj else role_statuses
+    staff.lifecycle = STAFFER
+    target_departments = ROLE_DEPARTMENTS[role]
+    target_statuses = [SUBLIST_DJ_STATUS] if sublist_dj else []
 
     existing_departments = {d.department: d for d in staff.departments}
     for department in target_departments:
@@ -184,7 +184,7 @@ def main() -> None:
     create_parser.add_argument("--name", default=DEFAULT_NAME)
     create_parser.add_argument("--phone", default=DEFAULT_PHONE)
     create_parser.add_argument(
-        "--role", choices=sorted(ROLE_DEPARTMENTS_STATUSES), default="promotions"
+        "--role", choices=sorted(ROLE_DEPARTMENTS), default="promotions"
     )
     create_parser.add_argument(
         "--sublist-dj",
@@ -219,7 +219,7 @@ def main() -> None:
                 f"id={staff.id} email={staff.email} role={args.role} "
                 f"dj_name={staff.dj_name!r} "
                 f"departments={[d.department for d in staff.departments]} "
-                f"statuses={[s.status for s in staff.statuses]}"
+                f"lifecycle={staff.lifecycle} statuses={[s.status for s in staff.statuses]}"
             )
         else:
             deleted = delete_user(db, args.email, args.force)

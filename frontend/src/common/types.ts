@@ -49,13 +49,12 @@ export interface UserResponse {
   is_department_head?: boolean;
   /**
    * Whether the user can claim staff passes, enter the staff pass lottery and
-   * join the alternate list. Active staff can; "🆕" staff (new students, not
-   * yet Active) can't.
+   * join the alternate list. Staffers can; Recruits can't.
    */
   can_claim_staff_passes?: boolean;
   /**
    * Whether the user can claim tabler passes for the KALX Co-Announce Table:
-   * current staff (Active or "🆕") in the Publicity department.
+   * current staff (Recruit or Staffer) in the Publicity department.
    */
   can_claim_tabler_passes?: boolean;
   /**

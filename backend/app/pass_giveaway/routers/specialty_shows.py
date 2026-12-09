@@ -52,7 +52,7 @@ router = APIRouter(
 
 def _resolve_staff_id(db: Session, email: str) -> int | None:
     """
-    Return the Staff.id for a current (Active or 🆕) staff member with the
+    Return the Staff.id for a current (Recruit or Staffer) staff member with the
     given email, or None.
     """
     from app.models.staff import Staff as StaffModel
@@ -231,7 +231,7 @@ def list_staff_emails(
     staff: Staff = Depends(get_staff_member),
     db: Session = Depends(get_db),
 ):
-    """List current (Active or 🆕) staff members' names and emails, for the
+    """List current (Recruit or Staffer) staff members' names and emails, for the
     owner-email autocomplete.
 
     Declared before `/{show_id}` so it isn't swallowed by that route.

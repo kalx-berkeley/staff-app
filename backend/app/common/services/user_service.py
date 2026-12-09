@@ -10,7 +10,7 @@ from fastapi import HTTPException, status
 import httpx2 as httpx
 
 from app.common.areas import COMMON_AREA
-from app.auth import CURRENT_STAFF_STATUSES, current_staff_filter
+from app.auth import CURRENT_LIFECYCLES, current_staff_filter
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
 from app.models.staff_status import StaffStatus
@@ -221,9 +221,9 @@ class UserService:
         Synchronize users from Airtable into the local database.
 
         Fetches the "Online Staff App Directory" table (configurable via
-        AIRTABLE_TABLE_NAME). Only records whose "Status" includes "Active" or
-        "🆕" (a new student, not yet Active) are imported; records with
-        neither are skipped as if absent. Each record's "Department"
+        AIRTABLE_TABLE_NAME). Only records whose "Lifecycle" is "Recruit" or
+        "Staffer" are imported; the rest ("Lapsed", "Alum" or blank) are
+        skipped as if absent. Each record's "Department"
         field links to records in the "Department Heads" table (configurable
         via AIRTABLE_DEPARTMENTS_TABLE_NAME); the API returns their record
         IDs, which are resolved to department names. Membership of the
@@ -236,14 +236,14 @@ class UserService:
         resolve the DJ name for each persona ID and stores the result in
         staff.dj_name.
 
-        Existing DB records not present in Airtable (or present but neither
-        "Active" nor "🆕") are left in place so that historical show/pass
-        associations are preserved. The one exception is those two statuses:
-        a staff member who no longer appears in Airtable as "Active" or "🆕"
-        has both removed (see the deactivation step below), since
+        Existing DB records not present in Airtable (or present but neither a
+        Recruit nor a Staffer) are left in place so that historical show/pass
+        associations are preserved. The one exception is their lifecycle: a
+        staff member who no longer appears in Airtable as a Recruit or Staffer
+        has it cleared (see the deactivation step below), since
         access-control checks (`is_current_staff`, `can_claim_staff_passes`)
         treat them as gates. Everything else about
-        the record — the Staff row itself, other statuses, departments, venue/
+        the record — the Staff row itself, statuses, departments, venue/
         promoter/specialty-show ownership, passes, lottery entries — is left
         untouched, both because it may still be needed for historical
         display and because none of those foreign keys cascade on delete.
@@ -284,7 +284,7 @@ class UserService:
         # (staff ID, "Photo" attachment or None) for each upserted record,
         # reconciled with the photos on disk after the loop.
         photo_updates: List[tuple[int, Optional[Dict[str, Any]]]] = []
-        # Emails of the "Active" and "🆕" records Airtable returned, for the
+        # Emails of the Recruit and Staffer records Airtable returned, for the
         # deactivation step below.
         seen_emails: set[str] = set()
 
@@ -293,11 +293,11 @@ class UserService:
                 db, record, department_names, result, photo_updates, seen_emails
             )
 
-        # Deactivate staff who no longer appear in Airtable as "Active" or
-        # "🆕". The loop above only reconciles departments/statuses for the
-        # records it imported, so someone removed from the table, or now
-        # neither Active nor 🆕 in it, would otherwise keep whatever access
-        # they already had, indefinitely.
+        # Deactivate staff who no longer appear in Airtable as a Recruit or
+        # Staffer. The loop above only updates the records it imported, so
+        # someone removed from the table, or now neither a Recruit nor a
+        # Staffer in it, would otherwise keep whatever access they already
+        # had, indefinitely.
         # Guarded on a non-empty `seen_emails`: if Airtable returned nothing
         # (e.g. credentials misconfigured — see fetch_airtable_records), an
         # empty set here would otherwise match every current staff member
@@ -310,10 +310,7 @@ class UserService:
             )
             for staff_record in vanished:
                 try:
-                    db.query(StaffStatus).filter(
-                        StaffStatus.staff_id == staff_record.id,
-                        StaffStatus.status.in_(CURRENT_STAFF_STATUSES),
-                    ).delete()
+                    staff_record.lifecycle = None
                     db.commit()
                     result["deactivated"].append(staff_record.email)
                     log_event(
@@ -325,7 +322,7 @@ class UserService:
                         entity_id=staff_record.id,
                         details={
                             "email": staff_record.email,
-                            "reason": "no longer Active or 🆕 in Airtable",
+                            "reason": "no longer a Recruit or Staffer in Airtable",
                         },
                     )
                 except SQLAlchemyError as e:
@@ -380,8 +377,8 @@ class UserService:
         """
         Insert or update the staff row for one Airtable record.
 
-        Records without an email, or whose Status is neither "Active" nor "🆕",
-        are skipped. See `sync_from_airtable` for the rest.
+        Records without an email, or whose Lifecycle is neither "Recruit" nor
+        "Staffer", are skipped. See `sync_from_airtable` for the rest.
 
         :param db: Database session.
         :param record: The Airtable record ("id" and "fields").
@@ -404,7 +401,8 @@ class UserService:
             statuses = [s.strip() for s in statuses.split(",")]
         elif not isinstance(statuses, list):
             statuses = []
-        if not CURRENT_STAFF_STATUSES.intersection(statuses):
+        lifecycle = _text_field(fields, "Lifecycle")
+        if lifecycle not in CURRENT_LIFECYCLES:
             return
         seen_emails.add(email)
 
@@ -486,6 +484,11 @@ class UserService:
                     changed["name"] = {"before": existing_staff.name, "after": name}
                 if existing_staff.phone != phone:
                     changed["phone"] = {"before": existing_staff.phone, "after": phone}
+                if existing_staff.lifecycle != lifecycle:
+                    changed["lifecycle"] = {
+                        "before": existing_staff.lifecycle,
+                        "after": lifecycle,
+                    }
                 old_ids = existing_staff.spinitron_ids or []
                 new_ids = spinitron_ids or []
                 if old_ids != new_ids:
@@ -523,6 +526,7 @@ class UserService:
                 existing_staff.pronouns = pronouns
                 existing_staff.birth_year = birth_year
                 existing_staff.phone = phone
+                existing_staff.lifecycle = lifecycle
                 existing_staff.titles_and_roles = titles_and_roles
                 existing_staff.loa_start = loa_start
                 existing_staff.loa_end = loa_end
@@ -542,6 +546,7 @@ class UserService:
                     pronouns=pronouns,
                     birth_year=birth_year,
                     phone=phone,
+                    lifecycle=lifecycle,
                     titles_and_roles=titles_and_roles,
                     loa_start=loa_start,
                     loa_end=loa_end,

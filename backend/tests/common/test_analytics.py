@@ -15,7 +15,6 @@ from app.models.analytics_event import AnalyticsDailyCount, AnalyticsEvent
 from app.models.impersonation_session import ImpersonationSession
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
-from app.models.staff_status import StaffStatus
 
 
 def _staff(db: Session, email: str, department: str | None = None, active=True) -> Staff:
@@ -25,7 +24,7 @@ def _staff(db: Session, email: str, department: str | None = None, active=True) 
     if department:
         db.add(StaffDepartment(staff_id=staff.id, department=department))
     if active:
-        db.add(StaffStatus(staff_id=staff.id, status="Active"))
+        staff.lifecycle = "Staffer"
     db.commit()
     return staff
 

@@ -34,10 +34,15 @@ def _make_staff(
     name: str,
     birth_year: int | None = None,
     departments: tuple[str, ...] = (),
-    statuses: tuple[str, ...] = ("Active",),
+    lifecycle: str | None = "Staffer",
+    statuses: tuple[str, ...] = (),
 ) -> Staff:
     staff = Staff(
-        email=f"{name.lower()}@age.test", name=name, phone="555-0000", birth_year=birth_year
+        email=f"{name.lower()}@age.test",
+        name=name,
+        phone="555-0000",
+        birth_year=birth_year,
+        lifecycle=lifecycle,
     )
     db.add(staff)
     db.flush()
@@ -338,7 +343,7 @@ def _record(birth_year) -> dict:
         "fields": {
             "Email address": "young@age.test",
             "Name": "Young",
-            "Status": ["Active"],
+            "Lifecycle": "Staffer",
             "Birth year": birth_year,
         },
     }

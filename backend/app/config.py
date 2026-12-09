@@ -105,7 +105,7 @@ class Settings(BaseSettings):
     station_office_network: str = "192.168.0.0/16"
     # Extra site admins, besides department heads and Paid Staff: a
     # comma-separated list of emails, matched case-insensitively. They must
-    # still be Active staff. Set per environment via SITE_ADMIN_EMAILS.
+    # still be Staffers. Set per environment via SITE_ADMIN_EMAILS.
     site_admin_emails: str = ""
 
     # CORS - comma-separated list of allowed origins

@@ -18,9 +18,14 @@ INACTIVE = "inactive@example.com"
 
 
 def _make_staff(
-    db: Session, email: str, *, statuses=("Active",), department: str | None = None
+    db: Session,
+    email: str,
+    *,
+    lifecycle="Staffer",
+    statuses=(),
+    department: str | None = None,
 ) -> Staff:
-    staff = Staff(email=email, name=email.split("@")[0], phone="")
+    staff = Staff(email=email, name=email.split("@")[0], phone="", lifecycle=lifecycle)
     db.add(staff)
     db.flush()
     for s in statuses:
@@ -33,10 +38,10 @@ def _make_staff(
 
 @pytest.fixture
 def people(db: Session):
-    _make_staff(db, ADMIN, statuses=("Active", "Paid Staff"))
+    _make_staff(db, ADMIN, statuses=("Paid Staff",))
     _make_staff(db, PROMOTIONS, department="Promotions")
     _make_staff(db, STAFF)
-    _make_staff(db, INACTIVE, statuses=())
+    _make_staff(db, INACTIVE, lifecycle=None)
 
 
 def _as(email: str) -> dict:
@@ -322,7 +327,7 @@ def test_only_active_staff_can_follow(client: TestClient, people, email):
 
 
 def test_new_staff_can_follow(client: TestClient, db: Session, people):
-    _make_staff(db, "trainee@example.com", statuses=("🆕",))
+    _make_staff(db, "trainee@example.com", lifecycle="Recruit")
     _create(client)
 
     response = client.get(

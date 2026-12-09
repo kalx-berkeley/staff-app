@@ -6,7 +6,7 @@ from app.database import Base
 
 
 class StaffStatus(Base):
-    """Associates a staff member with a status value (e.g. 'Active', 'Paid Staff')."""
+    """Associates a staff member with a status value (e.g. 'Paid Staff', 'Sublist DJ')."""
 
     __tablename__ = "staff_statuses"
 

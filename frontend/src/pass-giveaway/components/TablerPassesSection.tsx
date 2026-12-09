@@ -16,7 +16,7 @@ interface TablerPassesSectionProps {
   myEmail: string | null;
   /** Whether the user is in Publicity and can claim a tabler pass at any time (staff mode). */
   canClaim?: boolean;
-  /** Whether the user is Active staff, who can claim once tabler passes open to all (staff mode). */
+  /** Whether the user is a Staffer, who can claim once tabler passes open to all (staff mode). */
   canClaimWhenOpenToAll?: boolean;
   /** Whether the user is a site admin, who can release anyone's tabler pass (staff mode). */
   canReleaseAny?: boolean;
@@ -43,7 +43,7 @@ const errorText = (err: unknown, fallback: string): string => {
 /**
  * The tabler passes of a co-announce show: staff passes set aside for
  * Publicity members at the KALX Co-Announce Table. Everyone sees who's tabling.
- * Publicity members can claim, and so can all Active staff once the passes
+ * Publicity members can claim, and so can all Staffers once the passes
  * open to all (`tabler_open_days` before the close). Promotions can release
  * and assign, and site admins can release.
  */
@@ -170,8 +170,8 @@ const TablerPassesSection = ({
       {isOpen && opensToAllAt && (
         <p className="field-hint tabler-open-to-all">
           {openToAll
-            ? 'Open to all Active staff.'
-            : `Open to all Active staff from ${formatPacific(opensToAllAt, OPENS_FORMAT)}.`}
+            ? 'Open to all Staffers.'
+            : `Open to all Staffers from ${formatPacific(opensToAllAt, OPENS_FORMAT)}.`}
         </p>
       )}
 
@@ -195,7 +195,7 @@ const TablerPassesSection = ({
         ) : (
           <p className="field-hint">
             {openToAll
-              ? 'Only Active staff can claim tabler passes.'
+              ? 'Only Staffers can claim tabler passes.'
               : opensToAllAt
                 ? 'Until then, only Publicity members can claim tabler passes.'
                 : 'Only Publicity members can claim tabler passes.'}

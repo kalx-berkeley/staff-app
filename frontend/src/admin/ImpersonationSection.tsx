@@ -56,8 +56,8 @@ export default function ImpersonationSection() {
   }, []);
 
   const userOptions = useMemo(
-    // Mark new students, so an admin can pick one to see what a trainee sees
-    () => userList.map((u) => ({ email: u.email, name: u.is_new ? `${u.name} 🆕` : u.name })),
+    // Mark Recruits, so an admin can pick one to see what they see
+    () => userList.map((u) => ({ email: u.email, name: u.is_recruit ? `${u.name} – Recruit` : u.name })),
     [userList]
   );
 

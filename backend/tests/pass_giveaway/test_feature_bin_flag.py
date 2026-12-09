@@ -11,7 +11,6 @@ from app.models.show import Show
 from app.models.show_band import ShowBand
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
-from app.models.staff_status import StaffStatus
 from app.models.venue import Venue
 from app.pass_giveaway.services.feature_bin_service import FeatureBinService
 
@@ -31,7 +30,7 @@ def test_promotions_staff(db: Session):
     db.add(staff)
     db.flush()
     db.add(StaffDepartment(staff_id=staff.id, department="Promotions"))
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
     db.refresh(staff)
     return staff

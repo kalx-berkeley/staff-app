@@ -545,10 +545,10 @@ def _tabler_claim_refusal(show: Show) -> str:
     if opens is not None and not tabler_service.is_open_to_all(show):
         return (
             "Only Publicity members can claim tabler passes until"
-            f" {format_pacific_datetime(opens)}, when they open to all Active staff"
+            f" {format_pacific_datetime(opens)}, when they open to all Staffers"
         )
     if opens is not None:
-        return "Only Active staff can claim tabler passes"
+        return "Only Staffers can claim tabler passes"
     return "Only Publicity members can claim tabler passes"
 
 
@@ -561,8 +561,8 @@ def claim_tabler_pass(
     """
     Claim one of a co-announce show's tabler passes for the KALX Co-Announce Table.
 
-    Current staff (Active or 🆕) in the Publicity department can at any time,
-    and other Active staff once the tabler passes are open to all
+    Current staff (Recruit or Staffer) in the Publicity department can at any time,
+    and other Staffers once the tabler passes are open to all
     (``Show.tabler_open_days`` before the planned close). First come, first
     served, even on lottery shows, and never with a +1 guest. The Publicity
     department heads are emailed.
@@ -597,7 +597,7 @@ def assign_tabler_pass(
     db: Session = Depends(get_db),
 ):
     """
-    Give any current staff member (Active or 🆕) one of a show's tabler passes.
+    Give any current staff member (Recruit or Staffer) one of a show's tabler passes.
 
     Promotions staff only. The staff member is emailed.
     """
@@ -1345,7 +1345,7 @@ def remove_preassignment(
 
     Access rules:
     - Promotions staff: may remove any pre-assignment.
-    - Active staff: may remove only a pre-assignment to one of their personas,
+    - Staffers: may remove only a pre-assignment to one of their personas,
       or to a show they're a member of.
     - DJ studio network (IP-based, no email auth): may remove only a
       pre-assignment to who is on air (its persona, or its show).

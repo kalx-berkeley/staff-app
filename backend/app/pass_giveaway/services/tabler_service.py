@@ -35,7 +35,7 @@ from app.models.workform_department import DepartmentHead
 TABLER = "tabler"
 DEFAULT_TABLER_PASSES = 2
 TABLE_NAME = "KALX Co-Announce Table"
-# Days before the planned close that tabler passes open to all Active staff
+# Days before the planned close that tabler passes open to all Staffers
 DEFAULT_TABLER_OPEN_DAYS = 7
 
 
@@ -67,7 +67,7 @@ def open_days_error(days: int, close_date: date | None) -> str | None:
 
 def open_to_all_at(show: Show) -> datetime | None:
     """
-    When the show's tabler passes open to all Active staff, in UTC: the planned
+    When the show's tabler passes open to all Staffers, in UTC: the planned
     close minus ``tabler_open_days`` Pacific calendar days, at the close's clock
     time. None when the show isn't co-announce or has no planned close.
     """
@@ -83,7 +83,7 @@ def open_to_all_at(show: Show) -> datetime | None:
 
 
 def is_open_to_all(show: Show, now: datetime | None = None) -> bool:
-    """Whether Active staff outside Publicity can claim the show's tabler passes now."""
+    """Whether Staffers outside Publicity can claim the show's tabler passes now."""
     opens = open_to_all_at(show)
     if opens is None:
         return False
@@ -93,7 +93,7 @@ def is_open_to_all(show: Show, now: datetime | None = None) -> bool:
 def can_claim(show: Show, staff: Staff | None) -> bool:
     """
     Whether *staff* may claim one of the show's tabler passes for themselves:
-    current Publicity staff at any time, and other Active staff once the tabler
+    current Publicity staff at any time, and other Staffers once the tabler
     passes are open to all.
     """
     if can_claim_tabler_passes(staff):

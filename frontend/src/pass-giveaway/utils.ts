@@ -58,7 +58,7 @@ export function showsPassGiveawayAdminLink(user: UserResponse | null | undefined
 }
 
 // My Passes pages hide passes for shows more than this many days in the past.
-/** Shown where "🆕" staff (not yet Active) would claim a staff pass. */
+/** Shown where Recruits (not yet Staffers) would claim a staff pass. */
 /** How a list or card describes a guest fallback that puts the guest on the alternate list. */
 export const waitingFallbackNote = (fallback: GuestFallback): string => {
   if (fallback === 'wait') return ' (guest will wait on the alternate list)';
@@ -120,19 +120,19 @@ export const KALX_TABLE_NAME = 'KALX Co-Announce Table';
 /** How many tabler passes a show gets when Co-Announce is first checked. */
 export const DEFAULT_TABLER_PASSES = 2;
 
-/** Days before the planned close that tabler passes open to all Active staff, by default. */
+/** Days before the planned close that tabler passes open to all Staffers, by default. */
 export const DEFAULT_TABLER_OPEN_DAYS = 7;
 
 /** The most staff passes a show can have (matches the backend). */
 export const MAX_STAFF_PASSES = 15;
 
-export const STAFF_PASSES_NOT_YET_ACTIVE = 'Staff passes open to you once your status is Active.';
+export const STAFF_PASSES_NOT_YET_STAFFER = "Staff passes open to you once you're a Staffer.";
 
 /**
- * Whether the user is "🆕" staff, who can't claim staff passes, enter the
+ * Whether the user is a Recruit, who can't claim staff passes, enter the
  * staff pass lottery or join the alternate list (enforced server-side too).
  */
-export function staffPassesNotYetActive(user: Pick<UserResponse, 'can_claim_staff_passes'> | null | undefined): boolean {
+export function staffPassesNotYetStaffer(user: Pick<UserResponse, 'can_claim_staff_passes'> | null | undefined): boolean {
   return user?.can_claim_staff_passes === false;
 }
 

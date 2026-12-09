@@ -1311,7 +1311,7 @@ describe('ShowForm', () => {
       renderShowForm('/promotions/shows/5/edit');
       await waitFor(() => expect(screen.queryByText('Loading...')).not.toBeInTheDocument());
 
-      const input = screen.getByLabelText(/open to all active staff/i);
+      const input = screen.getByLabelText(/open to all staffers/i);
       expect(input).toHaveValue(7);
       fireEvent.change(input, { target: { value: '10' } });
       fireEvent.click(screen.getByRole('button', { name: /update show/i }));
@@ -1335,7 +1335,7 @@ describe('ShowForm', () => {
       renderShowForm('/promotions/shows/5/edit');
       await waitFor(() => expect(screen.queryByText('Loading...')).not.toBeInTheDocument());
 
-      const input = screen.getByLabelText(/open to all active staff/i);
+      const input = screen.getByLabelText(/open to all staffers/i);
       expect(input).toHaveValue(7);
       fireEvent.change(input, { target: { value: '6' } });
       fireEvent.click(screen.getByRole('button', { name: /update show/i }));

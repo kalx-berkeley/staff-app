@@ -6,7 +6,6 @@ from sqlalchemy.orm import Session
 
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
-from app.models.staff_status import StaffStatus
 
 
 @pytest.fixture
@@ -16,7 +15,7 @@ def test_promotions_staff(db: Session):
     db.add(staff)
     db.flush()
     db.add(StaffDepartment(staff_id=staff.id, department="Promotions"))
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
     db.refresh(staff)
     return staff
@@ -393,12 +392,11 @@ def test_create_venue_requires_promotions_staff(client: TestClient, db: Session)
     """Test that creating a venue requires promotions staff role."""
     # Create a non-promotions user (staff member)
     from app.models.staff import Staff
-    from app.models.staff_status import StaffStatus
 
     staff = Staff(email="staff@test.com", name="Test Staff", phone="555-0200")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
 
     response = client.post(
@@ -423,12 +421,11 @@ def test_update_venue_requires_promotions_staff(
 
     # Create a non-promotions user (staff member)
     from app.models.staff import Staff
-    from app.models.staff_status import StaffStatus
 
     staff = Staff(email="staff@test.com", name="Test Staff", phone="555-0200")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
 
     # Try to update as staff member
@@ -448,7 +445,7 @@ def test_list_venues_includes_promotions_rep_names(
     db.add(second)
     db.flush()
     db.add(StaffDepartment(staff_id=second.id, department="Promotions"))
-    db.add(StaffStatus(staff_id=second.id, status="Active"))
+    second.lifecycle = "Staffer"
     db.commit()
 
     client.post(

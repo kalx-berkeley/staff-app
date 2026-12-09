@@ -15,6 +15,8 @@ export interface DirectoryEntry {
   dj_name: string | null;
   dj_personas: DjPersona[];
   departments: string[];
+  lifecycle: 'Recruit' | 'Staffer';
+  // Other Airtable statuses, such as "Paid Staff"
   statuses: string[];
   titles_and_roles: string | null;
   // Changes whenever the photo does; null when there's no photo

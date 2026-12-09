@@ -55,7 +55,7 @@ title: Claim a staff pass and bring a +1     # the task, as an instruction
 description: One sentence, for search results.
 sidebar:
   order: 2                                   # its place in the section
-roles: [active-staff]                        # who can do it: see src/roles.ts
+roles: [staffers]                        # who can do it: see src/roles.ts
 covers: ['/pass-giveaway/staff/shows/:id']   # the routes it documents
 ---
 ```

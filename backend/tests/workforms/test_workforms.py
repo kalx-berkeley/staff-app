@@ -121,7 +121,7 @@ def test_combine_sorts_dated_entries_first_and_formats_lines():
 
 
 def test_new_staff_can_use_workforms(client: TestClient, db: Session, departments):
-    make_staff(db, "new@example.com", "Nia New", "recNEW", statuses=("🆕",))
+    make_staff(db, "new@example.com", "Nia New", "recNEW", lifecycle="Recruit")
     headers = as_user("new@example.com")
 
     response = client.post(
@@ -204,7 +204,7 @@ def test_another_users_entry_is_not_found(client: TestClient, db, amy):
 
 
 def test_inactive_staff_cant_use_workforms(client: TestClient, db, departments):
-    make_staff(db, "gone@example.com", "Gone", "recGONE0000000000", statuses=("Alumni",))
+    make_staff(db, "gone@example.com", "Gone", "recGONE0000000000", lifecycle=None)
     response = client.get("/api/workforms/me", headers=as_user("gone@example.com"))
     assert response.status_code == 403
 
@@ -436,7 +436,7 @@ def test_site_admins_can_view_someones_workforms(client: TestClient, amy, airtab
         "boss@example.com",
         "Boss",
         "recBOSS0000000000",
-        statuses=("Active", "Paid Staff"),
+        statuses=("Paid Staff",),
     )
     client.post(
         f"/api/workforms/me/{_month_path()}/entries",

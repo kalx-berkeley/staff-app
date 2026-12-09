@@ -5,8 +5,8 @@
  */
 export const ROLES = {
   everyone: 'Everyone signed in',
-  staff: 'Active and 🆕 staff',
-  'active-staff': 'Active staff',
+  staff: 'Recruits and Staffers',
+  staffers: 'Staffers',
   promotions: 'Promotions',
   publicity: 'Publicity',
   'show-members': 'Specialty Music Show and Talk & Info Show members',
@@ -26,7 +26,7 @@ export const ROLE_IDS = Object.keys(ROLES) as [Role, ...Role[]];
  * every page for everyone.
  */
 export const START_HERE: Record<string, { title: string; roles: Role[] }> = {
-  staff: { title: 'Staff', roles: ['staff', 'active-staff', 'publicity', 'show-members'] },
+  staff: { title: 'Staff', roles: ['staff', 'staffers', 'publicity', 'show-members'] },
   promotions: { title: 'Promotions', roles: ['promotions'] },
   djs: { title: 'DJs', roles: ['djs', 'show-members'] },
   'station-office': { title: 'Station office', roles: ['station-office'] },

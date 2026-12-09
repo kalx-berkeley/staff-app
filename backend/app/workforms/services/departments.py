@@ -82,7 +82,7 @@ async def sync_department_heads(db: Session, result: Dict[str, Any]) -> None:
 def drop_inactive_drafts(db: Session) -> int:
     """
     Delete the unsubmitted workforms of staff who are no longer current staff
-    (neither Active nor 🆕).
+    (neither Recruit nor Staffer).
     """
     dropped = 0
     drafts = db.query(Workform).filter(Workform.airtable_record_id.is_(None)).all()
@@ -92,9 +92,7 @@ def drop_inactive_drafts(db: Session) -> int:
             dropped += 1
     db.commit()
     if dropped:
-        logger.info(
-            "Deleted %d draft workforms of staff who are no longer Active or 🆕", dropped
-        )
+        logger.info("Deleted %d draft workforms of people who are no longer staff", dropped)
     return dropped
 
 

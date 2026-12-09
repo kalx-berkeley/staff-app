@@ -12,7 +12,6 @@ from app.models.show import Show
 from app.models.spinitron_persona import SpinitronPersona
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
-from app.models.staff_status import StaffStatus
 from app.models.venue import Venue
 
 LOOKUP = "/api/dj/caller-lookup"
@@ -20,16 +19,18 @@ DJ_STUDIO = {"X-Forwarded-For": "192.168.1.100"}  # in the default dj_studio_net
 ELSEWHERE = {"X-Forwarded-For": "203.0.113.5"}
 
 
-def _staff(db: Session, name: str, phone: str, status: str = "Active", personas=None):
+def _staff(
+    db: Session, name: str, phone: str, lifecycle: str | None = "Staffer", personas=None
+):
     staff = Staff(
         email=f"{name.split()[0].lower()}@test.com",
         name=name,
         phone=phone,
+        lifecycle=lifecycle,
         spinitron_ids=personas,
     )
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status=status))
     db.commit()
     return staff
 
@@ -58,8 +59,8 @@ def test_staff_caller_by_any_format(client: TestClient, db: Session):
 
 
 def test_new_students_count_former_staff_dont(client: TestClient, db: Session):
-    _staff(db, "New Student", "415-555-0001", status="🆕")
-    _staff(db, "Former Staff", "415-555-0002", status="Inactive")
+    _staff(db, "New Student", "415-555-0001", lifecycle="Recruit")
+    _staff(db, "Former Staff", "415-555-0002", lifecycle=None)
     assert _lookup(client, "4155550001").json()["staff"][0]["name"] == "New Student"
     assert _lookup(client, "4155550002").json() == {"staff": []}
 
@@ -231,7 +232,7 @@ def _promo(db: Session) -> dict:
     staff = Staff(email="promo@test.com", name="Pat Promo", phone="5105550000")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.add(StaffDepartment(staff_id=staff.id, department="Promotions"))
     db.commit()
     return {"X-Forwarded-User": staff.email}
@@ -350,7 +351,7 @@ def _impersonating_studio(db: Session, monkeypatch, environment="staging") -> di
     staff = Staff(email="head@test.com", name="Dee Head", phone="5105550000")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.add(ImpersonationSession(real_email=staff.email, impersonate_dj_network=True))
     db.commit()
     return {"X-Forwarded-User": staff.email, "X-Forwarded-For": "203.0.113.5"}

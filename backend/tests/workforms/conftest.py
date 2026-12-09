@@ -108,7 +108,8 @@ def make_staff(
     email: str,
     name: str,
     record_id: str | None,
-    statuses=("Active",),
+    lifecycle="Staffer",
+    statuses=(),
     departments=(),
     heads=(),
     **columns,
@@ -119,6 +120,7 @@ def make_staff(
         name=name,
         phone="510-555-0100",
         airtable_record_id=record_id,
+        lifecycle=lifecycle,
         **columns,
     )
     db.add(staff)

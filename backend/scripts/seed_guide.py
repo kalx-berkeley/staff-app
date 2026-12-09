@@ -108,19 +108,21 @@ class Person:
     :param email: Their Google sign-in address, which capture scripts sign in as
     :param name: Their full name
     :param departments: Their KALX departments
-    :param statuses: Their Airtable statuses ("Active", "🆕", "Paid Staff", ...)
+    :param statuses: Their Airtable statuses ("Paid Staff", "Sublist DJ", ...)
     :param persona: Their Spinitron persona, as (ID, name), for DJs
     :param genres: The genres they like
     :param birth_year: Their birth year, for the 21+ check
+    :param lifecycle: Their Airtable lifecycle, "Recruit" or "Staffer"
     """
 
     email: str
     name: str
     departments: list[str] = field(default_factory=list)
-    statuses: list[str] = field(default_factory=lambda: ["Active"])
+    statuses: list[str] = field(default_factory=list)
     persona: tuple[int, str] | None = None
     genres: list[str] = field(default_factory=list)
     birth_year: int | None = None
+    lifecycle: str = "Staffer"
 
 
 # The people capture scripts sign in as. guide/capture/lib/config.mjs names
@@ -135,17 +137,15 @@ AVA = "ava.chen@example.com"
 PEOPLE = [
     Person(ROBIN, "Robin Alvarez", ["Promotions"]),
     Person(DANA, "Dana Whitfield", ["Promotions"]),
-    Person(SAM, "Sam Okafor", ["Music"], ["Active", "Sublist DJ"], (9001, "DJ Sammo")),
-    Person("lee.nakamura@example.com", "Lee Nakamura", ["News"], ["🆕"]),
+    Person(SAM, "Sam Okafor", ["Music"], ["Sublist DJ"], (9001, "DJ Sammo")),
+    Person("lee.nakamura@example.com", "Lee Nakamura", ["News"], lifecycle="Recruit"),
     Person("priya.raman@example.com", "Priya Raman", ["Publicity"]),
-    Person(
-        "jordan.ellis@example.com", "Jordan Ellis", ["Operations"], ["Active", "Paid Staff"]
-    ),
+    Person("jordan.ellis@example.com", "Jordan Ellis", ["Operations"], ["Paid Staff"]),
     Person(
         MARISOL,
         "Marisol Vega",
         ["Music"],
-        ["Active", "Sublist DJ"],
+        ["Sublist DJ"],
         (9002, "Marisol V"),
         ["shoegaze", "post-punk", "dream pop"],
     ),
@@ -433,6 +433,7 @@ def seed(db: Session) -> None:
             surname=surname,
             phone=f"510-555-01{index:02d}",
             birth_year=person.birth_year,
+            lifecycle=person.lifecycle,
         )
         if person.persona:
             persona_id, persona_name = person.persona

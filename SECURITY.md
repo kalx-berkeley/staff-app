@@ -65,18 +65,18 @@ This application implements several security best practices:
   [Guest Access From Trusted Networks](#guest-access-from-trusted-networks) for what the two
   networks can reach without a login.
 - **Role-Based Access Control (RBAC)**: Three distinct roles (promotions, staff, DJ) enforced by
-  the backend. The promotions and staff roles need the Airtable status "Active" or "🆕" (a new
-  student, not yet Active), which the nightly sync imports. "🆕" staff can use everything Active
-  staff can except claiming staff passes, entering the staff pass lottery and joining the
+  the backend. The promotions and staff roles need the Airtable lifecycle "Staffer" or "Recruit"
+  (in their first 3 months), which the nightly sync imports. Recruits can use everything
+  Staffers can except claiming staff passes, entering the staff pass lottery and joining the
   alternate list (`auth.require_staff_pass_claimant`), the Sublist DJ actions and being a site
-  admin, which all need Active.
+  admin, which are only for Staffers.
 - **Admin groups**: the admin tools check two groups, both worked out from the real signed-in user
   (never anyone they're impersonating):
-  - *Site admins* (`auth.get_site_admin`): Active department heads (from the "Department Heads"
-    table), Active Paid Staff, and Active staff listed in `SITE_ADMIN_EMAILS`. They can use all of
+  - *Site admins* (`auth.get_site_admin`): Staffers who are department heads (from the
+    "Department Heads" table), Paid Staff, or listed in `SITE_ADMIN_EMAILS`. They can use all of
     KALX Staff Admin (`/admin/`), including running jobs and staging impersonation, and the pass
     giveaway's admin page.
-  - *Promotions admins*: Active or "🆕" Promotions department members. They can use the pass
+  - *Promotions admins*: Recruits and Staffers in the Promotions department. They can use the pass
     giveaway's admin page, and in KALX Staff Admin can see the scheduled jobs (without running
     them) and the pass giveaway's audit log entries only (`auth.get_site_or_promotions_admin`,
     with the audit log filtered by its `area` column).
@@ -302,8 +302,8 @@ If using Airtable sync:
 - Ensure Airtable access is properly secured
 - Monitor sync logs for unexpected changes
 - KALX Workforms writes to the base: the token needs write access to the workforms table
-  (`AIRTABLE_WORKFORMS_TABLE_NAME`). Every workforms endpoint requires a Google login and Active
-  or "🆕" status; review endpoints also require being a department head (from the "Department Heads"
+  (`AIRTABLE_WORKFORMS_TABLE_NAME`). Every workforms endpoint requires a Google login and
+  being a Recruit or Staffer; review endpoints also require being a department head (from the "Department Heads"
   table), and a head can't decide on their own hours unless they head Operations. Every
   submission and decision is recorded in `audit_log`.
 - Staff Directory profile pages (`/api/directory/{id}/profile`, which include the Sublist DJ
@@ -312,7 +312,7 @@ If using Airtable sync:
   the real signed-in user, never someone they're impersonating.
 - Profile editing writes to the staff table and is off until `AIRTABLE_STAFF_EDIT_ENABLED` is
   set; it then needs a token with write access to `AIRTABLE_TABLE_NAME`. Staff can edit only
-  their own profile, and Active Paid Staff anyone's (other site admins can see other people's
+  their own profile, and Staffers with Paid Staff status anyone's (other site admins can see other people's
   profiles but not edit them). The Paid Staff check uses the real signed-in user. Every change is recorded in `audit_log`.
 
 ### Incident Response

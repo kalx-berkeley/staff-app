@@ -270,14 +270,14 @@ describe('KALX Staff Admin', () => {
 
   it('marks new students in the list of users to impersonate', async () => {
     vi.mocked(adminAPI.listUsers).mockResolvedValue([
-      { email: 'nia@example.com', name: 'Nia New', role: 'staff', is_new: true },
+      { email: 'nia@example.com', name: 'Nia New', role: 'staff', is_recruit: true },
     ]);
     await renderAdmin(user({ is_staging: true }));
 
     const input = await screen.findByRole('textbox', { name: 'User to impersonate' });
     fireEvent.change(input, { target: { value: 'nia' } });
 
-    expect(await screen.findByText('Nia New 🆕 (nia@example.com)')).toBeInTheDocument();
+    expect(await screen.findByText('Nia New – Recruit (nia@example.com)')).toBeInTheDocument();
   });
 
   it('picks the user to impersonate by typing part of their name', async () => {

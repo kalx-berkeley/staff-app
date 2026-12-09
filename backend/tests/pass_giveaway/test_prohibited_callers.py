@@ -8,7 +8,6 @@ from app.models.audit_log import AuditLog
 from app.models.specialty_show import SpecialtyShow
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
-from app.models.staff_status import StaffStatus
 
 DJ = "/api/dj/prohibited-callers"
 ADMIN = "/api/pass-giveaway/admin/prohibited-callers"
@@ -19,7 +18,7 @@ def _staff(db: Session, email: str, name: str, department: str | None = None) ->
     staff = Staff(email=email, name=name, phone="5105550000")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     if department:
         db.add(StaffDepartment(staff_id=staff.id, department=department))
     db.commit()

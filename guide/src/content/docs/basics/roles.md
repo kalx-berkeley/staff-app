@@ -7,7 +7,7 @@ roles: [everyone]
 ---
 
 What you can do on the staff site depends on your record in Airtable: your
-**status** and your **departments**. The site copies them from Airtable every
+**lifecycle** (Recruit or Staffer), your **status** and your **departments**. The site copies them from Airtable every
 night, so a change there shows up the next day.
 
 Every page in this guide has badges under its title saying who can do the
@@ -17,14 +17,16 @@ task.
 
 | Role | Who | What it adds |
 |---|---|---|
-| Active and 🆕 staff | Status **Active**, or **🆕** for a new student who isn't Active yet | The pass giveaway's Staff view: shows, staff passes and their +1 guests, your passes, and your profile |
-| Active staff | Status **Active** | Everything 🆕 staff can do, plus claiming staff passes, entering staff pass lotteries and joining the alternate list |
+| Recruits and Staffers | Lifecycle **Recruit** (your first 3 months after recruitment) or **Staffer** (after that) | The pass giveaway's Staff view: shows, staff passes and their +1 guests, your passes, and your profile |
+| Staffers | Lifecycle **Staffer** | Everything Recruits can do, plus claiming staff passes, entering staff pass lotteries and joining the alternate list |
 | Promotions | The **Promotions** department, and **Paid Staff** | The pass giveaway's Promotions view: venues, promoters and shows |
 | Publicity | The **Publicity** department | Tabler passes at co-announce shows |
 | Specialty Music Show and Talk & Info Show members | DJs of a Specialty Music Show, and staff of a Talk & Info Show | Reserving the show's on-air pass pairs |
 
-"🆕" staff get the same access as Active staff, except staff passes, the
-lottery and the alternate list, which are only for Active staff.
+Recruits get the same access as Staffers, except staff passes, the lottery and
+the alternate list, which are only for Staffers. When you leave KALX, your
+lifecycle becomes **Lapsed** (if you were a Recruit) or **Alum** (if you were a
+Staffer), and you can no longer use the staff site.
 
 ## Admins
 

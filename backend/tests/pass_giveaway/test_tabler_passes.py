@@ -15,7 +15,6 @@ from app.models.show import Show
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
 from app.models.staff_pass_alternate import StaffPassAlternate
-from app.models.staff_status import StaffStatus
 from app.models.venue import Venue
 from app.models.workform_department import DepartmentHead
 from app.pass_giveaway.services.show_service import ShowService
@@ -37,12 +36,16 @@ def venue(db: Session):
 
 
 def _make_staff(
-    db: Session, name: str, department: str | None = None, status: str = "Active"
+    db: Session, name: str, department: str | None = None, lifecycle: str = "Staffer"
 ) -> Staff:
-    staff = Staff(email=f"{name.lower()}@table.test", name=name, phone="5105550000")
+    staff = Staff(
+        email=f"{name.lower()}@table.test",
+        name=name,
+        phone="5105550000",
+        lifecycle=lifecycle,
+    )
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status=status))
     if department:
         db.add(StaffDepartment(staff_id=staff.id, department=department))
     db.commit()
@@ -237,7 +240,7 @@ def test_publicity_member_claims_a_tabler_pass(client, db, promo, venue, pub):
 
 
 def test_new_student_in_publicity_can_claim(client, db, promo, venue):
-    newbie = _make_staff(db, "Nova", "Publicity", status="🆕")
+    newbie = _make_staff(db, "Nova", "Publicity", lifecycle="Recruit")
     data = _create(client, promo, venue)
     _publish(db, data["id"])
     assert _claim_tabler(client, data["id"], newbie).status_code == 200
@@ -294,16 +297,16 @@ def test_active_staff_can_claim_once_open_to_all(client, db, promo, venue, plain
 
 
 def test_new_student_outside_publicity_cant_claim_when_open(client, db, promo, venue):
-    newbie = _make_staff(db, "Nico", status="🆕")
+    newbie = _make_staff(db, "Nico", lifecycle="Recruit")
     data = _create(client, promo, venue, tabler_open_days=20)
     _publish(db, data["id"])
     resp = _claim_tabler(client, data["id"], newbie)
     assert resp.status_code == 403
-    assert "Only Active staff" in resp.text
+    assert "Only Staffers" in resp.text
 
 
 def test_new_student_in_publicity_can_claim_when_open(client, db, promo, venue):
-    newbie = _make_staff(db, "Nova", "Publicity", status="🆕")
+    newbie = _make_staff(db, "Nova", "Publicity", lifecycle="Recruit")
     data = _create(client, promo, venue, tabler_open_days=20)
     _publish(db, data["id"])
     assert _claim_tabler(client, data["id"], newbie).status_code == 200
@@ -314,7 +317,7 @@ def test_refusal_says_when_tabler_passes_open(client, db, promo, venue, plain):
     _publish(db, data["id"])
     resp = _claim_tabler(client, data["id"], plain)
     assert resp.status_code == 403
-    assert "when they open to all Active staff" in resp.text
+    assert "when they open to all Staffers" in resp.text
 
 
 def test_edit_checks_open_days_only_when_changed(client, db, promo, venue):

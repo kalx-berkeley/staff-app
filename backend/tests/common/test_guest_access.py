@@ -39,7 +39,6 @@ from app.models.promoter import Promoter
 from app.models.show import Show
 from app.models.specialty_show import SpecialtyShow
 from app.models.staff import Staff
-from app.models.staff_status import StaffStatus
 from app.models.specialty_show_owner import SpecialtyShowOwner
 from app.models.staff_department import StaffDepartment
 from app.models.venue import Venue
@@ -135,7 +134,7 @@ def seeded(db: Session, on_air):
     staff = Staff(email="active@example.com", name="Active Person", phone="555-0100")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     venue = Venue(name="Venue", address="1 Main St")
     promoter = Promoter(name="Promoter")
     db.add_all([venue, promoter, SpecialtyShow(name="Specialty Show")])
@@ -262,14 +261,22 @@ WINNER_SEARCH_ROUTES = {
 @pytest.fixture
 def contact_details(db: Session, seeded):
     """Contact details guests must not see, attached to the seeded show and venue."""
-    owner = Staff(email="owner@example.com", name="Venue Owner", phone="510-555-0133")
-    claimer = Staff(email="claimer@example.com", name="Claimer", phone="510-555-0111")
+    owner = Staff(
+        email="owner@example.com",
+        name="Venue Owner",
+        phone="510-555-0133",
+        lifecycle="Staffer",
+    )
+    claimer = Staff(
+        email="claimer@example.com",
+        name="Claimer",
+        phone="510-555-0111",
+        lifecycle="Staffer",
+    )
     db.add_all([owner, claimer])
     db.flush()
     db.add_all([
-        StaffStatus(staff_id=owner.id, status="Active"),
         StaffDepartment(staff_id=owner.id, department="Promotions"),
-        StaffStatus(staff_id=claimer.id, status="Active"),
         VenueOwner(venue_id=1, staff_id=owner.id),
         SpecialtyShowOwner(specialty_show_id=1, staff_id=owner.id),
         VenueContact(

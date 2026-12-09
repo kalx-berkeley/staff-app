@@ -12,7 +12,6 @@ from app.pass_giveaway.services.spinitron_show_titles_service import (
 )
 from app.models.specialty_show import SpecialtyShow
 from app.models.staff import Staff
-from app.models.staff_status import StaffStatus
 
 SPECIALTY_SHOWS_ROUTER = "app.pass_giveaway.routers.specialty_shows"
 
@@ -23,7 +22,7 @@ def staff_member(db: Session) -> Staff:
     staff = Staff(email="staff@test.com", name="Test Staff", phone="555-0002")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
     db.refresh(staff)
     return staff

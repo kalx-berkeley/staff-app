@@ -98,8 +98,8 @@ async def test_sync_department_heads_keeps_copy_when_no_record_has_a_name(db: Se
 
 def test_drop_inactive_drafts(db: Session):
     active = make_staff(db, "a@example.com", "A", "recA")
-    new = make_staff(db, "n@example.com", "N", "recN", statuses=("🆕",))
-    gone = make_staff(db, "g@example.com", "G", "recG", statuses=("Alumni",))
+    new = make_staff(db, "n@example.com", "N", "recN", lifecycle="Recruit")
+    gone = make_staff(db, "g@example.com", "G", "recG", lifecycle=None)
     month = date(2026, 10, 1)
     for staff in (active, new, gone):
         workform = Workform(staff_id=staff.id, month=month)
@@ -166,10 +166,10 @@ def sent(monkeypatch):
 async def test_reminders_go_to_staff_who_havent_submitted(db: Session, airtable, sent):
     draft = make_staff(db, "draft@example.com", "Draft", "recDRAFT")
     make_staff(db, "none@example.com", "None", "recNONE")
-    make_staff(db, "new@example.com", "New", "recNEW", statuses=("🆕",))
+    make_staff(db, "new@example.com", "New", "recNEW", lifecycle="Recruit")
     make_staff(db, "zero@example.com", "Zero", "recZERO")
     make_staff(db, "head@example.com", "Head", "recHEAD", heads=("Music",))
-    make_staff(db, "gone@example.com", "Gone", "recGONE", statuses=("Alumni",))
+    make_staff(db, "gone@example.com", "Gone", "recGONE", lifecycle=None)
     quiet = make_staff(db, "quiet@example.com", "Quiet", "recQUIET")
     db.add(WorkformPreferences(staff_id=quiet.id, reminder_emails_enabled=False))
     db.add(Workform(staff_id=draft.id, month=date(2026, 10, 1)))

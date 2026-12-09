@@ -275,7 +275,7 @@ const ShowForm = () => {
   const tablerPassesLowered =
     coAnnounce && tablerPassesChosen && storedTablerPasses > totalStaffPasses;
   const [tablerConflict, setTablerConflict] = useState<{ tablers: string[]; publish: boolean } | null>(null);
-  // Days before the close that tabler passes open to all Active staff. Limited
+  // Days before the close that tabler passes open to all Staffers. Limited
   // to the days until the close; the default follows the close until it's typed.
   const [storedTablerOpenDays, setStoredTablerOpenDays] = useState<number>(DEFAULT_TABLER_OPEN_DAYS);
   const [tablerOpenDaysTyped, setTablerOpenDaysTyped] = useState(false);
@@ -1384,7 +1384,7 @@ const ShowForm = () => {
                 ` Lowered to ${tablerPasses} because the show has only ${totalStaffPasses} staff pass${totalStaffPasses === 1 ? '' : 'es'}.`}
             </span>
             <label htmlFor="tabler_open_days" style={{ marginTop: '0.75rem' }}>
-              Open to all Active staff (days before the close)
+              Open to all Staffers (days before the close)
             </label>
             <input
               type="number"

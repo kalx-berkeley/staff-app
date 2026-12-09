@@ -23,9 +23,9 @@ import ImpersonationNotice from '../common/components/ImpersonationNotice';
 import DirectoryDetail from './DirectoryDetail';
 import DjNames from './DjNames';
 import FilterMenu from './FilterMenu';
-import NewStaffBadge from './NewStaffBadge';
+import RecruitBadge from './RecruitBadge';
 import StaffPhoto from './StaffPhoto';
-import { firstNonBlankLine, matchesSearch } from './directorySearch';
+import { firstNonBlankLine, lifecycleAndStatuses, matchesSearch } from './directorySearch';
 import {
   DEFAULT_SORT,
   parseViewState,
@@ -99,7 +99,7 @@ const columns = helper.columns([
           <Link className="directory-name" to={`/${row.original.id}${window.location.search}`}>
             {row.original.name}
           </Link>
-          <NewStaffBadge entry={row.original} />
+          <RecruitBadge entry={row.original} />
           {row.original.on_leave && (
             <>
               {' '}
@@ -138,11 +138,12 @@ const columns = helper.columns([
     filterFn: includesAny,
     cell: ({ row }) => <Tags values={row.original.departments} filter="departments" />,
   }),
-  helper.accessor('statuses', {
+  helper.accessor(lifecycleAndStatuses, {
+    id: 'statuses',
     header: 'Status',
     enableSorting: false,
     filterFn: includesAny,
-    cell: ({ row }) => <Tags values={row.original.statuses} filter="statuses" />,
+    cell: ({ row }) => <Tags values={lifecycleAndStatuses(row.original)} filter="statuses" />,
   }),
 ]);
 
@@ -155,7 +156,7 @@ function resolve<T>(updater: T | ((old: T) => T), current: T): T {
   return typeof updater === 'function' ? (updater as (old: T) => T)(current) : updater;
 }
 
-// The staff directory: a searchable, sortable, filterable table of every active
+// The staff directory: a searchable, sortable, filterable table of every current
 // staff member's contact details. /directory/:staffId opens one person's details.
 export default function DirectoryPage() {
   const { user } = useAuth();
@@ -217,7 +218,7 @@ export default function DirectoryPage() {
     [entries],
   );
   const statusOptions = useMemo(
-    () => uniqueSorted((entries ?? []).map((e) => e.statuses)),
+    () => uniqueSorted((entries ?? []).map(lifecycleAndStatuses)),
     [entries],
   );
 

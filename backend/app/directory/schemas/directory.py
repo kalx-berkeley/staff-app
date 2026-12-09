@@ -16,7 +16,7 @@ class DjPersona(BaseModel):
 
 
 class DirectoryEntry(BaseModel):
-    """One active staff member in the Staff Directory."""
+    """One current staff member in the Staff Directory."""
 
     id: int
     name: str
@@ -27,6 +27,8 @@ class DirectoryEntry(BaseModel):
     dj_name: str | None = None
     dj_personas: list[DjPersona] = []
     departments: list[str] = []
+    # "Recruit" or "Staffer"
+    lifecycle: str
     statuses: list[str] = []
     titles_and_roles: str | None = None
     # Changes whenever the photo or its resized format does, for the photo

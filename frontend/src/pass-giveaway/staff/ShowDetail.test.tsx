@@ -744,7 +744,7 @@ describe('Staff ShowDetail', () => {
     });
   });
 
-  describe('New (not yet Active) staff', () => {
+  describe('Recruits (not yet Staffers)', () => {
     const newUser: UserResponse = {
       email: 'trainee@example.com',
       role: 'staff',
@@ -768,7 +768,7 @@ describe('Staff ShowDetail', () => {
       render(<BrowserRouter><ShowDetail /></BrowserRouter>);
 
       expect(
-        await screen.findByText('Staff passes open to you once your status is Active.')
+        await screen.findByText("Staff passes open to you once you're a Staffer.")
       ).toBeInTheDocument();
       for (const button of screen.getAllByRole('button', { name: /^claim$/i })) {
         expect(button).toBeDisabled();

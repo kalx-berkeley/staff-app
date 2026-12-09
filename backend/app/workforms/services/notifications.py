@@ -7,7 +7,7 @@ from typing import Optional
 from sqlalchemy.orm import Session
 
 from app.common.areas import WORKFORMS_AREA
-from app.auth import ACTIVE_STATUS, _staff_statuses, is_current_staff
+from app.auth import is_current_staff, is_staffer
 from app.common.services.notification_service import send_email
 from app.config import settings
 from app.models.job_log import JobLog
@@ -75,7 +75,7 @@ async def send_reminders(
     db: Session, today: Optional[date] = None, trigger: str = "scheduled"
 ) -> int:
     """
-    Remind current (Active or 🆕) staff who haven't submitted a workform for the month.
+    Remind Recruits and Staffers who haven't submitted a workform for the month.
 
     Runs daily and only sends on reminder days. Skips department heads, who
     don't need to fill in workforms, anyone who has submitted (a 0-hour
@@ -156,7 +156,7 @@ async def send_review_emails(
     for staff in (
         db.query(Staff).filter(Staff.airtable_record_id.in_(heads)).order_by(Staff.id)
     ):
-        if ACTIVE_STATUS not in _staff_statuses(staff):
+        if not is_staffer(staff):
             continue
         if not review_emails_enabled(db, staff):
             continue

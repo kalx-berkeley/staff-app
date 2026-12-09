@@ -19,7 +19,6 @@ from app.models.specialty_show import SpecialtyShow
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
 from app.models.staff_pass_alternate import StaffPassAlternate
-from app.models.staff_status import StaffStatus
 from app.models.venue import Venue
 from tests.personas import add_persona, dj_fields
 
@@ -27,11 +26,16 @@ SEND_EMAIL = "app.common.services.notification_service.send_email"
 SHOW_DATE = "2099-12-31"
 
 
-def _staff(db: Session, email: str, status: str = "Active", **fields) -> Staff:
-    staff = Staff(email=email, name=email.split("@")[0].title(), phone="555-0100", **fields)
+def _staff(db: Session, email: str, lifecycle: str | None = "Staffer", **fields) -> Staff:
+    staff = Staff(
+        email=email,
+        name=email.split("@")[0].title(),
+        phone="555-0100",
+        lifecycle=lifecycle,
+        **fields,
+    )
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status=status))
     db.commit()
     return staff
 
@@ -223,7 +227,7 @@ class TestNewShow:
         [
             (
                 lambda s: {"staff_winners": [{"staff_id": s["new"].id}]},
-                "isn't Active staff",
+                "isn't a Staffer",
             ),
             (
                 lambda s: {"staff_winners": [{"staff_id": s["away"].id}]},
@@ -259,7 +263,7 @@ class TestNewShow:
     ):
         people = {
             "ann": _staff(db, "ann@test.com"),
-            "new": _staff(db, "new@test.com", status="🆕"),
+            "new": _staff(db, "new@test.com", lifecycle="Recruit"),
             "away": _staff(
                 db, "away@test.com", loa_start=date(2099, 1, 1), loa_end=date(2100, 1, 1)
             ),
@@ -401,8 +405,8 @@ class TestEditShow:
 
 def test_staff_picker_lists_only_active_staff(client: TestClient, db: Session, rep: Staff):
     _staff(db, "ann@test.com")
-    _staff(db, "new@test.com", status="🆕")
-    _staff(db, "gone@test.com", status="Inactive")
+    _staff(db, "new@test.com", lifecycle="Recruit")
+    _staff(db, "gone@test.com", lifecycle=None)
 
     response = client.get("/api/shows/staff-pass-claimants", headers=_headers(rep))
 

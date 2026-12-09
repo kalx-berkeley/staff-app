@@ -14,7 +14,6 @@ from app.models.pass_model import Pass
 from app.models.show import Show
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
-from app.models.staff_status import StaffStatus
 from app.models.venue import Venue
 
 
@@ -31,7 +30,7 @@ def promo(db: Session) -> Staff:
     staff = Staff(email="pat@split.test", name="Pat", phone="555-0100")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.add(StaffDepartment(staff_id=staff.id, department="Promotions"))
     db.commit()
     return staff
@@ -42,7 +41,7 @@ def active_staff(db: Session) -> Staff:
     staff = Staff(email="sam@split.test", name="Sam", phone="555-0101")
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     db.commit()
     return staff
 

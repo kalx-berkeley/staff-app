@@ -14,9 +14,8 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.orm import Session
 
 from app.auth import (
-    NEW_STATUS,
+    RECRUIT,
     _is_promotions_staff,
-    _staff_statuses,
     current_staff_filter,
     get_site_admin,
     get_site_or_promotions_admin,
@@ -60,7 +59,7 @@ def list_all_users(
     db: Session = Depends(get_db),
 ) -> list[UserListItem]:
     """
-    List all current (Active or 🆕) users, promotions staff first, for the
+    List all current (Recruit or Staffer) users, promotions staff first, for the
     impersonation UI.
     """
     _require_staging()
@@ -75,7 +74,7 @@ def list_all_users(
             email=s.email,
             name=s.name,
             role=role,
-            is_new=NEW_STATUS in _staff_statuses(s),
+            is_recruit=s.lifecycle == RECRUIT,
         )
         for role, members in (("promotions", promotions), ("staff", staff))
         for s in members

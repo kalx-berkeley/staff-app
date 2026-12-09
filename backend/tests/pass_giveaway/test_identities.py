@@ -35,12 +35,20 @@ SCHEDULE = "app.pass_giveaway.routers.passes.SpinitronUpcomingScheduleService"
 SEND_EMAIL = "app.common.services.notification_service.send_email"
 
 
-def _staff(db: Session, email: str, *statuses: str, personas=(), department=None):
+def _staff(
+    db: Session,
+    email: str,
+    *statuses: str,
+    lifecycle: str | None = "Staffer",
+    personas=(),
+    department=None,
+):
     names = [n for _, n in personas]
     staff = Staff(
         email=email,
         name=email.split("@")[0].title(),
         phone="555-0100",
+        lifecycle=lifecycle,
         **dj_fields(*names, ids=[i for i, _ in personas]),
     )
     db.add(staff)
@@ -56,7 +64,7 @@ def _staff(db: Session, email: str, *statuses: str, personas=(), department=None
 
 @pytest.fixture
 def promo(db: Session) -> Staff:
-    return _staff(db, "promo@id.test", "Active", department="Promotions")
+    return _staff(db, "promo@id.test", department="Promotions")
 
 
 @pytest.fixture
@@ -65,7 +73,6 @@ def wolf(db: Session) -> Staff:
     return _staff(
         db,
         "wolf@id.test",
-        "Active",
         "Sublist DJ",
         personas=[(WOLFMAN, "DJ Wolfman"), (WOLFIE, "Wolfie")],
     )
@@ -73,7 +80,7 @@ def wolf(db: Session) -> Staff:
 
 @pytest.fixture
 def owl(db: Session) -> Staff:
-    return _staff(db, "owl@id.test", "Active", "Sublist DJ", personas=[(OWL, "Nightowl")])
+    return _staff(db, "owl@id.test", "Sublist DJ", personas=[(OWL, "Nightowl")])
 
 
 def _specialty(db: Session, name: str, category="music", dj_personas=()) -> SpecialtyShow:
@@ -132,7 +139,8 @@ def _soon() -> str:
 def test_promotions_identities_list_staff_personas_then_shows(
     client: TestClient, db: Session, promo, wolf, owl
 ):
-    _staff(db, "gone@id.test", personas=[(700, "Former DJ")])  # not current staff
+    # Not current staff
+    _staff(db, "gone@id.test", lifecycle=None, personas=[(700, "Former DJ")])
     talk = _specialty(db, "Morning Report", category="talk")
     music = _specialty(db, "Take Five")
 

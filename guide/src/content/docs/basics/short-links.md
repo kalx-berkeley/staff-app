@@ -19,7 +19,7 @@ Admin.
 
 ## What happens next
 
-- Only current staff (Active or 🆕) can follow short links. Signed in with
+- Only current staff (a Recruit or Staffer) can follow short links. Signed in with
   another Google account, you get **This Google account can't follow KALX
   short links**, with a **Log out** button. Once you sign in with your KALX
   account, the short link opens. See

@@ -27,9 +27,15 @@ DJ_ID = "recDJ0000000000AA"
 
 
 def _make_staff(
-    db: Session, email: str, name: str, statuses=("Active",), **columns
+    db: Session, email: str, name: str, lifecycle="Staffer", statuses=(), **columns
 ) -> Staff:
-    staff = Staff(email=email, name=name, phone=columns.pop("phone", ""), **columns)
+    staff = Staff(
+        email=email,
+        name=name,
+        phone=columns.pop("phone", ""),
+        lifecycle=lifecycle,
+        **columns,
+    )
     db.add(staff)
     db.flush()
     for status in statuses:
@@ -69,7 +75,7 @@ def dj(db: Session) -> Staff:
         db,
         "dj@example.com",
         "Zed Zulu",
-        statuses=("Active", "Sublist DJ"),
+        statuses=("Sublist DJ",),
         airtable_record_id=DJ_ID,
         first_name="Zed",
         surname="Zulu",
@@ -164,7 +170,7 @@ def test_other_staff_cant_see_a_profile(client: TestClient, db: Session, dj):
 
 
 def test_site_admins_can_see_anyones_profile(client: TestClient, db: Session, dj):
-    _make_staff(db, "boss@example.com", "Boss", statuses=("Active", "Paid Staff"))
+    _make_staff(db, "boss@example.com", "Boss", statuses=("Paid Staff",))
     response = client.get(
         f"/api/directory/{dj.id}/profile", headers=_as("boss@example.com")
     )
@@ -177,7 +183,7 @@ def test_the_real_user_decides_site_admin_access(
     client: TestClient, db: Session, dj, monkeypatch
 ):
     monkeypatch.setattr(config.settings, "environment", "staging")
-    _make_staff(db, "boss@example.com", "Boss", statuses=("Active", "Paid Staff"))
+    _make_staff(db, "boss@example.com", "Boss", statuses=("Paid Staff",))
     _make_staff(db, "amy@example.com", "Amy Adams")
     db.add(
         ImpersonationSession(
@@ -194,8 +200,10 @@ def test_the_real_user_decides_site_admin_access(
 
 
 def test_a_profile_of_someone_not_current_is_not_found(client: TestClient, db: Session):
-    _make_staff(db, "boss@example.com", "Boss", statuses=("Active", "Paid Staff"))
-    gone = _make_staff(db, "gone@example.com", "Gone", statuses=("Sublist DJ",))
+    _make_staff(db, "boss@example.com", "Boss", statuses=("Paid Staff",))
+    gone = _make_staff(
+        db, "gone@example.com", "Gone", lifecycle=None, statuses=("Sublist DJ",)
+    )
     response = client.get(
         f"/api/directory/{gone.id}/profile", headers=_as("boss@example.com")
     )
@@ -337,7 +345,7 @@ def test_saving_a_profile_writes_changed_fields_to_airtable(
 
 
 def test_paid_staff_can_edit_anyone(client: TestClient, db: Session, dj, editing, personas):
-    _make_staff(db, "boss@example.com", "Boss", statuses=("Active", "Paid Staff"))
+    _make_staff(db, "boss@example.com", "Boss", statuses=("Paid Staff",))
     with (
         patch(
             "app.common.services.staff_airtable.update_staff_record", new_callable=AsyncMock
@@ -610,7 +618,7 @@ def test_only_site_admins_manage_quiz_deadlines(client: TestClient, db: Session,
 
 
 def test_quiz_deadlines(client: TestClient, db: Session):
-    _make_staff(db, "boss@example.com", "Boss", statuses=("Active", "Paid Staff"))
+    _make_staff(db, "boss@example.com", "Boss", statuses=("Paid Staff",))
     h = _as("boss@example.com")
     assert (
         client.put(

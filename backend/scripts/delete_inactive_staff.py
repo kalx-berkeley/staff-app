@@ -1,11 +1,10 @@
-"""Delete staff rows that aren't "Active" and that nothing else refers to.
+"""Delete rows of people who aren't current staff and that nothing else refers to.
 
-The Airtable sync never deletes staff rows: when someone stops being "Active"
-in Airtable, it only removes their "Active" status (see
+The Airtable sync never deletes staff rows: when someone stops being a Recruit
+or Staffer in Airtable, it only clears their lifecycle (see
 app/common/services/user_service.py), so rows for former staff accumulate. This is
 occasional upkeep that removes the ones no pass, lottery entry, alternate, or
-venue/promoter/specialty-show ownership refers to. (It was first used to clear
-out rows an earlier sync created for people who weren't active yet, "🆕".)
+venue/promoter/specialty-show ownership refers to.
 
 A deleted row's own data goes with it: departments, statuses, notification
 and genre preferences, and directory photos. Audit log events are kept. Any
@@ -28,10 +27,9 @@ from sqlalchemy import delete, select
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import app.models  # noqa: E402,F401  (registers every table on Base.metadata)
-from app.auth import ACTIVE_STATUS  # noqa: E402
+from app.auth import current_staff_filter  # noqa: E402
 from app.database import Base, SessionLocal  # noqa: E402
 from app.models.staff import Staff  # noqa: E402
-from app.models.staff_status import StaffStatus  # noqa: E402
 from app.common.services.staff_photo_service import delete_photo  # noqa: E402
 
 # Tables holding a staff member's own data, deleted along with the row.
@@ -59,7 +57,7 @@ def _staff_foreign_keys() -> list[tuple[str, object]]:
 
 
 def main() -> None:
-    """List (or delete) unreferenced staff rows without "Active" status."""
+    """List (or delete) unreferenced rows of people who aren't current staff."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument(
         "--apply", action="store_true", help="delete the rows instead of listing them"
@@ -72,8 +70,8 @@ def main() -> None:
 
     db = SessionLocal()
     try:
-        active_ids = select(StaffStatus.staff_id).where(StaffStatus.status == ACTIVE_STATUS)
-        query = db.query(Staff).filter(Staff.id.not_in(active_ids))
+        current_ids = select(Staff.id).where(current_staff_filter())
+        query = db.query(Staff).filter(Staff.id.not_in(current_ids))
         for _, column in references:
             query = query.filter(Staff.id.not_in(select(column).where(column.is_not(None))))
         to_delete = query.order_by(Staff.email).all()

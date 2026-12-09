@@ -14,7 +14,6 @@ from app.models.show import Show
 from app.models.specialty_show import SpecialtyShow
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
-from app.models.staff_status import StaffStatus
 from app.models.venue import Venue
 from tests.personas import dj_fields
 
@@ -26,7 +25,7 @@ def _staff(db: Session, email: str, department: str | None = None, **fields) -> 
     staff = Staff(email=email, name=email.split("@")[0].title(), phone="555", **fields)
     db.add(staff)
     db.flush()
-    db.add(StaffStatus(staff_id=staff.id, status="Active"))
+    staff.lifecycle = "Staffer"
     if department:
         db.add(StaffDepartment(staff_id=staff.id, department=department))
     db.commit()

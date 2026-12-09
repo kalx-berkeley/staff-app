@@ -7,7 +7,7 @@ docs/pass-giveaway/specs/preassigned-winners/plan.md.
 
 They skip the venue's win-frequency limit and the lottery, and no one is
 emailed. The venue's guest list rules and the normal staff claim rules
-(Active only, not on leave) still apply.
+(Staffers only, not on leave) still apply.
 """
 
 from dataclasses import dataclass
@@ -163,7 +163,7 @@ def validate(
             raise _reject(f"{name} is entered more than once")
         seen.add(entry.staff_id)
         if not can_claim_staff_passes(staff):
-            raise _reject(f"{name} isn't Active staff, so can't get a staff pass")
+            raise _reject(f"{name} isn't a Staffer, so can't get a staff pass")
         if on_leave(staff, first_day) and on_leave(staff, last_day):
             raise _reject(
                 f"{name} is on leave of absence {format_leave(staff)}, so can't get a"
