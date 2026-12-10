@@ -6,6 +6,19 @@ The format is based on [Common Changelog](https://common-changelog.org/).
 
 ---
 
+## [1.26.0] - 2026-12-10
+
+### Changed
+
+- Decide who is current staff from Airtable's "Lifecycle" field (Recruit or Staffer) instead of the 🆕 and Active statuses. Recruits are in their first 3 months and keep the access 🆕 staff had, and Staffers keep what Active staff had, including staff passes. The directory shows, searches and filters by Recruit and Staffer, with a "Recruit" badge in place of "🆕 New" ([0a2f0b4](https://github.com/kalx-berkeley/staff-app/commit/0a2f0b4))
+- Make `backend/scripts/enrich_station_ids.py` faster by looking up several artists in each MusicBrainz search, and don't slow down when MusicBrainz is busy for everyone ([c7f324d](https://github.com/kalx-berkeley/staff-app/commit/c7f324d))
+
+### Added
+
+- Show a station ID notification on the DJ pages when a DJ plays an artist KALX has station IDs from, listing the recordings to find in DAD, Legal first. When several bands share the name, it asks whether it's the same band. DJs can also say a station ID isn't from an artist, and votes from two different DJs settle it ([92279dd](https://github.com/kalx-berkeley/staff-app/commit/92279dd))
+- Add a Station IDs page to Promotions → Admin, where site and promotions admins upload DAD's station ID export, see which artists each recording is from, and correct artists and titles. Corrections are kept when a newer export is uploaded, and new names are looked up on MusicBrainz while KALX Overnights is on air ([ab34fd6](https://github.com/kalx-berkeley/staff-app/commit/ab34fd6))
+- Count the station ID notifications shown on DJ studio computers, in total and per day, on KALX Staff Analytics' DJs tab ([0bbd8d0](https://github.com/kalx-berkeley/staff-app/commit/0bbd8d0))
+
 ## [1.25.0] - 2026-12-08
 
 ### Added
@@ -616,6 +629,7 @@ The format is based on [Common Changelog](https://common-changelog.org/).
 
 _Initial production release._
 
+[1.26.0]: https://github.com/kalx-berkeley/staff-app/compare/v1.25.0...v1.26.0
 [1.25.0]: https://github.com/kalx-berkeley/staff-app/compare/v1.24.0...v1.25.0
 [1.24.0]: https://github.com/kalx-berkeley/staff-app/compare/v1.23.0...v1.24.0
 [1.23.0]: https://github.com/kalx-berkeley/staff-app/compare/v1.22.0...v1.23.0
