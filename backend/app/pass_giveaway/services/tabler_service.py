@@ -21,6 +21,7 @@ from app.auth import (
     can_claim_staff_passes,
     can_claim_tabler_passes,
     is_current_staff,
+    is_student,
 )
 from app.common.pacific_time import PACIFIC
 from app.common.services.leave_service import ensure_not_on_leave_for_show
@@ -37,6 +38,7 @@ DEFAULT_TABLER_PASSES = 2
 TABLE_NAME = "KALX Co-Announce Table"
 # Days before the planned close that tabler passes open to all Staffers
 DEFAULT_TABLER_OPEN_DAYS = 7
+STUDENTS_ONLY = "Tabler passes for this show are for students only"
 
 
 def max_open_days(close_date: date, today: date | None = None) -> int:
@@ -90,12 +92,19 @@ def is_open_to_all(show: Show, now: datetime | None = None) -> bool:
     return (now or datetime.now(timezone.utc)) >= opens
 
 
+def student_allowed(show: Show, staff: Staff | None) -> bool:
+    """Whether the show's students-only setting lets *staff* hold a tabler pass."""
+    return not show.students_only_tablers or is_student(staff)
+
+
 def can_claim(show: Show, staff: Staff | None) -> bool:
     """
     Whether *staff* may claim one of the show's tabler passes for themselves:
     current Publicity staff at any time, and other Staffers once the tabler
-    passes are open to all.
+    passes are open to all. On a students-only show, only students can.
     """
+    if not student_allowed(show, staff):
+        return False
     if can_claim_tabler_passes(staff):
         return True
     return can_claim_staff_passes(staff) and is_open_to_all(show)
@@ -196,6 +205,38 @@ def plan(show: Show, new_total: int, target: int | None) -> TablerPlan:
         drop = tabler_after - target
         released += max(0, drop - tabler_free_after)
     return TablerPlan(lost=claimed_tabler[:released])
+
+
+def non_students(show: Show, keep_out: list[Pass] | None = None) -> list[Pass]:
+    """
+    The show's claimed tabler passes held by someone who isn't a student, newest
+    claim first, leaving out *keep_out* (passes a save releases anyway).
+    """
+    skip = {p.id for p in keep_out or []}
+    return newest_first([
+        p
+        for p in show.passes
+        if p.pass_type == TABLER
+        and p.status == "claimed"
+        and p.id not in skip
+        and not is_student(p.staff)
+    ])
+
+
+def release_non_students(db: Session, show: Show) -> list[Staff]:
+    """
+    Release the tabler passes held by non-students, when the show is made
+    students only. The passes stay tabler passes. Doesn't commit.
+
+    :returns: The tablers whose pass was released, to be audited and emailed.
+    """
+    now = datetime.now(timezone.utc)
+    released: list[Staff] = []
+    for p in non_students(show):
+        if p.staff:
+            released.append(p.staff)
+        clear_claim(p, now)
+    return released
 
 
 def lost_tablers_conflict(lost: list[Pass]) -> HTTPException:
@@ -372,6 +413,15 @@ def claim(db: Session, show: Show, staff: Staff, *, by_self: bool) -> Pass:
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=f"{staff.name} isn't current staff, so can't get a tabler pass",
         )
+    if not student_allowed(show, staff):
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=(
+                STUDENTS_ONLY
+                if by_self
+                else f"{staff.name} isn't a student. {STUDENTS_ONLY}."
+            ),
+        )
     ensure_not_on_leave_for_show(staff, show)
     age_check.ensure_not_under_21(show, staff, you=by_self)
     _ensure_free_to_table(db, show, staff, you=by_self)
@@ -421,6 +471,12 @@ def _email(
 def email_assigned(db: Session, staff: Staff, show: Show) -> None:
     from app.pass_giveaway.services.alternate_service import AlternateService
 
+    extra: list[str] = []
+    if show.students_only_tablers:
+        extra += ["", f"{STUDENTS_ONLY}."]
+    if age_check.check(show, staff) == age_check.MAYBE_UNDER_21:
+        extra += ["", age_check.MAYBE_UNDER_21_WARNING]
+
     _email(
         db,
         staff,
@@ -428,11 +484,7 @@ def email_assigned(db: Session, staff: Staff, show: Show) -> None:
         f"You have a tabler pass: {show.event_name}",
         "KALX Promotions has given you a tabler pass for"
         f" {AlternateService._show_desc(show)}, to help at the {TABLE_NAME}.",
-        (
-            ["", age_check.MAYBE_UNDER_21_WARNING]
-            if age_check.check(show, staff) == age_check.MAYBE_UNDER_21
-            else None
-        ),
+        extra or None,
     )
 
 
@@ -517,9 +569,10 @@ def log_count_lowered(
 ) -> None:
     """
     Audit each tabler pass released because the show's tabler or staff passes
-    were lowered.
+    were lowered, or the show was made students only.
 
-    :param reason: ``tabler_passes_lowered`` or ``staff_passes_lowered``.
+    :param reason: ``tabler_passes_lowered``, ``staff_passes_lowered`` or
+        ``students_only``.
     """
     from app.common.areas import PASS_GIVEAWAY_AREA
     from app.common.services import audit_service
@@ -540,6 +593,22 @@ def log_count_lowered(
                 "pass_type": TABLER,
                 "reason": reason,
             },
+        )
+
+
+def email_students_only(db: Session, staff_list: list[Staff], show: Show) -> None:
+    """Tell tablers whose pass went because the show was made students only."""
+    from app.pass_giveaway.services.alternate_service import AlternateService
+
+    for staff in staff_list:
+        _email(
+            db,
+            staff,
+            show,
+            f"Your tabler pass was released: {show.event_name}",
+            "Tabler passes for this show are now for students only, so KALX"
+            " Promotions has released your tabler pass for"
+            f" {AlternateService._show_desc(show)} at the {TABLE_NAME}.",
         )
 
 

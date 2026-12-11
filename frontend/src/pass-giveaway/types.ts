@@ -459,6 +459,8 @@ export interface StaffPassClaimant {
   id: number;
   name: string | null;
   email: string;
+  /** Whether their Airtable Status includes "Student", for students-only tabler passes. */
+  is_student?: boolean;
 }
 
 export interface ShowCreate {
@@ -485,6 +487,8 @@ export interface ShowCreate {
   num_tabler_passes?: number;
   /** Days before the planned close that tabler passes open to all Staffers. */
   tabler_open_days?: number;
+  /** Whether only students can hold the tabler passes. */
+  students_only_tablers?: boolean;
   lottery_enabled?: boolean;
   lottery_window_hours?: number;
   dj_preassign_prohibition_days?: number | null;
@@ -532,6 +536,7 @@ export interface ShowUpdate {
   co_announce?: boolean;
   num_tabler_passes?: number;
   tabler_open_days?: number;
+  students_only_tablers?: boolean;
   /** Confirms a save that releases claimed tabler passes. */
   confirm_release_tablers?: boolean;
   lottery_enabled?: boolean;
@@ -760,6 +765,8 @@ export interface ShowResponse {
   tabler_open_days: number;
   /** When tabler passes open to all Staffers, not only Publicity (UTC). */
   tabler_open_to_all_at: string | null;
+  /** Whether only students can hold the tabler passes. */
+  students_only_tablers: boolean;
   tablers: Tabler[];
   promotions_contacts: PromotionsContact[];
   guest_list_requirements: GuestListRequirements;

@@ -114,6 +114,7 @@ class ShowService:
                 auto_close=show_data.auto_close,
                 co_announce=show_data.co_announce,
                 tabler_open_days=show_data.tabler_open_days,
+                students_only_tablers=show_data.students_only_tablers,
                 lottery_enabled=show_data.lottery_enabled,
                 lottery_window_hours=show_data.lottery_window_hours,
                 dj_preassign_prohibition_days=show_data.dj_preassign_prohibition_days,
@@ -273,6 +274,8 @@ class ShowService:
                 show.co_announce = show_data.co_announce
             if show_data.tabler_open_days is not None:
                 show.tabler_open_days = show_data.tabler_open_days
+            if show_data.students_only_tablers is not None:
+                show.students_only_tablers = show_data.students_only_tablers
             if "lottery_enabled" in show_data.model_fields_set:
                 show.lottery_enabled = show_data.lottery_enabled
             if "lottery_window_hours" in show_data.model_fields_set:

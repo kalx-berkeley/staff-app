@@ -226,6 +226,24 @@ claim when `can_claim_tabler_passes`, or when `can_claim_staff_passes` and
 `tabler_open_to_all_at` has passed; `tabler_service.can_claim` is the backend
 check behind `POST /api/shows/{id}/tabler-passes/claim`.
 
+## Students-only tablers
+
+Added 2026-12-11. Some venues need the people at the KALX table to be
+students, so a co-announce show can keep its tabler passes for students.
+
+| # | Question | Decision |
+|---|---|---|
+| 35 | The setting | One yes/no per show, `shows.students_only_tablers` (Boolean, not null, server default false), off by default. The form shows it (as "Tablers must be students") only when Co-Announce is checked and the show has at least one tabler pass. Turning off Co-Announce, or ending up with no tabler passes, resets it to off. Asking for it on a show that isn't co-announce, or that has no tabler passes, is a 422. |
+| 36 | Who's a student | Someone whose Airtable "Status" includes exactly `Student` (`auth.is_student`). The sync already stores every Status value in `staff_statuses`. |
+| 37 | Publicity claiming | Non-students can't. The staff show page disables the claim button and says "Tabler passes for this show are for students only." The backend refuses with a 403 (`tabler_service.can_claim`). |
+| 38 | Once open to all Staffers | The rule still applies. Opening to all only lets Staffers outside Publicity claim, and they still have to be students. |
+| 39 | Promotions assigning | A hard block (`tabler_service.claim` refuses with a 400). The picker marks non-students "(not a student)" (`is_student` in `GET /api/shows/staff-pass-claimants`). |
+| 40 | Turning it on | Tabler passes held by non-students are released. They go in the same 409 as decision 4 and need `confirm_release_tablers`. The passes stay tabler passes. Each person gets an email saying the passes are now for students only, and an audit log `pass_released` entry with `reason: "students_only"`. |
+| 41 | Losing "Student" later | They keep their pass. The rule is checked only when a pass is claimed or assigned, and when the setting is turned on. |
+| 42 | Venue or promoter default | None. It's set per show. |
+| 43 | Where it shows | "🎓 Students only." in the "KALX Co-Announce Table" section of the staff and promotions show pages, and a line in the "you have a tabler pass" email. Not on the staff show list. `/api/users/me` returns `is_student`. |
+| 44 | Shipping | No feature flag. |
+
 ## Out of scope
 
 - Legacy import.

@@ -58,6 +58,11 @@ export interface UserResponse {
    */
   can_claim_tabler_passes?: boolean;
   /**
+   * Whether the user's Airtable Status includes "Student", so they can hold a
+   * tabler pass on a students-only co-announce show.
+   */
+  is_student?: boolean;
+  /**
    * Whether the signed-in user is a site admin, who can use all of KALX Staff
    * Admin. Describes the real user, not anyone they're impersonating.
    */

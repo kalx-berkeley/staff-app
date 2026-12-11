@@ -13,6 +13,8 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 PAID_STAFF_STATUS = "Paid Staff"
+# The Airtable "Status" value that marks a student, for students-only tabler passes
+STUDENT_STATUS = "Student"
 # Values of Airtable's "Lifecycle" field (Staff.lifecycle). A Recruit has
 # finished recruitment and is in their first 3 months (probation); a Staffer has
 # completed them. Recruits can use everything Staffers can, except claiming
@@ -130,6 +132,11 @@ def _staff_departments(staff: Staff) -> set[str]:
 def is_current_staff(staff: Staff | None) -> bool:
     """Return True if *staff* is a Recruit or a Staffer."""
     return staff is not None and staff.lifecycle in CURRENT_LIFECYCLES
+
+
+def is_student(staff: Staff | None) -> bool:
+    """Return True if *staff*'s Airtable "Status" includes "Student"."""
+    return staff is not None and STUDENT_STATUS in _staff_statuses(staff)
 
 
 def is_staffer(staff: Staff | None) -> bool:

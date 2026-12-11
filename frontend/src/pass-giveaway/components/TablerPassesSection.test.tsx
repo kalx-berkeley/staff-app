@@ -309,4 +309,63 @@ describe('TablerPassesSection', () => {
       expect(screen.queryByText(/open to all active staff/i)).not.toBeInTheDocument();
     });
   });
+
+  describe('students only', () => {
+    const studentsOnly = { students_only_tablers: true };
+
+    it('labels the section and disables the claim button for non-students', async () => {
+      await renderAndSettle(
+        <TablerPassesSection
+          show={makeShow([tablerPass({ id: 11 })], studentsOnly)}
+          mode="staff"
+          myEmail="penny@kalx.test"
+          canClaim
+          onChanged={vi.fn()}
+        />,
+      );
+      expect(screen.getByText('🎓 Students only.')).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: /claim a tabler pass/i })).toBeDisabled();
+      expect(
+        screen.getByText('Tabler passes for this show are for students only.'),
+      ).toBeInTheDocument();
+    });
+
+    it('lets students claim', async () => {
+      await renderAndSettle(
+        <TablerPassesSection
+          show={makeShow([tablerPass({ id: 11 })], studentsOnly)}
+          mode="staff"
+          myEmail="stella@kalx.test"
+          canClaim
+          isStudent
+          onChanged={vi.fn()}
+        />,
+      );
+      expect(screen.getByRole('button', { name: /claim a tabler pass/i })).toBeEnabled();
+    });
+
+    it("marks non-students in the picker and doesn't assign them", async () => {
+      vi.mocked(showsAPI.listStaffPassClaimants).mockResolvedValue([
+        { id: 8, name: 'Sam Staff', email: 'sam@kalx.test', is_student: false },
+        { id: 9, name: 'Stella', email: 'stella@kalx.test', is_student: true },
+      ]);
+      await renderAndSettle(
+        <TablerPassesSection
+          show={makeShow([tablerPass({ id: 11 })], studentsOnly)}
+          mode="promotions"
+          myEmail="pat@kalx.test"
+          onChanged={vi.fn()}
+        />,
+      );
+      const input = screen.getByLabelText(/give a tabler pass to/i);
+      fireEvent.focus(input);
+      await waitFor(() => expect(showsAPI.listStaffPassClaimants).toHaveBeenCalled());
+      fireEvent.change(input, { target: { value: 's' } });
+      expect(await screen.findByText(/Sam Staff \(not a student\)/)).toBeInTheDocument();
+      fireEvent.change(input, { target: { value: 'sam@kalx.test' } });
+      fireEvent.keyDown(input, { key: 'Enter' });
+      expect(await screen.findByText(/Sam Staff isn't a student/)).toBeInTheDocument();
+      expect(passesAPI.assignTablerPass).not.toHaveBeenCalled();
+    });
+  });
 });

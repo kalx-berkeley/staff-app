@@ -266,6 +266,7 @@ describe('ShowForm', () => {
         available_tabler_count: 0,
         tabler_open_days: 7,
         tabler_open_to_all_at: null,
+        students_only_tablers: false,
         tablers: [],
         promotions_contacts: [],
         guest_list_requirements: { requires_phone_number: false, email_address_requirement: 'none', requires_email_address: false, staff_guest_requires_name: false },
@@ -1303,6 +1304,37 @@ describe('ShowForm', () => {
         5,
         expect.objectContaining({ num_tabler_passes: 0, confirm_release_tablers: true }),
       );
+    });
+
+    it('turns on students-only tablers and says it releases non-students', async () => {
+      vi.mocked(showsAPI.get).mockResolvedValue(coAnnounceShow({ students_only_tablers: false }));
+      vi.mocked(showsAPI.update).mockResolvedValue(coAnnounceShow({ students_only_tablers: true }));
+      renderShowForm('/promotions/shows/5/edit');
+      await waitFor(() => expect(screen.queryByText('Loading...')).not.toBeInTheDocument());
+
+      const checkbox = screen.getByRole('checkbox', { name: /tablers must be students/i });
+      expect(checkbox).not.toBeChecked();
+      fireEvent.click(checkbox);
+      expect(
+        screen.getByText(/saving releases any held by someone who isn't a student/i),
+      ).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: /update show/i }));
+      await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/promotions/shows'));
+      expect(showsAPI.update).toHaveBeenLastCalledWith(
+        5,
+        expect.objectContaining({ students_only_tablers: true }),
+      );
+    });
+
+    it('hides students-only tablers without tabler passes', async () => {
+      vi.mocked(showsAPI.get).mockResolvedValue(coAnnounceShow({ students_only_tablers: true }));
+      renderShowForm('/promotions/shows/5/edit');
+      await waitFor(() => expect(screen.queryByText('Loading...')).not.toBeInTheDocument());
+      expect(screen.getByRole('checkbox', { name: /tablers must be students/i })).toBeChecked();
+      fireEvent.change(screen.getByLabelText(/tabler passes/i), { target: { value: '0' } });
+      expect(
+        screen.queryByRole('checkbox', { name: /tablers must be students/i }),
+      ).not.toBeInTheDocument();
     });
 
     it('saves the days before the close that tabler passes open to all staff', async () => {

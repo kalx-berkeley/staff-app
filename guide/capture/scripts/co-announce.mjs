@@ -11,5 +11,6 @@ export default {
     await s.check(page.getByLabel('Co-Announce'));
     await s.highlight(page.getByLabel(/Tabler Passes/i).locator('..'), 2000);
     await s.highlight(page.locator('#tabler_open_days').locator('..'), 2000);
+    await s.highlight(page.getByLabel('Tablers must be students').locator('../..'), 2000);
   },
 };

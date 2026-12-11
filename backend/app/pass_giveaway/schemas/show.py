@@ -177,6 +177,13 @@ class ShowCreate(BaseModel):
             " when the close is nearer)"
         ),
     )
+    students_only_tablers: bool = Field(
+        False,
+        description=(
+            'Only students (Airtable Status "Student") can hold the tabler passes'
+            " (co-announce shows with tabler passes only)"
+        ),
+    )
     lottery_enabled: bool = Field(
         False, description="Enable lottery for staff claims and DJ pre-assignments"
     )
@@ -223,6 +230,8 @@ class ShowCreate(BaseModel):
         if tablers and not self.co_announce:
             raise ValueError("Only co-announce shows have tabler passes")
         if not self.co_announce:
+            if self.students_only_tablers:
+                raise ValueError("Only co-announce shows have tabler passes")
             return self
         if self.num_tabler_passes is None:
             # The default of 2, but no more than the show has staff passes
@@ -246,6 +255,8 @@ class ShowCreate(BaseModel):
                 "There aren't enough staff passes for the tabler passes and the staff"
                 " winners you entered"
             )
+        if self.students_only_tablers and not tablers:
+            raise ValueError("Only shows with tabler passes can be students only")
         return self
 
     @model_validator(mode="after")
@@ -347,6 +358,7 @@ class ShowSplitCreate(ShowCreate):
             | {
                 "staff_pass_adjustment": -self.num_pass_pairs,
                 "num_tabler_passes": 0,
+                "students_only_tablers": False,
                 "staff_winners": [],
             }
         )
@@ -464,6 +476,14 @@ class ShowUpdate(BaseModel):
             "Days before the planned close that the tabler passes open to all Staffers,"
             " not only Publicity (co-announce shows). Limited to the days until"
             " the close, checked only when it or the close changes"
+        ),
+    )
+    students_only_tablers: bool | None = Field(
+        None,
+        description=(
+            'Only students (Airtable Status "Student") can hold the tabler passes'
+            " (co-announce shows with tabler passes only). Turning it on releases"
+            " tabler passes held by others, which needs confirm_release_tablers"
         ),
     )
     confirm_release_tablers: bool = Field(
@@ -652,6 +672,9 @@ class ShowResponse(BaseModel):
         default=0, description="Number of unclaimed tabler passes"
     )
     tabler_open_days: int = 7
+    students_only_tablers: bool = Field(
+        default=False, description="Whether only students can hold the tabler passes"
+    )
     tabler_open_to_all_at: UtcDatetime | None = Field(
         default=None,
         description=(

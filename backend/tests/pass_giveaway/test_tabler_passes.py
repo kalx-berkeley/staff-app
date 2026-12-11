@@ -15,6 +15,7 @@ from app.models.show import Show
 from app.models.staff import Staff
 from app.models.staff_department import StaffDepartment
 from app.models.staff_pass_alternate import StaffPassAlternate
+from app.models.staff_status import StaffStatus
 from app.models.venue import Venue
 from app.models.workform_department import DepartmentHead
 from app.pass_giveaway.services.show_service import ShowService
@@ -806,3 +807,221 @@ def test_deleting_show_tells_tablers(client, db, promo, venue, pub):
     assert resp.status_code == 204
     to_pub = [c for c in send.call_args_list if c.kwargs["to_email"] == pub.email]
     assert to_pub and "tabler pass" in to_pub[0].kwargs["body_text"]
+
+
+# ── Students-only tabler passes ───────────────────────────────────────────────
+
+
+def _make_student(db: Session, name: str, department: str | None = None) -> Staff:
+    staff = _make_staff(db, name, department)
+    db.add(StaffStatus(staff_id=staff.id, status="Student"))
+    db.commit()
+    db.refresh(staff)
+    return staff
+
+
+@pytest.fixture
+def pub_student(db: Session):
+    return _make_student(db, "Stella", "Publicity")
+
+
+@pytest.fixture
+def plain_student(db: Session):
+    return _make_student(db, "Theo")
+
+
+def _students_only_show(client, db, promo, venue, **overrides) -> dict:
+    data = _create(client, promo, venue, students_only_tablers=True, **overrides)
+    _publish(db, data["id"])
+    return data
+
+
+def test_setting_defaults_to_off(client, promo, venue):
+    assert _create(client, promo, venue)["students_only_tablers"] is False
+
+
+def test_setting_needs_co_announce(client, promo, venue):
+    resp = client.post(
+        "/api/shows",
+        json={
+            "event_name": "No Table",
+            "venue_id": venue.id,
+            "show_date": "2099-01-01",
+            "age_restriction": "all_ages",
+            "wheelchair_accessible": "yes",
+            "num_pass_pairs": 3,
+            "students_only_tablers": True,
+        },
+        headers=_h(promo),
+    )
+    assert resp.status_code == 422
+
+
+def test_setting_needs_tabler_passes(client, promo, venue):
+    resp = client.post(
+        "/api/shows",
+        json={
+            "event_name": "No Tablers",
+            "venue_id": venue.id,
+            "show_date": "2099-01-01",
+            "show_time": "20:00:00",
+            "age_restriction": "all_ages",
+            "wheelchair_accessible": "yes",
+            "num_pass_pairs": 3,
+            "co_announce": True,
+            "num_tabler_passes": 0,
+            "planned_close_date": "2098-12-20",
+            "planned_close_time": "12:00:00",
+            "students_only_tablers": True,
+        },
+        headers=_h(promo),
+    )
+    assert resp.status_code == 422
+
+
+def test_turning_off_co_announce_resets_setting(client, db, promo, venue):
+    data = _students_only_show(client, db, promo, venue)
+    resp = _update(client, promo, data["id"], co_announce=False)
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["students_only_tablers"] is False
+
+
+def test_lowering_tabler_passes_to_zero_resets_setting(client, db, promo, venue):
+    data = _students_only_show(client, db, promo, venue)
+    resp = _update(client, promo, data["id"], num_tabler_passes=0)
+    assert resp.status_code == 200, resp.text
+    assert resp.json()["students_only_tablers"] is False
+
+
+def test_turning_on_with_no_tabler_passes_is_refused(client, db, promo, venue):
+    data = _create(client, promo, venue, num_tabler_passes=0)
+    resp = _update(client, promo, data["id"], students_only_tablers=True)
+    assert resp.status_code == 422
+
+
+# ── Claiming and assigning ────────────────────────────────────────────────────
+
+
+def test_student_in_publicity_claims(client, db, promo, venue, pub_student):
+    data = _students_only_show(client, db, promo, venue)
+    resp = _claim_tabler(client, data["id"], pub_student)
+    assert resp.status_code == 200, resp.text
+
+
+def test_non_student_in_publicity_cant_claim(client, db, promo, venue, pub):
+    data = _students_only_show(client, db, promo, venue)
+    resp = _claim_tabler(client, data["id"], pub)
+    assert resp.status_code == 403
+    assert resp.json()["detail"] == "Tabler passes for this show are for students only"
+
+
+def test_rule_holds_once_open_to_all(client, db, promo, venue, plain_student):
+    # Opened to all Staffers right away
+    data = _students_only_show(client, db, promo, venue, tabler_open_days=20)
+    non_student = _make_staff(db, "Nina")
+    assert _claim_tabler(client, data["id"], non_student).status_code == 403
+    assert _claim_tabler(client, data["id"], plain_student).status_code == 200
+
+
+def test_promotions_cant_assign_non_student(client, db, promo, venue, pub):
+    data = _students_only_show(client, db, promo, venue)
+    resp = client.post(
+        f"/api/shows/{data['id']}/tabler-passes/assign",
+        json={"staff_id": pub.id},
+        headers=_h(promo),
+    )
+    assert resp.status_code == 400
+    assert "Penny isn't a student" in resp.json()["detail"]
+
+
+def test_assigned_email_says_students_only(client, db, promo, venue, plain_student):
+    data = _students_only_show(client, db, promo, venue)
+    with patch(SEND_EMAIL) as send:
+        resp = client.post(
+            f"/api/shows/{data['id']}/tabler-passes/assign",
+            json={"staff_id": plain_student.id},
+            headers=_h(promo),
+        )
+    assert resp.status_code == 200, resp.text
+    assert "for students only" in str(send.call_args.kwargs)
+
+
+def test_claimants_list_marks_students(client, db, promo, pub, plain_student):
+    resp = client.get(
+        "/api/shows/staff-pass-claimants?include_recruits=true", headers=_h(promo)
+    )
+    by_name = {s["name"]: s["is_student"] for s in resp.json()}
+    assert by_name["Theo"] is True
+    assert by_name["Penny"] is False
+
+
+def test_me_says_whether_student(client, pub, pub_student):
+    assert client.get("/api/users/me", headers=_h(pub)).json()["is_student"] is False
+    me = client.get("/api/users/me", headers=_h(pub_student)).json()
+    assert me["is_student"] is True
+
+
+# ── Turning it on ─────────────────────────────────────────────────────────────
+
+
+def test_turning_on_releases_non_students_after_confirmation(
+    client, db, promo, venue, pub, pub_student
+):
+    data = _create(client, promo, venue)
+    _publish(db, data["id"])
+    _claim_tabler(client, data["id"], pub)
+    _claim_tabler(client, data["id"], pub_student)
+
+    resp = _update(client, promo, data["id"], students_only_tablers=True)
+    assert resp.status_code == 409
+    assert resp.json()["detail"]["tablers"] == ["Penny"]
+
+    with patch(SEND_EMAIL) as send:
+        resp = _update(
+            client,
+            promo,
+            data["id"],
+            students_only_tablers=True,
+            confirm_release_tablers=True,
+        )
+    assert resp.status_code == 200, resp.text
+    body = resp.json()
+    assert body["students_only_tablers"] is True
+    assert [t["staff_name"] for t in body["tablers"]] == ["Stella"]
+    # The released pass stays a tabler pass
+    assert body["num_tabler_passes"] == 2
+    assert body["available_tabler_count"] == 1
+    [call] = send.call_args_list
+    assert call.kwargs["to_email"] == pub.email
+    assert "now for students only" in str(call.kwargs)
+
+    db.expire_all()
+    [entry] = [
+        e
+        for e in db.query(AuditLog).filter(AuditLog.event_type == "pass_released").all()
+        if e.details.get("reason") == "students_only"
+    ]
+    assert entry.details["released_staff_id"] == pub.id
+
+
+def test_turning_on_with_only_students_needs_no_confirmation(
+    client, db, promo, venue, pub_student
+):
+    data = _create(client, promo, venue)
+    _publish(db, data["id"])
+    _claim_tabler(client, data["id"], pub_student)
+    resp = _update(client, promo, data["id"], students_only_tablers=True)
+    assert resp.status_code == 200, resp.text
+
+
+def test_losing_student_status_keeps_the_pass(client, db, promo, venue, pub_student):
+    data = _students_only_show(client, db, promo, venue)
+    _claim_tabler(client, data["id"], pub_student)
+    db.query(StaffStatus).filter(StaffStatus.staff_id == pub_student.id).delete()
+    db.commit()
+    # Other edits don't release it
+    resp = _update(client, promo, data["id"], event_name="Renamed")
+    assert resp.status_code == 200, resp.text
+    db.expire_all()
+    held = db.query(Pass).filter(Pass.staff_id == pub_student.id).one()
+    assert held.status == "claimed"

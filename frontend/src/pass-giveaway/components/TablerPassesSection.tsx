@@ -18,6 +18,8 @@ interface TablerPassesSectionProps {
   canClaim?: boolean;
   /** Whether the user is a Staffer, who can claim once tabler passes open to all (staff mode). */
   canClaimWhenOpenToAll?: boolean;
+  /** Whether the user's Airtable Status includes "Student" (staff mode). */
+  isStudent?: boolean;
   /** Whether the user is a site admin, who can release anyone's tabler pass (staff mode). */
   canReleaseAny?: boolean;
   /** Why the user can't claim one right now, e.g. they hold a staff pass (staff mode). */
@@ -34,6 +36,8 @@ const OPENS_FORMAT = {
   hour: 'numeric',
   minute: '2-digit',
 } as const;
+
+export const STUDENTS_ONLY_MESSAGE = 'Tabler passes for this show are for students only.';
 
 const errorText = (err: unknown, fallback: string): string => {
   const detail = (err as APIError)?.detail;
@@ -53,6 +57,7 @@ const TablerPassesSection = ({
   myEmail,
   canClaim = false,
   canClaimWhenOpenToAll = false,
+  isStudent = false,
   canReleaseAny = false,
   blockedReason = null,
   onChanged,
@@ -78,6 +83,8 @@ const TablerPassesSection = ({
     show.tabler_open_to_all_at && show.tabler_open_days > 0 ? show.tabler_open_to_all_at : null;
   const openToAll = opensToAllAt !== null && Date.now() >= parseInstant(opensToAllAt).getTime();
   const canClaimNow = canClaim || (canClaimWhenOpenToAll && openToAll);
+  const studentsOnly = show.students_only_tablers;
+  const notAllowedAsNonStudent = studentsOnly && !isStudent;
 
   const run = async (action: () => Promise<unknown>, fallback: string) => {
     setBusy(true);
@@ -117,6 +124,10 @@ const TablerPassesSection = ({
       setActionError('Pick a current staff member from the list');
       return;
     }
+    if (studentsOnly && !staff.is_student) {
+      setActionError(`${staff.name ?? staff.email} isn't a student. ${STUDENTS_ONLY_MESSAGE}`);
+      return;
+    }
     run(async () => {
       const assigned = await passesAPI.assignTablerPass(show.id, staff.id);
       setAssignInput('');
@@ -135,6 +146,15 @@ const TablerPassesSection = ({
         {tablerPasses.length === 1 ? '' : 'es'} claimed)
         <Tooltip text="Tabler passes are staff passes set aside for Publicity members who sit at the KALX table at this show, hand out swag and promote KALX. They're first come, first served, with no +1 guest and no alternate list." />
       </h3>
+
+      {studentsOnly && (
+        <p className="tabler-students-only">
+          <strong>🎓 Students only.</strong>{' '}
+          <span className="field-hint">
+            Only staff whose Airtable Status includes Student can hold these tabler passes.
+          </span>
+        </p>
+      )}
 
       {claimed.length > 0 ? (
         <ul className="tabler-list" style={{ margin: '0 0 0.75rem', paddingLeft: '1.25rem' }}>
@@ -177,7 +197,14 @@ const TablerPassesSection = ({
 
       {mode === 'staff' && isOpen && !myPass && (
         canClaimNow ? (
-          blockedReason ? (
+          notAllowedAsNonStudent ? (
+            <>
+              <button className="btn-small btn-primary" disabled>
+                Claim a tabler pass
+              </button>
+              <p className="field-hint">{STUDENTS_ONLY_MESSAGE}</p>
+            </>
+          ) : blockedReason ? (
             <p className="field-hint">{blockedReason}</p>
           ) : openCount > 0 ? (
             <button
@@ -212,13 +239,22 @@ const TablerPassesSection = ({
               value={assignInput}
               onChange={setAssignInput}
               onSubmit={assign}
-              options={staffList ?? []}
+              options={
+                studentsOnly
+                  ? (staffList ?? []).map((s) => ({
+                      ...s,
+                      name: s.is_student ? s.name : `${s.name ?? s.email} (not a student)`,
+                    }))
+                  : staffList ?? []
+              }
               placeholder="Staff name or email"
               disabled={busy}
             />
           </div>
           <span className="field-hint" style={{ display: 'block', marginTop: '0.25rem' }}>
-            Any current staff member. They'll get an email.
+            {studentsOnly
+              ? "Any current staff member who's a student. They'll get an email."
+              : "Any current staff member. They'll get an email."}
           </span>
         </div>
       )}

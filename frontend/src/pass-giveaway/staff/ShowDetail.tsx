@@ -1082,6 +1082,7 @@ const ShowDetail = () => {
           myEmail={myEmail}
           canClaim={user?.can_claim_tabler_passes ?? false}
           canClaimWhenOpenToAll={user?.can_claim_staff_passes ?? false}
+          isStudent={user?.is_student ?? false}
           canReleaseAny={user?.is_site_admin ?? false}
           blockedReason={
             holdsStaffPass

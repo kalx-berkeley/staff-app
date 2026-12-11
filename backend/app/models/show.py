@@ -78,6 +78,11 @@ class Show(Base):
     # How many days before the planned close the tabler passes open to all
     # Staffers, not only Publicity. Ignored when co_announce is off.
     tabler_open_days = Column(Integer, nullable=False, default=7, server_default=text("7"))
+    # Whether only students (Airtable Status "Student") can hold the tabler
+    # passes. Always False when co_announce is off.
+    students_only_tablers = Column(
+        Boolean, nullable=False, default=False, server_default=false()
+    )
     lottery_enabled = Column(Boolean, nullable=False, default=False, server_default=false())
     lottery_window_hours = Column(
         Integer, nullable=False, default=24, server_default=text("24")

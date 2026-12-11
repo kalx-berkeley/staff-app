@@ -5,7 +5,7 @@ from datetime import date, time
 from typing import Literal
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, status
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, selectinload
 from pydantic import BaseModel, Field
 
 from app.common.routers.users import determine_user_role
@@ -59,6 +59,7 @@ from app.auth import (
     check_dj_giveaway_access,
     _get_promotions_staff_by_email,
     get_staff_member,
+    is_student,
 )
 from app.models.staff import Staff
 from app.models.show import Show
@@ -483,6 +484,7 @@ def _build_show_response(
         "num_tabler_passes": show.num_tabler_passes,
         "available_tabler_count": available_tabler_count,
         "tabler_open_days": show.tabler_open_days,
+        "students_only_tablers": show.students_only_tablers,
         "tabler_open_to_all_at": tabler_service.open_to_all_at(show),
         "tablers": tablers,
         "promotions_contacts": _build_promotions_contacts(show),
@@ -938,8 +940,17 @@ def list_staff_pass_claimants(
     status_filter = (
         current_staff_filter() if include_recruits else Staff.lifecycle == STAFFER
     )
-    staff_members = db.query(Staff).filter(status_filter).order_by(Staff.name).all()
-    return [{"id": s.id, "name": s.name, "email": s.email} for s in staff_members]
+    staff_members = (
+        db.query(Staff)
+        .options(selectinload(Staff.statuses))
+        .filter(status_filter)
+        .order_by(Staff.name)
+        .all()
+    )
+    return [
+        {"id": s.id, "name": s.name, "email": s.email, "is_student": is_student(s)}
+        for s in staff_members
+    ]
 
 
 @router.get("/my-age-checks", response_model=dict[int, age_check.AgeCheck])
@@ -1188,6 +1199,50 @@ def _check_tabler_open_days(
         raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, detail=error)
 
 
+def _check_students_only_tablers(
+    existing: Show,
+    show_data: ShowUpdate,
+    co_announce: bool,
+    tabler_target: int | None,
+) -> bool:
+    """
+    Check the save's students-only tabler setting, and reset it when the show
+    stops being co-announce.
+
+    :returns: Whether this save turns students only on, which releases the
+        tabler passes held by non-students.
+    """
+    if not co_announce:
+        if show_data.students_only_tablers:
+            raise HTTPException(
+                status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+                detail="Only co-announce shows have tabler passes",
+            )
+        if existing.students_only_tablers:
+            show_data.students_only_tablers = False
+        return False
+    tablers = existing.num_tabler_passes if tabler_target is None else tabler_target
+    if show_data.students_only_tablers and tablers == 0:
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_CONTENT,
+            detail="Only shows with tabler passes can be students only",
+        )
+    return bool(show_data.students_only_tablers) and not existing.students_only_tablers
+
+
+def _release_non_student_tablers(db: Session, show: Show, actor_email: str) -> None:
+    """Release, audit and email the non-students holding tabler passes."""
+    released = tabler_service.release_non_students(db, show)
+    if not released:
+        return
+    db.commit()
+    tabler_service.log_count_lowered(
+        db, released, show, actor_email, reason="students_only"
+    )
+    tabler_service.email_students_only(db, released, show)
+    db.refresh(show)
+
+
 @router.put("/{show_id}", response_model=ShowResponse)
 def update_show(
     show_id: int,
@@ -1285,8 +1340,14 @@ def update_show(
     tabler_plan = tabler_service.plan(
         existing, merged_pairs + merged_adjustment, tabler_target
     )
-    if tabler_plan.lost and not show_data.confirm_release_tablers:
-        raise tabler_service.lost_tablers_conflict(tabler_plan.lost)
+    students_only_on = _check_students_only_tablers(
+        existing, show_data, merged_co_announce, tabler_target
+    )
+    non_students = (
+        tabler_service.non_students(existing, tabler_plan.lost) if students_only_on else []
+    )
+    if (tabler_plan.lost or non_students) and not show_data.confirm_release_tablers:
+        raise tabler_service.lost_tablers_conflict(tabler_plan.lost + non_students)
 
     claimants: list[Staff] = []
     if show_data.on_air_winners or show_data.staff_winners:
@@ -1339,6 +1400,7 @@ def update_show(
         "co_announce",
         "num_tabler_passes",
         "tabler_open_days",
+        "students_only_tablers",
     ]
     before = {f: str(getattr(existing, f)) for f in _tracked_fields}
 
@@ -1375,6 +1437,13 @@ def update_show(
         or tabler_target != sum(1 for p in show.passes if p.pass_type == "tabler")
     ):
         _apply_tabler_count(db, show, tabler_target, promotions.email)
+    if show.students_only_tablers and show.num_tabler_passes == 0:
+        # Students only means nothing without tabler passes
+        show.students_only_tablers = False
+        db.commit()
+        db.refresh(show)
+    if students_only_on and show.students_only_tablers:
+        _release_non_student_tablers(db, show, promotions.email)
 
     entered_winners_service.enter(
         db,

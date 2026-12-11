@@ -274,6 +274,9 @@ const ShowForm = () => {
   const tablerPasses = coAnnounce ? Math.min(storedTablerPasses, totalStaffPasses) : 0;
   const tablerPassesLowered =
     coAnnounce && tablerPassesChosen && storedTablerPasses > totalStaffPasses;
+  // Only students can hold the tabler passes; only saved with tabler passes
+  const [studentsOnlyTablers, setStudentsOnlyTablers] = useState(false);
+  const [savedStudentsOnlyTablers, setSavedStudentsOnlyTablers] = useState(false);
   const [tablerConflict, setTablerConflict] = useState<{ tablers: string[]; publish: boolean } | null>(null);
   // Days before the close that tabler passes open to all Staffers. Limited
   // to the days until the close; the default follows the close until it's typed.
@@ -453,6 +456,8 @@ const ShowForm = () => {
             setTablerPasses(show.num_tabler_passes ?? 0);
           }
           setStoredTablerOpenDays(show.tabler_open_days ?? DEFAULT_TABLER_OPEN_DAYS);
+          setStudentsOnlyTablers(show.students_only_tablers ?? false);
+          setSavedStudentsOnlyTablers(show.students_only_tablers ?? false);
           setSavedTablerSettings({
             coAnnounce: show.co_announce ?? false,
             days: show.tabler_open_days ?? DEFAULT_TABLER_OPEN_DAYS,
@@ -828,6 +833,7 @@ const ShowForm = () => {
           co_announce: coAnnounce,
           num_tabler_passes: tablerPasses,
           tabler_open_days: coAnnounce ? tablerOpenDays : undefined,
+          students_only_tablers: tablerPasses > 0 && studentsOnlyTablers,
           lottery_enabled: lotteryEnabled,
           lottery_window_hours: parseInt(lotteryWindowHours) || 24,
           dj_preassign_prohibition_days: djPreassignProhibitionDays.trim()
@@ -869,6 +875,7 @@ const ShowForm = () => {
           co_announce: coAnnounce,
           num_tabler_passes: tablerPasses,
           tabler_open_days: coAnnounce ? tablerOpenDays : undefined,
+          students_only_tablers: tablerPasses > 0 && studentsOnlyTablers,
           lottery_enabled: lotteryEnabled,
           lottery_window_hours: parseInt(lotteryWindowHours) || 24,
           dj_preassign_prohibition_days: djPreassignProhibitionDays.trim()
@@ -1409,6 +1416,28 @@ const ShowForm = () => {
               {maxTablerOpenDays !== null &&
                 ` At most ${maxTablerOpenDays}, the days until the close.`}
             </span>
+            {tablerPasses > 0 && (
+              <div className="checkbox-group" style={{ marginTop: '0.75rem' }}>
+                <label>
+                  <input
+                    type="checkbox"
+                    checked={studentsOnlyTablers}
+                    onChange={(e) => setStudentsOnlyTablers(e.target.checked)}
+                    disabled={submitting}
+                  />
+                  Tablers must be students
+                </label>
+                <span className="field-hint" style={{ display: 'block', marginTop: '0.25rem' }}>
+                  Only staff whose Airtable Status includes Student can claim or be given these
+                  tabler passes.
+                  {isEditing &&
+                    studentsOnlyTablers &&
+                    !savedStudentsOnlyTablers &&
+                    claimedTablers > 0 &&
+                    ' Saving releases any held by someone who isn\'t a student, after you confirm.'}
+                </span>
+              </div>
+            )}
             {isEditing && tablerPasses < claimedTablers && (
               <span className="field-hint" style={{ display: 'block', marginTop: '0.25rem' }}>
                 {claimedTablers === 1
