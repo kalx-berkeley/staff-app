@@ -16,18 +16,22 @@ interface EligibilityChecklistProps {
   otherStaffId: number | null;
 }
 
-const REQUIREMENT_COUNT = 5;
 
 const REASONS: Record<NonNullable<PlaylistCheck['reason']>, string> = {
   specialty: 'Specialty Music Show or Talk & Info Show',
   too_short: 'Shorter than 90 minutes',
 };
 
-// A requirement's ✓ / ✗ / ?, with a text alternative so it doesn't rely on
-// the symbol or its color.
-const Mark = ({ met }: { met: boolean | null }) => {
-  const [symbol, label, kind] =
-    met === true ? ['✓', 'Met', 'met'] : met === false ? ['✗', 'Not met', 'unmet'] : ['?', "Can't check", 'unknown'];
+// A requirement's ✓ / ✗ / ? (or – when it isn't required yet), with a text
+// alternative so it doesn't rely on the symbol or its color.
+const Mark = ({ met, required = true }: { met: boolean | null; required?: boolean }) => {
+  const [symbol, label, kind] = !required
+    ? ['–', 'Not required yet', 'off']
+    : met === true
+      ? ['✓', 'Met', 'met']
+      : met === false
+        ? ['✗', 'Not met', 'unmet']
+        : ['?', "Can't check", 'unknown'];
   return (
     <span className={`eligibility-mark eligibility-mark-${kind}`} role="img" aria-label={label}>
       {symbol}
@@ -35,11 +39,22 @@ const Mark = ({ met }: { met: boolean | null }) => {
   );
 };
 
-const Requirement = ({ title, check, children }: { title: string; check: Check; children: ReactNode }) => (
-  <li className="eligibility-row">
+const Requirement = ({
+  title,
+  check,
+  required = true,
+  children,
+}: {
+  title: string;
+  check: Check;
+  // false for a requirement that isn't in use yet, which is greyed out
+  required?: boolean;
+  children: ReactNode;
+}) => (
+  <li className={`eligibility-row${required ? '' : ' eligibility-row-off'}`}>
     <details>
       <summary>
-        <Mark met={check.met} />
+        <Mark met={check.met} required={required} />
         <span className="eligibility-row-text">
           <span className="eligibility-row-title">{title}</span>
           <span className="eligibility-row-status">{check.summary}</span>
@@ -127,6 +142,7 @@ const MonthRow = ({ month, otherStaffId }: { month: MonthCheck; otherStaffId: nu
 const EligibilityChecklist = ({ eligibility: e, otherStaffId }: EligibilityChecklistProps) => {
   const previous = e.shift.playlists.filter((p) => p.quarter === 'previous');
   const current = e.shift.playlists.filter((p) => p.quarter === 'current');
+  const requirementCount = e.workforms.required ? 5 : 4;
   return (
     <div className="eligibility">
       <div className={`eligibility-summary ${e.eligible ? 'eligibility-summary-met' : 'eligibility-summary-unmet'}`}>
@@ -138,7 +154,7 @@ const EligibilityChecklist = ({ eligibility: e, otherStaffId }: EligibilityCheck
         ) : (
           <>
             <strong>
-              ❌ Not eligible yet: {e.unmet} of {REQUIREMENT_COUNT} requirements unmet
+              ❌ Not eligible yet: {e.unmet} of {requirementCount} requirements unmet
             </strong>
             {e.unavailable > 0 && (
               <div>
@@ -147,7 +163,7 @@ const EligibilityChecklist = ({ eligibility: e, otherStaffId }: EligibilityCheck
             )}
           </>
         )}
-        <div className="eligibility-note">{e.next_workform_note}</div>
+        {e.next_workform_note && <div className="eligibility-note">{e.next_workform_note}</div>}
       </div>
 
       <ul className="eligibility-rows">
@@ -196,7 +212,15 @@ const EligibilityChecklist = ({ eligibility: e, otherStaffId }: EligibilityCheck
         <Requirement
           title={`Workforms: ${formatHours(e.workforms.required_hours)} h a month`}
           check={e.workforms}
+          required={e.workforms.required}
         >
+          {!e.workforms.required && (
+            <p>
+              <strong>Not in use yet.</strong> This requirement starts once KALX Workforms is the
+              official way to submit workforms. Until then it doesn’t count toward subbing DJ
+              shifts.
+            </p>
+          )}
           <p>
             Each of the last 3 complete months needs at least{' '}
             {formatHours(e.workforms.required_hours)} hours on your workform. For the older two months,

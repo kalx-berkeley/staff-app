@@ -211,8 +211,12 @@ directory. `specialty_show_spinitron_shows` belongs to the pass giveaway.
     in common: per department, the hours, decision and whether it was
     submitted; whether the month overlaps a leave; the workform status; and
     whether it was late.
-  - If a provider isn't registered, the directory shows that requirement as
-    "unavailable". In tests it is always registered.
+  - If the specialty shows provider isn't registered, the directory shows the
+    shift requirement as "unavailable". The monthly hours provider is only
+    registered when KALX Workforms is on (`WORKFORMS_ENABLED`); without it the
+    workforms requirement is not required (`required: false`): it's left out
+    of eligibility and shown greyed out, and the profile's workforms section
+    is hidden. In tests both are registered.
 
 ### Directory (`app/directory/`)
 

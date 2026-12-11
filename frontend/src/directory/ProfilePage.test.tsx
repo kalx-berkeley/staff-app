@@ -69,6 +69,7 @@ const ELIGIBILITY: Eligibility = {
   workforms: {
     met: true,
     summary: 'Jul 6 h ✓, Aug 7 h ✓, Sep 6 h ✓',
+    required: true,
     required_hours: 6,
     months: [
       {
@@ -185,6 +186,36 @@ describe('ProfilePage', () => {
       'https://spinitron.com/KALX/pl/77/',
     );
     expect(within(shift).getByText('Specialty Music Show or Talk & Info Show')).toBeInTheDocument();
+  });
+
+  it('greys out the workforms requirement and hides workforms until KALX Workforms opens', async () => {
+    vi.mocked(directoryAPI.getProfile).mockResolvedValue(
+      profile({
+        eligibility: {
+          ...ELIGIBILITY,
+          next_workform_note: null,
+          workforms: {
+            met: null,
+            required: false,
+            summary: 'Not required until KALX Workforms opens',
+            required_hours: 6,
+            months: [],
+          },
+        },
+        workforms: null,
+      }),
+    );
+    await renderProfile('/directory/me');
+
+    expect(
+      await screen.findByText(/Not eligible yet: 1 of 4 requirements unmet/),
+    ).toBeInTheDocument();
+    const row = screen.getByText('Workforms: 6 h a month').closest('li')!;
+    expect(row).toHaveClass('eligibility-row-off');
+    expect(within(row).getByRole('img', { name: 'Not required yet' })).toBeInTheDocument();
+    expect(within(row).getByText('Not required until KALX Workforms opens')).toBeInTheDocument();
+    expect(screen.queryByText(/Keep reporting/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Workforms' })).not.toBeInTheDocument();
   });
 
   it("lets site admins see someone else's profile", async () => {

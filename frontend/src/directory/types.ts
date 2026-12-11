@@ -83,6 +83,8 @@ export interface MonthCheck {
 }
 
 export interface WorkformsCheck extends Check {
+  // false until KALX Workforms is turned on: left out of eligibility and shown greyed out
+  required: boolean;
   required_hours: number;
   months: MonthCheck[];
 }
@@ -100,7 +102,8 @@ export interface Eligibility {
   unmet: number;
   unavailable: number;
   eligible_until: string | null;
-  next_workform_note: string;
+  // null while the workforms requirement isn't in use
+  next_workform_note: string | null;
   sublist: Check;
   leave: LeaveCheck;
   shift: ShiftCheck;

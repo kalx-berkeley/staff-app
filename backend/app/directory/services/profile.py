@@ -186,9 +186,12 @@ def _workforms_check(db: Session, staff: Staff, today: date) -> WorkformsCheck:
     months = rules.workform_months(today)
     hours = profile_providers.monthly_hours(db, staff, months)
     if hours is None:
+        # KALX Workforms isn't turned on yet (it registers the provider), so
+        # the requirement doesn't apply
         return WorkformsCheck(
             met=None,
-            summary="Workforms aren't available",
+            required=False,
+            summary="Not required until KALX Workforms opens",
             required_hours=rules.REQUIRED_MONTHLY_HOURS,
         )
     checks = [rules.check_month(hours[m], most_recent=i == 0) for i, m in enumerate(months)]
@@ -257,7 +260,9 @@ def build_eligibility(
     shift, shifts = _shift_check(db, staff, today)
     workforms = _workforms_check(db, staff, today)
     quiz, quiz_rule = _quiz_check(db, staff, today)
-    checks = [sublist, leave, shift, workforms, quiz]
+    checks = [sublist, leave, shift, quiz]
+    if workforms.required:
+        checks.append(workforms)
     eligible = all(c.met for c in checks)
     return EligibilityResponse(
         eligible=eligible,
@@ -268,7 +273,9 @@ def build_eligibility(
             if eligible
             else None
         ),
-        next_workform_note=rules.next_workform_note(today),
+        next_workform_note=(
+            rules.next_workform_note(today) if workforms.required else None
+        ),
         sublist=sublist,
         leave=leave,
         shift=shift,

@@ -6239,6 +6239,19 @@ body.staging-active .directory-detail-close {
   background: var(--secondary-color);
 }
 
+.eligibility-mark-off {
+  background: #bbb;
+}
+
+/* A requirement that isn't in use yet (workforms, until KALX Workforms opens) */
+.eligibility-row-off summary {
+  opacity: 0.55;
+}
+
+.eligibility-row-off .eligibility-details {
+  color: #777;
+}
+
 .eligibility-details {
   padding: 0 0 1rem 2.25rem;
   font-size: 0.9rem;

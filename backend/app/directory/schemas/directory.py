@@ -99,6 +99,9 @@ class MonthCheckResponse(BaseModel):
 
 
 class WorkformsCheck(Check):
+    # False until KALX Workforms is turned on (WORKFORMS_ENABLED): the
+    # requirement is then left out of eligibility and shown greyed out
+    required: bool = True
     required_hours: float
     months: List[MonthCheckResponse] = []
 
@@ -118,7 +121,8 @@ class EligibilityResponse(BaseModel):
     unmet: int
     unavailable: int
     eligible_until: Optional[date] = None
-    next_workform_note: str
+    # None while the workforms requirement isn't in use
+    next_workform_note: Optional[str] = None
     sublist: Check
     leave: LeaveCheck
     shift: ShiftCheck

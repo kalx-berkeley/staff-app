@@ -10,6 +10,7 @@ from PIL import Image
 from sqlalchemy.orm import Session
 
 from app import config
+from app.common.services import profile_providers
 from app.directory.services import profile as profile_service
 from app.models.audit_log import AuditLog
 from app.models.dj_quiz_deadline import DjQuizDeadline
@@ -289,6 +290,23 @@ def test_shifts_not_yet_synced_are_unavailable(client: TestClient, db: Session, 
     ]
     assert elig["shift"]["met"] is None
     assert elig["unavailable"] == 1
+
+
+def test_workforms_arent_required_until_the_sub_site_is_on(
+    client: TestClient, db: Session, dj, monkeypatch
+):
+    # Without WORKFORMS_ENABLED, main.py doesn't register the hours provider
+    monkeypatch.setattr(profile_providers, "_monthly_hours_provider", None)
+    _make_eligible(db)
+    profile = client.get("/api/directory/me/profile", headers=_as("dj@example.com")).json()
+    elig = profile["eligibility"]
+    assert elig["workforms"]["required"] is False
+    assert elig["workforms"]["met"] is None
+    assert elig["eligible"] is True
+    assert elig["unmet"] == 0
+    assert elig["unavailable"] == 0
+    assert elig["next_workform_note"] is None
+    assert profile["workforms"] is None
 
 
 # --- Editing ---
