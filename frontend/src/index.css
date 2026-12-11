@@ -2643,8 +2643,8 @@ fieldset.radio-group legend {
 }
 
 .win-frequency-notice {
-  background: #e8f4f8;
-  border: 1px solid #b8d9e8;
+  background: #fff3cd;
+  border: 1px solid #ffc107;
   border-radius: 4px;
   padding: 0.4rem 0.75rem;
   margin-bottom: 0.5rem;

@@ -29,9 +29,9 @@ export default {
     const winner = tray.getByRole('button', { name: /^Line 2.*\(510\) 555-0177/ });
     await winner.waitFor();
     await s.highlight(winner, 1500);
-    await s.type(page.getByLabel('Winner Name *'), 'Dakota Reyes');
     await s.click(winner);
     await s.highlight(page.getByLabel('Winner Phone *'), 1200);
+    await s.type(page.getByLabel('Winner Name *'), 'Dakota Reyes');
     await s.click(page.getByRole('button', { name: 'Give Away', exact: true }));
     await page.getByText(/Pass pair given away/).waitFor();
     await s.highlight(page.getByText(/Pass pair given away/), 1500);

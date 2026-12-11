@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, fireEvent, waitFor, within } from '@testing-library/react';
+import { act, render, screen, fireEvent, waitFor, within } from '@testing-library/react';
 import PassGiveawayForm from './PassGiveawayForm';
 import { passesAPI, prohibitedCallersAPI, showsAPI, venuePassesAPI } from '../api';
 import type { PassResponse } from '../types';
@@ -439,6 +439,66 @@ describe('PassGiveawayForm', () => {
       );
     });
 
+    it('warns the DJ not to hang up before entering the phone number', () => {
+      render(
+        <PassGiveawayForm pass={mockPass} venueId={1} onSuccess={mockOnSuccess} winFrequencyDays={30} />
+      );
+      expect(screen.getByRole('note')).toHaveTextContent(
+        "Don't hang up until you've entered the caller's phone number."
+      );
+    });
+
+    it('has no warning when the venue has no limit', () => {
+      render(<PassGiveawayForm pass={mockPass} venueId={1} onSuccess={mockOnSuccess} />);
+      expect(screen.queryByRole('note')).not.toBeInTheDocument();
+    });
+
+    it('asks for the phone number before the name', () => {
+      render(
+        <PassGiveawayForm pass={mockPass} venueId={1} onSuccess={mockOnSuccess} winFrequencyDays={30} requiresEmail />
+      );
+      const phone = screen.getByLabelText(/winner phone/i);
+      const name = screen.getByLabelText(/winner name/i);
+      const email = screen.getByLabelText(/winner email/i);
+      expect(phone.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(name.compareDocumentPosition(email) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('checks the number as soon as the 10th digit is entered, without leaving the field', async () => {
+      vi.mocked(venuePassesAPI.checkWinner).mockResolvedValue({ eligible: true, reason: null });
+      render(
+        <PassGiveawayForm pass={mockPass} venueId={2} onSuccess={mockOnSuccess} winFrequencyDays={30} />
+      );
+      const phone = screen.getByLabelText(/winner phone/i);
+      fireEvent.change(phone, { target: { value: '510555010' } });
+      expect(venuePassesAPI.checkWinner).not.toHaveBeenCalled();
+      fireEvent.change(phone, { target: { value: '5105550100' } });
+      await waitFor(() => expect(venuePassesAPI.checkWinner).toHaveBeenCalledWith(2, '5105550100', 1));
+    });
+
+    it('ignores a check that finishes after the number was edited', async () => {
+      let finish: (value: Awaited<ReturnType<typeof venuePassesAPI.checkWinner>>) => void = () => {};
+      vi.mocked(venuePassesAPI.checkWinner).mockReturnValue(new Promise((resolve) => { finish = resolve; }));
+      render(
+        <PassGiveawayForm pass={mockPass} venueId={2} onSuccess={mockOnSuccess} winFrequencyDays={30} />
+      );
+      const phone = screen.getByLabelText(/winner phone/i);
+      fireEvent.change(phone, { target: { value: '5105550100' } });
+      // A digit deleted before the check comes back
+      fireEvent.change(phone, { target: { value: '510555010' } });
+      await act(async () => {
+        finish({
+          eligible: false,
+          last_win_show: 'Elmwood Show',
+          last_win_date: '2026-06-01',
+          last_win_venue: 'Elmwood',
+          days_since: 19,
+          required_days: 30,
+        });
+      });
+      expect(screen.queryByText(/already won passes to/i)).not.toBeInTheDocument();
+    });
+
     it('leaves the notice alone when the limit is the venue\'s own', () => {
       render(
         <PassGiveawayForm pass={mockPass} venueId={1} onSuccess={mockOnSuccess} winFrequencyDays={30} />
@@ -460,7 +520,6 @@ describe('PassGiveawayForm', () => {
       );
       const phone = screen.getByLabelText(/winner phone/i);
       fireEvent.change(phone, { target: { value: '5105550100' } });
-      fireEvent.blur(phone);
 
       const warning = await screen.findByText(/already won passes to/i);
       expect(warning).toHaveTextContent('already won passes to Elmwood Show at Elmwood (show date: 2026-06-01)');
@@ -481,7 +540,6 @@ describe('PassGiveawayForm', () => {
       );
       const phone = screen.getByLabelText(/winner phone/i);
       fireEvent.change(phone, { target: { value: '2128888888' } });
-      fireEvent.blur(phone);
 
       const warning = await screen.findByText(/already won passes to/i);
       expect(warning).toHaveTextContent(

@@ -55,11 +55,12 @@ const PassGiveawayForm = ({ pass, venueId, onSuccess, winFrequencyDays, winFrequ
     }
   };
 
-  // The number being checked, so a slow check of an earlier number is ignored
+  // The number in Winner Phone, so a slow check of an earlier number (or of
+  // a number the DJ has since edited) is ignored
   const checkingPhone = useRef('');
   const checkPhone = async (phone: string) => {
-    if (phone.length !== US_PHONE_DIGITS || !venueId) return;
     checkingPhone.current = phone;
+    if (phone.length !== US_PHONE_DIGITS || !venueId) return;
     try {
       const result = await venuePassesAPI.checkWinner(venueId, phone, pass.show_id);
       if (checkingPhone.current === phone) setWinEligibility(result);
@@ -68,7 +69,12 @@ const PassGiveawayForm = ({ pass, venueId, onSuccess, winFrequencyDays, winFrequ
     }
   };
 
-  const handlePhoneBlur = () => checkPhone(formData.recipient_phone);
+  // Checked as soon as the 10th digit is in, so the DJ knows whether the
+  // caller can win while they're still on the line
+  const handlePhoneChange = (phone: string) => {
+    handleInputChange('recipient_phone', phone);
+    void checkPhone(phone);
+  };
 
   // Caller ID (decision 18): the recent call Winner Phone was filled in
   // from. It's kept if the DJ then edits the number: that's the winner who
@@ -80,8 +86,7 @@ const PassGiveawayForm = ({ pass, venueId, onSuccess, winFrequencyDays, winFrequ
   const fillPhone = (call: CallerIdCall) => {
     if (!call.phone) return;
     setFilledFrom(call);
-    handleInputChange('recipient_phone', call.phone);
-    void checkPhone(call.phone);
+    handlePhoneChange(call.phone);
   };
 
   /** What the giveaway records about where the winner called from. */
@@ -175,11 +180,12 @@ const PassGiveawayForm = ({ pass, venueId, onSuccess, winFrequencyDays, winFrequ
       )}
 
       {winFrequencyDays && (
-        <p className="win-frequency-notice">
+        <p className="win-frequency-notice" role="note">
+          <strong>Don&apos;t hang up until you&apos;ve entered the caller&apos;s phone number.</strong>{' '}
           This venue limits winners to once every <strong>{winFrequencyDays} days</strong>
-          {winFrequencySharedWith.length > 0 && <> (shared with {joinNames(winFrequencySharedWith)})</>}. You
-          don&apos;t need to do anything — the system will automatically check the caller&apos;s
-          phone number against past winners when you enter it below.
+          {winFrequencySharedWith.length > 0 && <> (shared with {joinNames(winFrequencySharedWith)})</>}.
+          The number is checked against past winners as soon as you enter it, and that&apos;s when
+          you&apos;ll know whether this caller can win.
         </p>
       )}
 
@@ -189,19 +195,6 @@ const PassGiveawayForm = ({ pass, venueId, onSuccess, winFrequencyDays, winFrequ
         <fieldset className="giveaway-view-only-fieldset" disabled={viewOnly}>
           <fieldset className="giveaway-winner-fieldset">
             <legend>Caller won</legend>
-            <div className="form-group">
-              <label htmlFor="recipient_name">Winner Name *</label>
-              <input
-                type="text"
-                id="recipient_name"
-                value={formData.recipient_name}
-                onChange={(e) => handleInputChange('recipient_name', e.target.value)}
-                disabled={loading}
-                placeholder="Enter winner's name"
-                autoComplete="off"
-              />
-            </div>
-
             <RecentCallsTray
               venueId={venueId}
               showId={pass.show_id}
@@ -219,8 +212,7 @@ const PassGiveawayForm = ({ pass, venueId, onSuccess, winFrequencyDays, winFrequ
               <PhoneInput
                 id="recipient_phone"
                 value={formData.recipient_phone}
-                onChange={(phone) => handleInputChange('recipient_phone', phone)}
-                onBlur={handlePhoneBlur}
+                onChange={handlePhoneChange}
                 disabled={loading}
                 placeholder="Enter winner's phone number"
               />
@@ -245,6 +237,19 @@ const PassGiveawayForm = ({ pass, venueId, onSuccess, winFrequencyDays, winFrequ
                   </label>
                 </div>
               )}
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="recipient_name">Winner Name *</label>
+              <input
+                type="text"
+                id="recipient_name"
+                value={formData.recipient_name}
+                onChange={(e) => handleInputChange('recipient_name', e.target.value)}
+                disabled={loading}
+                placeholder="Enter winner's name"
+                autoComplete="off"
+              />
             </div>
 
             {requiresEmail && (
