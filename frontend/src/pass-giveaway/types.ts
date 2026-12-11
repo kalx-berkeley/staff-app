@@ -1077,6 +1077,27 @@ export interface CallerLinkPreview {
   already_linked: boolean;
 }
 
+/** An earlier win too close to a corrected one, under its corrected number. */
+export interface WinLimitConflict {
+  last_winner_name: string;
+  last_win_show: string;
+  last_win_date: string;
+  last_win_venue: string | null;
+  days_since_last_win: number;
+  required_days: number;
+  /** Whether it was under another number linked to the corrected one */
+  linked_number: boolean;
+}
+
+/** A win whose name or phone a promotions admin corrected. */
+export interface WinnerFixResult {
+  pass_id: number;
+  name: string;
+  phone: string;
+  show: string;
+  win_limit_conflict: WinLimitConflict | null;
+}
+
 export interface CommonCallerName {
   name: string;
   marked_by: string | null;

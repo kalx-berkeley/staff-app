@@ -17,6 +17,7 @@ from app.database import get_db
 from app.models.staff import Staff
 from app.pass_giveaway.guest_redaction import GuestRedactingRoute
 from app.pass_giveaway.services import linked_callers
+from app.pass_giveaway.services.pass_service import PassService
 
 router = APIRouter(
     prefix="/api/pass-giveaway/admin/callers",
@@ -105,6 +106,32 @@ class CommonName(BaseModel):
 
 class PairsResult(BaseModel):
     pairs: list[list[str]]
+
+
+class WinnerFix(BaseModel):
+    recipient_name: str = Field(min_length=1, max_length=100)
+    recipient_phone: str = Field(min_length=1, max_length=20)
+
+
+class WinLimitConflict(BaseModel):
+    """An earlier win too close to this one under the corrected number."""
+
+    last_winner_name: str
+    last_win_show: str
+    last_win_date: date
+    last_win_venue: Optional[str] = None
+    days_since_last_win: int
+    required_days: int
+    # Whether it was under another number linked to the corrected one
+    linked_number: bool
+
+
+class WinnerFixResult(BaseModel):
+    pass_id: int
+    name: str
+    phone: str
+    show: str
+    win_limit_conflict: Optional[WinLimitConflict] = None
 
 
 def _bad_request(e: Exception) -> HTTPException:
@@ -278,3 +305,41 @@ def unlink_caller(
         linked_callers.unlink_caller(db, caller_id, admin.email)
     except LookupError as e:
         raise _not_found(e)
+
+
+@router.patch("/wins/{pass_id}", response_model=WinnerFixResult)
+def fix_winner(
+    pass_id: int,
+    data: WinnerFix,
+    admin: Staff = Depends(get_site_or_promotions_admin),
+    db: Session = Depends(get_db),
+):
+    """
+    Correct a win's misspelled name or mistyped phone number, for a suggestion
+    that's a typo rather than one person's numbers (decisions 18 to 20). Any
+    win, whenever it was and whether or not its show is closed. A corrected
+    number is checked against the venue's win limit, which is reported but
+    doesn't stop the correction: the win already happened.
+    """
+    try:
+        winner = linked_callers.get_win(db, pass_id)
+    except LookupError as e:
+        raise _not_found(e)
+    conflict = None
+    if linked_callers.stored_phone(data.recipient_phone) != winner.recipient_phone:
+        conflict = PassService.find_win_frequency_conflict(
+            db, winner.show, data.recipient_phone, exclude_pass_id=pass_id
+        )
+    try:
+        winner = linked_callers.fix_winner(
+            db, winner, data.recipient_name, data.recipient_phone, admin.email, conflict
+        )
+    except ValueError as e:
+        raise _bad_request(e)
+    return {
+        "pass_id": winner.pass_id,
+        "name": winner.recipient_name,
+        "phone": winner.recipient_phone,
+        "show": winner.show.event_name,
+        "win_limit_conflict": conflict,
+    }

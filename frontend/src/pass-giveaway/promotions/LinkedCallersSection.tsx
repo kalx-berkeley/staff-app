@@ -1,12 +1,14 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useSearchParams } from 'react-router-dom';
 import { callersAPI } from '../api';
 import type {
   CallerLinkPreview,
   CallerPhone,
   CallerSuggestion,
+  CallerSuggestionWin,
   CommonCallerName,
   LinkedCaller,
+  WinnerFixResult,
 } from '../types';
 import type { APIError } from '../../common/types';
 import { formatCalendarDate, formatPacific } from '../../common/dateTime';
@@ -32,6 +34,33 @@ function PhoneLabel({ phone }: { phone: CallerPhone }) {
       {phone.last_won_at && <>, last {formatPacific(phone.last_won_at, DATE_ONLY)}</>}
     </>
   );
+}
+
+/** What was corrected, and the win limit it broke under the corrected number. */
+function FixedNotice({ fixed }: { fixed: WinnerFixResult }) {
+  const conflict = fixed.win_limit_conflict;
+  return (
+    <div className="success-message" role="status">
+      Fixed the winner of {fixed.show}: {fixed.name}, {formatPhone(fixed.phone)}.
+      {conflict && (
+        <>
+          {' '}
+          Under that number, this win broke the {conflict.required_days}-day win limit
+          {conflict.last_win_venue ? ` at ${conflict.last_win_venue}` : ''}:{' '}
+          {conflict.last_winner_name} won {conflict.last_win_show} (
+          {formatCalendarDate(conflict.last_win_date)}){' '}
+          {plural(conflict.days_since_last_win, 'day')} apart
+          {conflict.linked_number ? ', under a linked number' : ''}.
+        </>
+      )}
+    </div>
+  );
+}
+
+interface FixingWin {
+  passId: number;
+  name: string;
+  phone: string;
 }
 
 interface PendingLink {
@@ -73,6 +102,10 @@ const LinkedCallersSection = () => {
 
   const [editingNote, setEditingNote] = useState<{ id: number; text: string } | null>(null);
 
+  // Correcting a win's typo instead of linking (decisions 18 to 20)
+  const [fixing, setFixing] = useState<FixingWin | null>(null);
+  const [fixed, setFixed] = useState<WinnerFixResult | null>(null);
+
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
@@ -109,6 +142,7 @@ const LinkedCallersSection = () => {
   const act = async (fn: () => Promise<unknown>, fallback: string) => {
     setBusy(true);
     setActionError(null);
+    setFixed(null);
     try {
       await fn();
       await load();
@@ -141,6 +175,60 @@ const LinkedCallersSection = () => {
       setQuery('');
     }
   };
+
+  const startFix = (w: CallerSuggestionWin) => {
+    setFixed(null);
+    setFixing({ passId: w.pass_id, name: w.name, phone: formatPhone(w.phone) });
+  };
+
+  const saveFix = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!fixing) return;
+    const ok = await act(async () => {
+      setFixed(await callersAPI.fixWinner(fixing.passId, fixing.name, fixing.phone));
+    }, 'Failed to fix the winner');
+    if (ok) setFixing(null);
+  };
+
+  const fixForm = fixing && (
+    <form className="linked-callers-fix" onSubmit={saveFix} aria-label="Fix name or phone">
+      <p className="field-hint">
+        A misspelled name or a mistyped number? Fix it here instead of linking. The win then counts
+        under the corrected number.
+      </p>
+      <label htmlFor="linked-callers-fix-name">Name</label>
+      <input
+        id="linked-callers-fix-name"
+        type="text"
+        value={fixing.name}
+        maxLength={100}
+        required
+        onChange={(e) => setFixing({ ...fixing, name: e.target.value })}
+      />
+      <label htmlFor="linked-callers-fix-phone">Phone</label>
+      <input
+        id="linked-callers-fix-phone"
+        type="tel"
+        value={fixing.phone}
+        maxLength={20}
+        required
+        onChange={(e) => setFixing({ ...fixing, phone: e.target.value })}
+      />
+      <div className="linked-callers-actions">
+        <button type="submit" className="btn-primary btn-small" disabled={busy}>
+          {busy ? 'Saving…' : 'Save'}
+        </button>
+        <button
+          type="button"
+          className="btn-secondary btn-small"
+          onClick={() => setFixing(null)}
+          disabled={busy}
+        >
+          Cancel
+        </button>
+      </div>
+    </form>
+  );
 
   const runSearch = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -216,8 +304,9 @@ const LinkedCallersSection = () => {
         Some callers give a different phone number each time they win. Link the numbers of one
         person here, and a venue's win frequency limit checks the wins on all of them. Suggestions
         are on-air winners with similar names and different numbers. Link the ones that are one
-        person, dismiss the ones that aren't, and mark names too common to be worth suggesting.
-        Every change is recorded in the audit log.
+        person, dismiss the ones that aren't, and mark names too common to be worth suggesting. When
+        a DJ misspelled a name or mistyped a number, fix that win instead of linking. Every change
+        is recorded in the audit log.
       </p>
 
       {callerFilter && (
@@ -230,6 +319,7 @@ const LinkedCallersSection = () => {
       )}
 
       {actionError && <div className="error-message">{actionError}</div>}
+      {fixed && <FixedNotice fixed={fixed} />}
 
       <h4>Suggestions</h4>
       {!callerFilter && (
@@ -306,22 +396,43 @@ const LinkedCallersSection = () => {
                         <th>Show date</th>
                         <th>Venue</th>
                         <th>Called from</th>
+                        <th>
+                          <span className="visually-hidden">Fix</span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
                       {g.wins.map((w) => (
-                        <tr key={w.pass_id}>
-                          <td className="audit-log-time">{formatPacific(w.won_at, DATE_ONLY)}</td>
-                          <td>{w.name}</td>
-                          <td>{formatPhone(w.phone)}</td>
-                          <td>{w.email ?? ''}</td>
-                          <td>
-                            <a href={`/pass-giveaway/promotions/shows/${w.show_id}`}>{w.show}</a>
-                          </td>
-                          <td>{w.show_date ? formatCalendarDate(w.show_date) : ''}</td>
-                          <td>{w.venue}</td>
-                          <td>{w.called_from ? formatPhone(w.called_from) : ''}</td>
-                        </tr>
+                        <Fragment key={w.pass_id}>
+                          <tr>
+                            <td className="audit-log-time">{formatPacific(w.won_at, DATE_ONLY)}</td>
+                            <td>{w.name}</td>
+                            <td>{formatPhone(w.phone)}</td>
+                            <td>{w.email ?? ''}</td>
+                            <td>
+                              <a href={`/pass-giveaway/promotions/shows/${w.show_id}`}>{w.show}</a>
+                            </td>
+                            <td>{w.show_date ? formatCalendarDate(w.show_date) : ''}</td>
+                            <td>{w.venue}</td>
+                            <td>{w.called_from ? formatPhone(w.called_from) : ''}</td>
+                            <td>
+                              <button
+                                type="button"
+                                className="btn-secondary btn-small"
+                                disabled={busy}
+                                aria-label={`Fix name or phone: ${w.name}, ${w.show}`}
+                                onClick={() => startFix(w)}
+                              >
+                                Fix
+                              </button>
+                            </td>
+                          </tr>
+                          {fixing?.passId === w.pass_id && (
+                            <tr>
+                              <td colSpan={9}>{fixForm}</td>
+                            </tr>
+                          )}
+                        </Fragment>
                       ))}
                     </tbody>
                   </table>

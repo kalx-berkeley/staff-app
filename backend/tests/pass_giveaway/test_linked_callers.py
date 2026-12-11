@@ -418,6 +418,153 @@ def test_search(client: TestClient, db, promo, arena):
 
 
 # ---------------------------------------------------------------------------
+# Fixing a typo instead of linking (decisions 18 to 20)
+
+
+def _pass_id(db: Session, phone: str) -> int:
+    return db.query(OnAirWinner).filter(OnAirWinner.recipient_phone == phone).one().pass_id
+
+
+def test_fixing_a_mistyped_phone(client: TestClient, db, promo, arena):
+    """A typo'd number is corrected, not linked, and the group goes away."""
+    _win(db, _show(db, arena, date(2026, 6, 1), "First"), "Jane Doe", "5105550100", 10)
+    _win(db, _show(db, arena, date(2026, 8, 1), "Second"), "Jane Doe", "5105550010")
+    assert [s["name"] for s in client.get(f"{URL}/suggestions", headers=promo).json()] == [
+        "Jane Doe"
+    ]
+    pass_id = _pass_id(db, "5105550010")
+
+    response = client.patch(
+        f"{URL}/wins/{pass_id}",
+        json={"recipient_name": "Jane Doe", "recipient_phone": "(510) 555-0100"},
+        headers=promo,
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json() == {
+        "pass_id": pass_id,
+        "name": "Jane Doe",
+        "phone": "5105550100",
+        "show": "Second",
+        "win_limit_conflict": None,
+    }
+    winner = db.query(OnAirWinner).filter(OnAirWinner.pass_id == pass_id).one()
+    db.refresh(winner)
+    assert winner.recipient_phone == "5105550100"
+    assert client.get(f"{URL}/suggestions", headers=promo).json() == []
+    assert db.query(OnAirCaller).count() == 0
+    event = _events(db, "on_air_winner_updated")[-1]
+    assert event.actor_email == "promo@test.com"
+    assert event.actor_role == "promotions"
+    assert event.area == PASS_GIVEAWAY_AREA
+    assert event.entity_id == pass_id
+    assert event.details["before"] == {
+        "recipient_name": "Jane Doe",
+        "recipient_phone": "5105550010",
+    }
+    assert event.details["after"] == {
+        "recipient_name": "Jane Doe",
+        "recipient_phone": "5105550100",
+    }
+    assert event.details["source"] == "linked_callers"
+
+
+def test_fixing_a_misspelled_name(client: TestClient, db, promo, arena):
+    _win(db, _show(db, arena, date(2026, 6, 1), "First"), "Jane Deo", "5105550100")
+    pass_id = _pass_id(db, "5105550100")
+
+    response = client.patch(
+        f"{URL}/wins/{pass_id}",
+        json={"recipient_name": "  Jane Doe ", "recipient_phone": "5105550100"},
+        headers=promo,
+    )
+
+    assert response.status_code == 200, response.text
+    assert response.json()["name"] == "Jane Doe"
+    event = _events(db, "on_air_winner_updated")[-1]
+    assert event.details["after"]["recipient_name"] == "Jane Doe"
+    assert event.details["win_limit_conflict"] is None
+
+
+def test_fix_reports_a_broken_win_limit(client: TestClient, db, promo, arena):
+    """The corrected number won too recently: saved anyway, and reported."""
+    _win(db, _show(db, arena, date(2026, 6, 15), "Radiohead"), "John Doe", "2125555555", 6)
+    _win(db, _show(db, arena, date(2026, 6, 20), "Glitch Mob"), "John Doe", "2125555556")
+    pass_id = _pass_id(db, "2125555556")
+
+    response = client.patch(
+        f"{URL}/wins/{pass_id}",
+        json={"recipient_name": "John Doe", "recipient_phone": "2125555555"},
+        headers=promo,
+    )
+
+    assert response.status_code == 200, response.text
+    conflict = response.json()["win_limit_conflict"]
+    assert conflict == {
+        "last_winner_name": "John Doe",
+        "last_win_show": "Radiohead",
+        "last_win_date": "2026-06-15",
+        "last_win_venue": "The Arena",
+        "days_since_last_win": 5,
+        "required_days": 30,
+        "linked_number": False,
+    }
+    assert response.json()["phone"] == "2125555555"
+    event = _events(db, "on_air_winner_updated")[-1]
+    assert event.details["win_limit_conflict"]["last_win_show"] == "Radiohead"
+    assert _events(db, "venue_frequency_override") == []
+
+
+def test_fix_works_on_a_closed_show(client: TestClient, db, promo, arena):
+    show = _show(db, arena, date(2026, 6, 1), "Closed")
+    show.status = "closed"
+    db.commit()
+    _win(db, show, "Jane Doe", "5105550010")
+
+    response = client.patch(
+        f"{URL}/wins/{_pass_id(db, '5105550010')}",
+        json={"recipient_name": "Jane Doe", "recipient_phone": "5105550100"},
+        headers=promo,
+    )
+
+    assert response.status_code == 200, response.text
+
+
+def test_fix_with_no_change_logs_nothing(client: TestClient, db, promo, arena):
+    _win(db, _show(db, arena, date(2026, 6, 1), "First"), "Jane Doe", "5105550100")
+    response = client.patch(
+        f"{URL}/wins/{_pass_id(db, '5105550100')}",
+        json={"recipient_name": "Jane Doe", "recipient_phone": "510-555-0100"},
+        headers=promo,
+    )
+    assert response.status_code == 200, response.text
+    assert _events(db, "on_air_winner_updated") == []
+
+
+def test_fix_refuses_blank_and_unknown(client: TestClient, db, promo, arena):
+    _win(db, _show(db, arena, date(2026, 6, 1), "First"), "Jane Doe", "5105550100")
+    pass_id = _pass_id(db, "5105550100")
+    blank = client.patch(
+        f"{URL}/wins/{pass_id}",
+        json={"recipient_name": "   ", "recipient_phone": "5105550100"},
+        headers=promo,
+    )
+    assert blank.status_code == 400
+    no_digits = client.patch(
+        f"{URL}/wins/{pass_id}",
+        json={"recipient_name": "Jane Doe", "recipient_phone": "none"},
+        headers=promo,
+    )
+    assert no_digits.status_code == 400
+    missing = client.patch(
+        f"{URL}/wins/999999",
+        json={"recipient_name": "Jane Doe", "recipient_phone": "5105550100"},
+        headers=promo,
+    )
+    assert missing.status_code == 404
+
+
+# ---------------------------------------------------------------------------
 # Access
 
 
@@ -433,11 +580,20 @@ def test_search(client: TestClient, db, promo, arena):
         ("post", "/dismissals"),
         ("post", "/common-names"),
         ("delete", "/1"),
+        ("patch", "/wins/1"),
     ],
 )
 def test_staff_and_guests_are_refused(client: TestClient, db, method, path):
     staff = _staff(db, "staff@test.com")
-    kwargs = {"json": {"phones": ["1", "2"], "name": "x"}} if method == "post" else {}
+    kwargs = (
+        {"json": {"phones": ["1", "2"], "name": "x"}}
+        if method == "post"
+        else (
+            {"json": {"recipient_name": "x", "recipient_phone": "1"}}
+            if method == "patch"
+            else {}
+        )
+    )
     assert (
         getattr(client, method)(f"{URL}{path}", headers=staff, **kwargs).status_code == 403
     )

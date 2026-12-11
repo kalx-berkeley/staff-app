@@ -86,6 +86,7 @@ import type {
   CallerSuggestion,
   CommonCallerName,
   LinkedCaller,
+  WinnerFixResult,
 } from './types';
 
 // Name the DJ studio guest on the backend's log lines, and tell it about an
@@ -1356,6 +1357,19 @@ export const callersAPI = {
   link: async (phones: string[], note: string): Promise<LinkedCaller> => {
     try {
       const response = await apiClient.post<LinkedCaller>(CALLERS, { phones, note: note || null });
+      return response.data;
+    } catch (error) {
+      return handleAPIError(error);
+    }
+  },
+
+  /** Correct a win's misspelled name or mistyped phone number. */
+  fixWinner: async (passId: number, name: string, phone: string): Promise<WinnerFixResult> => {
+    try {
+      const response = await apiClient.patch<WinnerFixResult>(`${CALLERS}/wins/${passId}`, {
+        recipient_name: name,
+        recipient_phone: phone,
+      });
       return response.data;
     } catch (error) {
       return handleAPIError(error);

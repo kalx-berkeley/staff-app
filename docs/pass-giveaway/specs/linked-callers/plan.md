@@ -38,6 +38,9 @@ Design agreed 2026-11-21.
 | 15 | Layout | A section on the Admin page, not its own page. |
 | 16 | Manual link vs. dismissal | A link deletes the dismissed pairs among its numbers, recorded in the same audit entry. Unlinking doesn't bring them back. |
 | 17 | Analytics links | Each name in those analytics tables links to `/pass-giveaway/promotions/admin?caller=<name>#linked-callers`, which shows that name's group (resolved or not) and its callers. Analytics and the section have the same audience. |
+| 18 | Typos instead of links | When a suggestion is a DJ's typo rather than one person's numbers, a promotions admin fixes the win instead of linking: each win in a suggestion's wins table has **Fix**, which corrects its name and phone (not email). Any win, whatever its date or show status. Not offered on search results. No "possible typo" hint. Added 2026-12-11. |
+| 19 | A fix and the win limit | A corrected phone is checked with `find_win_frequency_conflict` (excluding the win itself). A conflict is shown after saving and recorded in the audit entry, but doesn't stop the fix: the win already happened. No `venue_frequency_override` event. Added 2026-12-11. |
+| 20 | Nobody notified | A fix emails no one, not even the promoter's rep when the show has closed and its winners were already sent. Logged as `on_air_winner_updated` (`actor_role` "promotions", `source` "linked_callers", before and after). Added 2026-12-11. |
 
 ## Data model
 
@@ -88,6 +91,7 @@ New Alembic migration, models in `backend/app/models/on_air_caller.py`:
   | `DELETE /{id}` | Unlink the whole caller |
   | `POST /dismissals`, `POST /dismissals/undo` | Not the same person, and undoing it |
   | `GET /common-names`, `POST /common-names`, `DELETE /common-names/{name}` | Too common a name |
+  | `PATCH /wins/{pass_id}` | Fix a win's name and phone (decisions 18 to 20) |
 
 - **Analytics** (`pass_giveaway/analytics.py`): repeat winners group by
   `person_key`, the same-name table gets the Status column and highlight
@@ -108,6 +112,8 @@ New Alembic migration, models in `backend/app/models/on_air_caller.py`:
   - Linked callers: numbers with names and wins, the stale hint, remove a
     number, edit the note, unlink all.
   - Too common names: the list, with Unmark.
+  - Each suggestion's wins table has **Fix** per win: an inline name and
+    phone form, then a notice of what was fixed and any win limit it broke.
 - `dj/PassGiveawayForm.tsx` and `dj/WinnerEditForm.tsx` add the linked-number
   sentence to the warning.
 - `analytics/MetricTable.tsx` renders `external` links with `<a href>`,

@@ -7113,6 +7113,24 @@ body.staging-active .workforms-review-detail {
   margin: 0.25rem 0 0.5rem;
 }
 
+.linked-callers-fix {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 20rem);
+  justify-content: start;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  border-left: 3px solid var(--primary-color);
+  background: var(--light-bg);
+  padding: 0.5rem 0.75rem;
+  white-space: normal;
+}
+
+.linked-callers-fix .field-hint,
+.linked-callers-fix .linked-callers-actions {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
 .linked-callers-search {
   display: flex;
   gap: 0.5rem;

@@ -808,3 +808,78 @@ def unmark_common(db: Session, name: str, actor_email: str) -> None:
         entity_type="on_air_caller_suggestion",
         details={"name": normalized},
     )
+
+
+def get_win(db: Session, pass_id: int) -> OnAirWinner:
+    """
+    The on-air win of a pass pair.
+
+    Raises:
+        LookupError: No such win
+    """
+    winner = db.query(OnAirWinner).filter(OnAirWinner.pass_id == pass_id).first()
+    if winner is None:
+        raise LookupError("Win not found")
+    return winner
+
+
+def fix_winner(
+    db: Session,
+    winner: OnAirWinner,
+    name: str,
+    phone: str,
+    actor_email: str,
+    win_limit_conflict: Optional[dict] = None,
+) -> OnAirWinner:
+    """
+    Correct a win's misspelled name or mistyped phone number (decision 18).
+
+    The win then counts under the corrected number everywhere. Nobody is
+    notified (decision 20). Logged as `on_air_winner_updated`, like a DJ's
+    correction, with the win limit it would have broken under the corrected
+    number, if any (decision 19). Saving what the win already says changes
+    and logs nothing.
+
+    Args:
+        db: Database session
+        winner: The win (`get_win`)
+        name: The corrected name
+        phone: The corrected phone number, in any format
+        actor_email: Who corrected it
+        win_limit_conflict: `PassService.find_win_frequency_conflict` for the
+            corrected number, when it changed
+
+    Raises:
+        ValueError: The name or phone is blank
+    """
+    after = {"recipient_name": (name or "").strip(), "recipient_phone": stored_phone(phone)}
+    if not after["recipient_name"] or not after["recipient_phone"]:
+        raise ValueError("Winner name and phone are required")
+    before = {
+        "recipient_name": winner.recipient_name,
+        "recipient_phone": winner.recipient_phone,
+    }
+    if before == after:
+        return winner
+    winner.recipient_name = after["recipient_name"]
+    winner.recipient_phone = after["recipient_phone"]
+    winner.pass_ref.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(winner)
+    audit_service.log_event(
+        db,
+        event_type="on_air_winner_updated",
+        area=PASS_GIVEAWAY_AREA,
+        actor_email=actor_email,
+        actor_role="promotions",
+        entity_type="pass",
+        entity_id=winner.pass_id,
+        details={
+            "show_id": winner.show_id,
+            "before": before,
+            "after": after,
+            "source": "linked_callers",
+            "win_limit_conflict": win_limit_conflict,
+        },
+    )
+    return winner

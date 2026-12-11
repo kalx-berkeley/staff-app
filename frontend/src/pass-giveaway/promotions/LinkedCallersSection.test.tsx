@@ -15,6 +15,7 @@ vi.mock('../api', () => ({
     preview: vi.fn(),
     link: vi.fn(),
     updateNote: vi.fn(),
+    fixWinner: vi.fn(),
     unlinkPhone: vi.fn(),
     unlink: vi.fn(),
     dismiss: vi.fn(),
@@ -218,6 +219,85 @@ describe('LinkedCallersSection', () => {
     expect(await screen.findByRole('dialog', { name: 'Confirm linking' })).toBeInTheDocument();
   });
 
+  it('fixes a mistyped phone number instead of linking', async () => {
+    vi.mocked(callersAPI.fixWinner).mockResolvedValue({
+      pass_id: 1,
+      name: 'John Doe',
+      phone: '2125555555',
+      show: 'The Chainsmokers',
+      win_limit_conflict: null,
+    });
+    await renderSection();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Fix name or phone: John Doe, The Chainsmokers' })
+    );
+    const form = screen.getByRole('form', { name: 'Fix name or phone' });
+    expect(within(form).getByLabelText('Name')).toHaveValue('John Doe');
+    expect(within(form).getByLabelText('Phone')).toHaveValue('(212) 888-8888');
+    fireEvent.change(within(form).getByLabelText('Phone'), {
+      target: { value: '212-555-5555' },
+    });
+    fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
+
+    expect(
+      await screen.findByText('Fixed the winner of The Chainsmokers: John Doe, (212) 555-5555.')
+    ).toBeInTheDocument();
+    expect(callersAPI.fixWinner).toHaveBeenCalledWith(1, 'John Doe', '212-555-5555');
+    expect(screen.queryByRole('form', { name: 'Fix name or phone' })).not.toBeInTheDocument();
+    expect(callersAPI.getSuggestions).toHaveBeenCalledTimes(2);
+  });
+
+  it('says when a fixed win broke a win limit under the corrected number', async () => {
+    vi.mocked(callersAPI.fixWinner).mockResolvedValue({
+      pass_id: 1,
+      name: 'Jon Doe',
+      phone: '2125555555',
+      show: 'The Chainsmokers',
+      win_limit_conflict: {
+        last_winner_name: 'John Doe',
+        last_win_show: 'Radiohead',
+        last_win_date: '2026-06-15',
+        last_win_venue: 'The Greek Theater',
+        days_since_last_win: 2,
+        required_days: 30,
+        linked_number: false,
+      },
+    });
+    await renderSection();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Fix name or phone: John Doe, The Chainsmokers' })
+    );
+    const form = screen.getByRole('form', { name: 'Fix name or phone' });
+    fireEvent.change(within(form).getByLabelText('Name'), { target: { value: 'Jon Doe' } });
+    fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
+
+    const notice = await screen.findByRole('status');
+    expect(notice).toHaveTextContent(
+      'Under that number, this win broke the 30-day win limit at The Greek Theater: John Doe won Radiohead'
+    );
+  });
+
+  it('cancels a fix and shows a failed fix', async () => {
+    vi.mocked(callersAPI.fixWinner).mockRejectedValue({
+      detail: 'Winner name and phone are required',
+    });
+    await renderSection();
+
+    const fix = screen.getByRole('button', {
+      name: 'Fix name or phone: John Doe, The Chainsmokers',
+    });
+    fireEvent.click(fix);
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('form', { name: 'Fix name or phone' })).not.toBeInTheDocument();
+
+    fireEvent.click(fix);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(await screen.findByText('Winner name and phone are required')).toBeInTheDocument();
+    expect(screen.getByRole('form', { name: 'Fix name or phone' })).toBeInTheDocument();
+  });
+
   it('shows a load error', async () => {
     vi.mocked(callersAPI.getSuggestions).mockRejectedValue({ detail: 'Nope' });
     await renderSection();
@@ -227,11 +307,15 @@ describe('LinkedCallersSection', () => {
 
   it('says when numbers are suggested because of caller ID', async () => {
     vi.mocked(callersAPI.getSuggestions).mockResolvedValue([
-      suggestion({ reasons: ['same_caller_id'], called_from: ['4155559999'], spellings: ['John Doe'] }),
+      suggestion({
+        reasons: ['same_caller_id'],
+        called_from: ['4155559999'],
+        spellings: ['John Doe'],
+      }),
     ]);
     await renderSection();
     expect(
-      await screen.findByText('Same caller ID: called the studio from (415) 555-9999'),
+      await screen.findByText('Same caller ID: called the studio from (415) 555-9999')
     ).toBeInTheDocument();
   });
 });
