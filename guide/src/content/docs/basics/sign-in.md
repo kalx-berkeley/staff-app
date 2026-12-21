@@ -31,10 +31,12 @@ a Gmail address, but it does need to be a Google account.
 
 ## In the station office
 
-The station office computers can use the pass giveaway without signing in
-(see [Use the site without signing in](/guide/basics/guest-access/)). To use
-the rest of the site there, click **Staff? Sign in** in the menu. You sign in
-with Google, then come back to the page you were on.
+The station office computers can use the home page and the pass giveaway
+without signing in (see
+[Use the site without signing in](/guide/basics/guest-access/)). To use the
+rest of the site there, click **Sign in** on the home page or
+**Staff? Sign in** in the pass giveaway's menu. You sign in with Google, then
+come back to the page you were on.
 
 ## Related
 

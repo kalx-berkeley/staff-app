@@ -1,6 +1,6 @@
 // Signing in from the station office network. Apache lets that network use the
-// /pass-giveaway/ pages without a Google login, so loading one never asks for
-// it. /sign-in isn't one of those pages, so Apache sends anyone without a
+// /pass-giveaway/ pages and the home page without a Google login, so loading
+// one never asks for it. /sign-in isn't one of those pages, so Apache sends anyone without a
 // session through Google first, and main.tsx then sends them on to `next`.
 
 export const SIGN_IN_PATH = '/sign-in';

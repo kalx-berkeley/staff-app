@@ -148,7 +148,16 @@ requests through, and the backend decides what each request may do.
 | Network | Setting | Pages | Why |
 |---|---|---|---|
 | DJ studio | `DJ_STUDIO_NETWORK` | `/pass-giveaway/dj` and the KALX Staff Guide (`/guide/`) only (Apache redirects every other page to `/pass-giveaway/dj`) | DJs give away passes on air from a shared studio computer |
-| Station office | `STATION_OFFICE_NETWORK` | `/pass-giveaway/` pages and the KALX Staff Guide (`/guide/`); other pages ask for a login | Office staff look up winners by phone when they collect passes |
+| Station office | `STATION_OFFICE_NETWORK` | `/pass-giveaway/` pages, the home page (`/`) and the KALX Staff Guide (`/guide/`); other pages ask for a login | Office staff look up winners by phone when they collect passes, and find the pass giveaway from the home page |
+
+Each network's range is set twice, and both must match: in the backend's `.env` (the Setting
+column) and in Apache's `kalx-variables.conf` (`KALX_DJ_STUDIO_NETWORK` and
+`KALX_STATION_OFFICE_NETWORK` for production, `KALXSTAGE_*` for staging, each read only by that
+environment's site files).
+
+The home page is the same public `index.html` as every other page. A guest there sees only the
+Radio Pass Giveaway and KALX Staff Guide cards, and the station office a "Staff? Sign in" link;
+it calls no API a guest couldn't already call from `/pass-giveaway/`.
 
 The KALX Staff Guide is static pages with no data from the app in them: its recordings are made
 from invented seed data (`backend/scripts/seed_guide.py`), never from real staff or shows.

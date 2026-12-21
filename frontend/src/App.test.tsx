@@ -668,5 +668,53 @@ describe('App - Role-Based UI Elements', () => {
       await screen.findByRole('heading', { name: /Radio Pass Giveaway/i });
       expect(screen.queryByRole('link', { name: 'Staff? Sign in' })).not.toBeInTheDocument();
     });
+
+    it('should show station office guests the pass giveaway, the guide and a sign-in at /', async () => {
+      window.history.pushState({}, '', '/');
+
+      await renderAppWithUser(
+        guest({ is_station_office_network: true, directory_enabled: true, workforms_enabled: true }),
+      );
+
+      const signIn = await screen.findByRole('link', { name: 'Sign in' });
+      expect(signIn).toHaveAttribute('href', '/sign-in?next=%2F');
+      expect(screen.getByRole('link', { name: /Radio Pass Giveaway/i })).toHaveAttribute(
+        'href',
+        '/pass-giveaway/',
+      );
+      expect(screen.getByRole('link', { name: /KALX Staff Guide/i })).toHaveAttribute(
+        'href',
+        '/guide/',
+      );
+      expect(screen.queryByRole('link', { name: /KALX Staff Directory/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /KALX Workforms/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole('link', { name: /KALX Staff Admin/i })).not.toBeInTheDocument();
+    });
+
+    it('should not offer signed-in users on the station office network a sign-in at /', async () => {
+      window.history.pushState({}, '', '/');
+
+      await renderAppWithUser({
+        email: 'staff@example.com',
+        role: 'staff',
+        is_dj_network: false,
+        is_station_office_network: true,
+        profile: null,
+      });
+
+      await screen.findByRole('heading', { name: 'KALX Staff Portal' });
+      expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument();
+    });
+
+    it('should not offer a sign-in at / to an admin impersonating the station office network', async () => {
+      window.history.pushState({}, '', '/');
+
+      await renderAppWithUser(
+        guest({ is_station_office_network: true, is_impersonating_station_office_network: true }),
+      );
+
+      await screen.findByRole('heading', { name: 'KALX Staff Portal' });
+      expect(screen.queryByRole('link', { name: 'Sign in' })).not.toBeInTheDocument();
+    });
   });
 });
