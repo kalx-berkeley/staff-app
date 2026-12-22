@@ -6,6 +6,23 @@ The format is based on [Common Changelog](https://common-changelog.org/).
 
 ---
 
+## [1.27.0] - 2026-12-21
+
+### Changed
+
+- Ask DJs for the winner's phone number before their name, and check the venue's win frequency limit as soon as the 10th digit is entered. At venues with a limit, the giveaway page warns DJs not to hang up before entering the number ([d56ec1e](https://github.com/kalx-berkeley/staff-app/commit/d56ec1e))
+- Leave workforms out of the directory's Sublist DJ requirements until KALX Workforms opens. The requirement is greyed out and marked as not required yet ([59eee4c](https://github.com/kalx-berkeley/staff-app/commit/59eee4c))
+
+### Added
+
+- Add a "Tablers must be students" setting to co-announce shows, so only staff whose Airtable Status includes "Student" can claim or be given a tabler pass. Turning it on releases tabler passes held by non-students, after a confirmation, and emails them why ([23103cc](https://github.com/kalx-berkeley/staff-app/commit/23103cc))
+- Add a Fix button to each win in Promotions → Admin's linked caller suggestions, to correct a winner's mistyped name or phone number instead of linking the numbers. The win then counts under the corrected number for win frequency limits and KALX Staff Analytics ([a08bc9d](https://github.com/kalx-berkeley/staff-app/commit/a08bc9d))
+- Let station office guests open the home page without a login. It shows them the pass giveaway and the KALX Staff Guide, with a link to sign in for the rest of the site ([c3512de](https://github.com/kalx-berkeley/staff-app/commit/c3512de))
+
+### Fixed
+
+- Let station office guests open the pass giveaway without being sent to the Google login, and make staging's Apache trust staging's own guest networks instead of production's ([c3512de](https://github.com/kalx-berkeley/staff-app/commit/c3512de))
+
 ## [1.26.0] - 2026-12-10
 
 ### Changed
@@ -629,6 +646,7 @@ The format is based on [Common Changelog](https://common-changelog.org/).
 
 _Initial production release._
 
+[1.27.0]: https://github.com/kalx-berkeley/staff-app/compare/v1.26.0...v1.27.0
 [1.26.0]: https://github.com/kalx-berkeley/staff-app/compare/v1.25.0...v1.26.0
 [1.25.0]: https://github.com/kalx-berkeley/staff-app/compare/v1.24.0...v1.25.0
 [1.24.0]: https://github.com/kalx-berkeley/staff-app/compare/v1.23.0...v1.24.0
