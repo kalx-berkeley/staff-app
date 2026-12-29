@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { showsAPI } from '../api';
 import SearchBar from '../promotions/SearchBar';
@@ -11,12 +11,13 @@ import { AGE_CHECK_BADGES, WHEELCHAIR_ACCESSIBLE_LABELS, ageCheckMessage, compar
 import { formatCalendarDate, formatCalendarDateRange } from '../../common/dateTime';
 import { useShowListFilters, type ShowListFilterOptions, type ShowSort } from '../showListUrlState';
 import { useMyAgeChecks } from '../useMyAgeChecks';
+import { useCanReservePairs } from '../useCanReservePairs';
 import { useAuth } from '../../common/contexts/authHooks';
 import type { AgeCheck } from '../types';
 
 const VIEW_MODE_KEY = 'kalx_staff_view_mode';
 
-type StatusFilter = 'available' | 'published' | 'all';
+type StatusFilter = 'available' | 'reservable' | 'published' | 'all';
 
 // Staff passes left to claim, counting ones only held for another staff
 // member's +1 guest (a claim takes those over).
@@ -28,10 +29,19 @@ const claimableStaffCount = (show: ShowSummary): number =>
 const hasAvailableStaffPasses = (show: ShowSummary): boolean =>
   show.status === 'published' && !show.planned_close_passed && claimableStaffCount(show) > 0;
 
+// Pass pairs a DJ can still reserve for a shift: none once the show has closed
+// or its planned close time has passed. The show page also applies the show's
+// reservation deadline, and stops reps reserving pairs at their own venues.
+const reservablePairCount = (show: ShowSummary): number =>
+  show.status === 'published' && !show.planned_close_passed ? show.unassigned_pair_count : 0;
+
 const FILTER_OPTIONS: ShowListFilterOptions<StatusFilter> = {
-  statuses: ['available', 'published', 'all'],
+  statuses: ['available', 'reservable', 'published', 'all'],
   defaultStatus: 'published',
 };
+
+const PAIRS_TOOLTIP =
+  'Pass pairs no DJ has reserved yet. Reserve one from the show page to give away on air during your shift.';
 
 /** A 21+ show the signed-in staff member is, or might be, too young for. */
 const AgeCheckBadge = ({ check, show }: { check: AgeCheck | undefined; show: ShowSummary }) =>
@@ -49,13 +59,20 @@ const ShowBrowser = () => {
   const { user } = useAuth();
   const ageChecks = useMyAgeChecks(!!user?.profile);
   const [rawShows, setRawShows] = useState<ShowSummary[]>([]);
-  const [allShows, setAllShows] = useState<ShowSummary[]>([]);
   const [filteredShows, setFilteredShows] = useState<ShowSummary[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [showsLoading, setShowsLoading] = useState(true);
+  const canReservePairs = useCanReservePairs(!!user?.profile);
+  // Wait for both, so shows don't un-dim or appear after the page is drawn
+  const loading = showsLoading || canReservePairs === null;
   const scrollRootRef = useRestoreScrollOnBack(!loading);
   const [error, setError] = useState<string | null>(null);
   const [filters, updateFilters] = useShowListFilters(FILTER_OPTIONS);
-  const { status: statusFilter, sort: sortBy, dateFrom, dateTo } = filters;
+  const { sort: sortBy, dateFrom, dateTo } = filters;
+  // A shared link can ask for the DJs' filter for someone who doesn't have it
+  const statusFilter =
+    filters.status === 'reservable' && !canReservePairs
+      ? FILTER_OPTIONS.defaultStatus
+      : filters.status;
   const addGenre = (g: string) =>
     updateFilters({ genre: filters.genre ? filters.genre + ', ' + g : g });
   const [viewMode, setViewMode] = useState<'card' | 'compact'>(
@@ -64,26 +81,21 @@ const ShowBrowser = () => {
 
   const loadShows = async () => {
     try {
-      setLoading(true);
+      setShowsLoading(true);
       setError(null);
       const params = {
         date_from: dateFrom || undefined,
         date_to: dateTo || undefined,
       };
       const data = await showsAPI.list(params);
-      // Staff only see shows with staff passes, so not the on-air half of a
-      // split show (see docs/pass-giveaway/specs/staff-passes-another-date/plan.md)
-      const nonDraft = data.filter(
-        (show) => show.status !== 'draft' && show.num_staff_passes > 0
-      );
-      setRawShows(nonDraft);
+      setRawShows(data.filter((show) => show.status !== 'draft'));
     } catch (err) {
       const apiError = err as APIError;
       setError(
         typeof apiError.detail === 'string' ? apiError.detail : 'Failed to load shows'
       );
     } finally {
-      setLoading(false);
+      setShowsLoading(false);
     }
   };
 
@@ -92,9 +104,20 @@ const ShowBrowser = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dateFrom, dateTo]);
 
-  useEffect(() => {
-    setAllShows(rawShows);
-  }, [rawShows]);
+  // Shows with no staff passes, such as the on-air half of a split show, are
+  // only for people who can reserve their pass pairs
+  // (see docs/pass-giveaway/specs/staff-passes-another-date/plan.md)
+  const allShows = useMemo(
+    () =>
+      rawShows.filter(
+        (show) => show.num_staff_passes > 0 || (canReservePairs && show.num_pass_pairs > 0)
+      ),
+    [rawShows, canReservePairs]
+  );
+
+  /** Nothing left on the show for this person, so it's greyed out. */
+  const hasNothingLeft = (show: ShowSummary): boolean =>
+    claimableStaffCount(show) === 0 && !(canReservePairs && reservablePairCount(show) > 0);
 
   const handleViewMode = (mode: 'card' | 'compact') => {
     setViewMode(mode);
@@ -132,7 +155,9 @@ const ShowBrowser = () => {
       ? filteredShows
       : statusFilter === 'available'
         ? filteredShows.filter(hasAvailableStaffPasses)
-        : filteredShows.filter((show) => show.status === 'published');
+        : statusFilter === 'reservable'
+          ? filteredShows.filter((show) => reservablePairCount(show) > 0)
+          : filteredShows.filter((show) => show.status === 'published');
 
   const sortedShows = [...statusFiltered].sort((a, b) => compareShows(a, b, sortBy));
 
@@ -141,7 +166,9 @@ const ShowBrowser = () => {
       <div className="page-header">
         <h2>Available Shows</h2>
         <p className="page-description">
-          Browse published shows and claim staff passes
+          {canReservePairs
+            ? 'Browse published shows, claim staff passes and reserve pass pairs to give away on your shift'
+            : 'Browse published shows and claim staff passes'}
         </p>
       </div>
 
@@ -150,7 +177,7 @@ const ShowBrowser = () => {
       <div className="sort-controls">
         <span className="label-with-help" style={{ display: 'inline-flex' }}>
           <span>Filter by status:</span>
-          <Tooltip text="Shows With Staff Passes Available: only open shows with staff passes left to claim. Published Shows: every active show, including ones whose staff passes are all claimed. All Shows: also includes closed shows where passes are no longer available." />
+          <Tooltip text={`Shows With Staff Passes Available: only open shows with staff passes left to claim. ${canReservePairs ? 'Shows With Pass Pairs to Reserve: only open shows with pass pairs no DJ has reserved. ' : ''}Published Shows: every active show, including ones whose staff passes are all claimed. All Shows: also includes closed shows where passes are no longer available.`} />
         </span>
         <select
           aria-label="Filter by status"
@@ -158,6 +185,9 @@ const ShowBrowser = () => {
           onChange={(e) => updateFilters({ status: e.target.value as StatusFilter })}
         >
           <option value="available">Shows With Staff Passes Available</option>
+          {canReservePairs && (
+            <option value="reservable">Shows With Pass Pairs to Reserve</option>
+          )}
           <option value="published">Published Shows</option>
           <option value="all">All Shows</option>
         </select>
@@ -225,9 +255,11 @@ const ShowBrowser = () => {
           <p>
             {statusFilter === 'available'
               ? 'No shows have staff passes available at this time.'
-              : statusFilter === 'published'
-                ? 'No published shows available at this time.'
-                : 'No shows available at this time.'}
+              : statusFilter === 'reservable'
+                ? 'No shows have pass pairs to reserve at this time.'
+                : statusFilter === 'published'
+                  ? 'No published shows available at this time.'
+                  : 'No shows available at this time.'}
           </p>
         </div>
       ) : viewMode === 'compact' ? (
@@ -243,14 +275,19 @@ const ShowBrowser = () => {
                   Staff Passes
                   <Tooltip text="Available staff passes for this show" />
                 </th>
+                {canReservePairs && (
+                  <th>
+                    Pass Pairs to Reserve
+                    <Tooltip text={PAIRS_TOOLTIP} />
+                  </th>
+                )}
                 <th></th>
               </tr>
             </thead>
             <tbody>
               {sortedShows.map((show) => {
                 const adjustedAvailableCount = claimableStaffCount(show);
-                const hasClaimable = adjustedAvailableCount > 0;
-                const noPasses = !hasClaimable;
+                const noPasses = hasNothingLeft(show);
                 const isClosed = show.status === 'closed';
                 const rowClass = [noPasses ? 'show-dimmed' : '', isClosed ? 'show-row-closed' : ''].filter(Boolean).join(' ');
                 const passCountDisplay = String(adjustedAvailableCount);
@@ -282,6 +319,7 @@ const ShowBrowser = () => {
                     <td>{show.show_start_date ? formatDateRange(show.show_start_date, show.show_date) : formatDateShort(show.show_date)}</td>
                     <td>{show.show_start_date ? '—' : formatTime(show.show_time!)}</td>
                     <td>{passCountDisplay}</td>
+                    {canReservePairs && <td>{reservablePairCount(show)}</td>}
                     <td>
                       <Link to={`/staff/shows/${show.id}`} className="btn-primary btn-small">
                         View
@@ -297,12 +335,15 @@ const ShowBrowser = () => {
         <div className="shows-grid">
           {sortedShows.map((show) => {
             const adjustedAvailableCount = claimableStaffCount(show);
-            const hasClaimable = adjustedAvailableCount > 0;
-            const noPasses = !hasClaimable;
+            const noPasses = hasNothingLeft(show);
             const isClosed = show.status === 'closed';
             const cardClass = ['show-card', noPasses ? 'show-card-dimmed' : '', isClosed ? 'show-card-closed' : '', show.co_announce ? 'show-card-co-announce' : ''].filter(Boolean).join(' ');
             const passCountDisplay = String(adjustedAvailableCount);
-            const cardTitle = noPasses ? 'No staff passes available for this show' : undefined;
+            const cardTitle = !noPasses
+              ? undefined
+              : canReservePairs
+                ? 'No staff passes or pass pairs available for this show'
+                : 'No staff passes available for this show';
             return (
               <div
                 key={show.id}
@@ -368,6 +409,15 @@ const ShowBrowser = () => {
                       </span>
                       <span className="badge-count">{passCountDisplay}</span>
                     </div>
+                    {canReservePairs && (
+                      <div className="availability-badge">
+                        <span className="badge-label">
+                          Pass Pairs to Reserve:
+                          <Tooltip text={PAIRS_TOOLTIP} />
+                        </span>
+                        <span className="badge-count">{reservablePairCount(show)}</span>
+                      </div>
+                    )}
                   </div>
                 </div>
 

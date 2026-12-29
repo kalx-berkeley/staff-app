@@ -1,10 +1,10 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { screen, fireEvent, within } from '@testing-library/react';
 import { BrowserRouter, MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom';
 import { renderAndSettle } from '../../test/render';
 import ShowBrowser from './ShowBrowser';
-import { showsAPI } from '../api';
-import type { ShowSummary } from '../types';
+import { passesAPI, showsAPI } from '../api';
+import type { MyIdentity, ShowSummary } from '../types';
 
 vi.mock('../../common/contexts/authHooks', () => ({
   useAuth: () => ({ user: { email: 'me@example.com', role: 'staff', profile: { name: 'Me' } } }),
@@ -12,6 +12,7 @@ vi.mock('../../common/contexts/authHooks', () => ({
 
 vi.mock('../api', () => ({
   showsAPI: { list: vi.fn(), getMyAgeChecks: vi.fn().mockResolvedValue({}) },
+  passesAPI: { getMyPreassignIdentities: vi.fn().mockResolvedValue([]) },
   venuesAPI: { list: vi.fn().mockResolvedValue([]) },
 }));
 
@@ -125,6 +126,102 @@ describe('Staff ShowBrowser status filter', () => {
     chooseFilter('available');
 
     expect(await screen.findByText('No shows have staff passes available at this time.')).toBeInTheDocument();
+  });
+});
+
+describe('Staff ShowBrowser for people who can reserve pass pairs', () => {
+  const noStaffPasses = { available_staff_count: 0 };
+  const djShows: ShowSummary[] = [
+    show({ id: 1, event_name: 'Has Passes' }),
+    show({ id: 2, event_name: 'Pairs Left', ...noStaffPasses, unassigned_pair_count: 2 }),
+    show({ id: 3, event_name: 'Nothing Left', ...noStaffPasses, unassigned_pair_count: 0 }),
+    show({ id: 4, event_name: 'On-Air Half', ...noStaffPasses, num_staff_passes: 0 }),
+    show({ id: 5, event_name: 'Closed Show', ...noStaffPasses, status: 'closed' }),
+    show({ id: 6, event_name: 'Past Close', ...noStaffPasses, planned_close_passed: true }),
+  ];
+  const identity: MyIdentity = {
+    kind: 'persona',
+    name: 'DJ Me',
+    persona_id: 9,
+    specialty_show_id: null,
+    dates: [],
+    talk_show_dates: {},
+  };
+
+  const card = (name: string) => screen.getByText(name).closest('.show-card') as HTMLElement;
+
+  beforeEach(() => {
+    window.history.replaceState(null, '', '/');
+    vi.clearAllMocks();
+    localStorage.clear();
+    vi.mocked(showsAPI.list).mockResolvedValue(djShows);
+    vi.mocked(passesAPI.getMyPreassignIdentities).mockResolvedValue([identity]);
+  });
+
+  afterEach(() => {
+    vi.mocked(passesAPI.getMyPreassignIdentities).mockResolvedValue([]);
+  });
+
+  it('greys out only shows with no staff passes and no pass pairs left', async () => {
+    window.history.replaceState(null, '', '/?status=all');
+    await renderBrowser();
+
+    expect(card('Has Passes')).not.toHaveClass('show-card-dimmed');
+    expect(card('Pairs Left')).not.toHaveClass('show-card-dimmed');
+    for (const name of ['Nothing Left', 'Closed Show', 'Past Close']) {
+      expect(card(name)).toHaveClass('show-card-dimmed');
+    }
+    const pairs = within(card('Pairs Left')).getByText(/Pass Pairs to Reserve:/);
+    expect(pairs.nextElementSibling).toHaveTextContent('2');
+    const closedPairs = within(card('Closed Show')).getByText(/Pass Pairs to Reserve:/);
+    expect(closedPairs.nextElementSibling).toHaveTextContent('0');
+  });
+
+  it('shows the pass pairs in the list view too', async () => {
+    localStorage.setItem('kalx_staff_view_mode', 'compact');
+    await renderBrowser();
+
+    expect(screen.getByRole('columnheader', { name: /Pass Pairs to Reserve/ })).toBeInTheDocument();
+    const row = screen.getByText('Pairs Left').closest('tr') as HTMLElement;
+    expect(row).not.toHaveClass('show-dimmed');
+    expect(within(row).getByRole('cell', { name: '2' })).toBeInTheDocument();
+    expect(screen.getByText('Nothing Left').closest('tr')).toHaveClass('show-dimmed');
+  });
+
+  it("includes a split show's on-air show", async () => {
+    await renderBrowser();
+
+    expect(card('On-Air Half')).not.toHaveClass('show-card-dimmed');
+  });
+
+  it('filters to shows with pass pairs to reserve', async () => {
+    await renderBrowser();
+
+    chooseFilter('reservable');
+
+    expect(await screen.findByText('Pairs Left')).toBeInTheDocument();
+    expect(screen.getByText('On-Air Half')).toBeInTheDocument();
+    for (const name of ['Nothing Left', 'Closed Show', 'Past Close']) {
+      expect(screen.queryByText(name)).not.toBeInTheDocument();
+    }
+  });
+
+  it('keeps the page as it was for everyone else', async () => {
+    vi.mocked(passesAPI.getMyPreassignIdentities).mockResolvedValue([]);
+    window.history.replaceState(null, '', '/?status=reservable');
+    await renderBrowser();
+
+    expect(card('Pairs Left')).toHaveClass('show-card-dimmed');
+    expect(screen.queryByText(/Pass Pairs to Reserve/)).not.toBeInTheDocument();
+    expect(screen.queryByText('On-Air Half')).not.toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Filter by status' })).toHaveValue('published');
+  });
+
+  it('still lists shows when checking for pass pair access fails', async () => {
+    vi.mocked(passesAPI.getMyPreassignIdentities).mockRejectedValue(new Error('down'));
+    await renderBrowser();
+
+    expect(card('Pairs Left')).toHaveClass('show-card-dimmed');
   });
 });
 
