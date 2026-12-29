@@ -140,6 +140,12 @@ Both Apache and the backend check this CIDR independently:
 - Using overly broad ranges (e.g., `0.0.0.0/0`)
 - Exposing this to untrusted networks
 
+### Public Health Check
+
+`GET /api/health` is the only API route open to everyone, with no login or trusted network, so
+an uptime monitor outside the server can call it. It answers only `{"status": "ok"}`, or
+`{"status": "failing"}` with a 503. The reason is only in the backend's log.
+
 ### Guest Access From Trusted Networks
 
 Two networks can use parts of the Radio Pass Giveaway without a Google login. Apache lets their

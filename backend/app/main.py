@@ -14,6 +14,7 @@ from app.common import analytics as common_analytics
 from app.common import jobs as common_jobs
 from app.common.routers import analytics as common_analytics_router
 from app.common.routers import admin as common_admin
+from app.common.routers import health as common_health
 from app.common.routers import users
 from app.common.routers import version
 from app.directory.routers import admin as directory_admin
@@ -328,8 +329,10 @@ async def general_exception_handler(request: Request, exc: Exception):
 # Include routers — apply check_apache_auth_layer to all API routes as a
 # defense-in-depth check that Apache's authentication layer was in effect.
 # GET / and GET /health (defined below) are excluded: they are internal
-# backend endpoints not proxied through Apache.
+# backend endpoints not proxied through Apache. GET /api/health is excluded
+# because it's public, for an uptime monitor outside the server.
 _auth_check = [Depends(check_apache_auth_layer)]
+app.include_router(common_health.router)
 app.include_router(venues.router, dependencies=_auth_check)
 app.include_router(users.router, dependencies=_auth_check)
 app.include_router(common_admin.router, dependencies=_auth_check)

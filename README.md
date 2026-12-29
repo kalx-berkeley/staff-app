@@ -498,7 +498,8 @@ KALX Staff Admin's Scheduled Jobs shows failing and overdue jobs too.
 
 Any `logger.error` counts, so code that handles a failure only needs to log
 it. The rules are in `docs/common/specs/problem-alerts/plan.md`. The app can't
-email when it, or the server, is down.
+email when it, or the server, is down, so also monitor
+[`/api/health`](#health-check) from outside.
 
 ### Deploy emails
 
@@ -714,6 +715,12 @@ sudo systemctl reload apache2
 curl http://127.0.0.1:8420/health   # production
 curl http://127.0.0.1:8421/health   # staging
 ```
+
+Those only show that the backend is running. To be told when the site is down,
+point an uptime monitor outside the server at `https://staff.<domain>/api/health`,
+which needs no login. It answers 200 with `{"status":"ok"}`, or 503 when the
+database isn't working or the scheduler has stopped running jobs. If the backend
+itself is down, Apache answers with a 503.
 
 ### Database Migrations
 

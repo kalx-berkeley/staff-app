@@ -16,11 +16,30 @@ OVERDUE_GRACE = timedelta(hours=2)
 # overdue counting from here.
 _started_at: Optional[datetime] = None
 
+# When the scheduler last ran the problem check, which is every 5 minutes
+_checked_at: Optional[datetime] = None
+# How long without one means the scheduler has stopped
+CHECK_OVERDUE_AFTER = timedelta(minutes=15)
+
 
 def scheduler_started() -> None:
     """Note that the scheduler is running from now on."""
     global _started_at
     _started_at = datetime.now(timezone.utc)
+
+
+def check_ran() -> None:
+    """Note that the scheduler is running the problem check now."""
+    global _checked_at
+    _checked_at = datetime.now(timezone.utc)
+
+
+def scheduler_is_running() -> bool:
+    """Whether the scheduler started, and has run a job recently."""
+    latest = _checked_at or _started_at
+    return latest is not None and (
+        datetime.now(timezone.utc) - latest < CHECK_OVERDUE_AFTER
+    )
 
 
 def last_success(db: Session, job_id: str) -> Optional[datetime]:

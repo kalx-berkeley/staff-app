@@ -470,6 +470,7 @@ def run_scheduled() -> None:
     global _database_alert_at
     from app.database import SessionLocal
 
+    job_health.check_ran()
     db = SessionLocal()
     try:
         process(db)

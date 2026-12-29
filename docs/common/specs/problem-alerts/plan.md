@@ -31,6 +31,8 @@ Agreed and built 2026-12-28.
 ## What this doesn't catch
 
 If the backend, its scheduler or the server is down, nothing is left running
-to send an email. That needs a check from outside the server (such as
-UptimeRobot or Healthchecks.io), which isn't built. Errors in the browser
-aren't reported either.
+to send an email. For that, an uptime monitor outside the server (such as
+UptimeRobot) can call `GET /api/health`, which is public and answers 503 when
+the database isn't working or the problem check hasn't run for 15 minutes.
+Setting up the monitor is a manual step. Errors in the browser aren't
+reported.

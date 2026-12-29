@@ -5,8 +5,9 @@ Apache lets two kinds of client reach /api/ without a Google login: DJ
 studio network computers (the Radio Pass Giveaway DJ view) and station office
 network computers (winner search). DJ studio computers reach /go/ that way
 too. The backend is the real access boundary, so this test calls every API and
-short link route as each kind of guest and fails if the set of routes that
-answer differs from the allowlists below, in either direction:
+short link route as each kind of guest, and as someone signed out elsewhere,
+and fails if the set of routes that answer differs from the allowlists below,
+in either direction:
 
 - A route missing from an allowlist answers a guest: an endpoint was opened to
   unauthenticated clients, perhaps by using a network-aware auth dependency.
@@ -52,8 +53,17 @@ from app.pass_giveaway.services.pass_service import PassService
 DJ_GUEST = {"X-DJ-Network": "1", "X-Forwarded-For": "192.168.1.100"}
 OFFICE_GUEST = {"X-Station-Office-Network": "1", "X-Forwarded-For": "192.168.2.50"}
 
+# Someone signed out, on no trusted network. Apache passes these on too.
+OUTSIDER = {"X-Forwarded-For": "203.0.113.9"}
+
+# Routes anyone on the internet can reach.
+PUBLIC_ROUTES = {
+    # For an uptime monitor: only says "ok" or "failing".
+    "GET /api/health",
+}
+
 # Routes both kinds of guest can reach.
-SHARED_GUEST_ROUTES = {
+SHARED_GUEST_ROUTES = PUBLIC_ROUTES | {
     # Identity: tells the SPA the caller is a network guest.
     "GET /api/users/me",
     # The deployed version: tells an open tab when to reload.
@@ -213,8 +223,12 @@ def _routes_answering(client: TestClient, headers: dict[str, str]) -> set[str]:
 
 @pytest.mark.parametrize(
     "headers, allowed",
-    [(DJ_GUEST, DJ_GUEST_ROUTES), (OFFICE_GUEST, OFFICE_GUEST_ROUTES)],
-    ids=["dj-network", "station-office-network"],
+    [
+        (DJ_GUEST, DJ_GUEST_ROUTES),
+        (OFFICE_GUEST, OFFICE_GUEST_ROUTES),
+        (OUTSIDER, PUBLIC_ROUTES),
+    ],
+    ids=["dj-network", "station-office-network", "outside"],
 )
 def test_guests_reach_only_allowlisted_routes(
     client: TestClient, seeded, no_outbound_requests, headers, allowed
