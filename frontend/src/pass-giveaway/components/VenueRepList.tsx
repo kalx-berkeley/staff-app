@@ -6,7 +6,7 @@ interface VenueRepListProps {
 }
 
 /**
- * A venue's KALX promotions reps, one per line, each with a mailto link and,
+ * A venue's or promoter's KALX promotions reps, one per line, each with a mailto link and,
  * when they have one, a tel link.
  */
 const VenueRepList = ({ reps }: VenueRepListProps) => {

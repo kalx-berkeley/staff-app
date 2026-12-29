@@ -2,9 +2,12 @@ import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { promotersAPI } from '../api';
 import type { PromoterResponse } from '../types';
+import { VenueRepList } from '../components';
 import type { APIError } from '../../common/types';
 import { usePageTitle } from '../../common/hooks/usePageTitle';
 import { useListReturnState, useUrlParams } from '../listUrlState';
+
+const VIEW_MODE_KEY = 'kalx_promoter_view_mode';
 
 // ?q=another
 const URL_DEFAULTS = { q: '' } as const;
@@ -18,6 +21,9 @@ const PromoterList = () => {
   const returnState = useListReturnState();
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [viewMode, setViewMode] = useState<'card' | 'compact'>(
+    (localStorage.getItem(VIEW_MODE_KEY) as 'card' | 'compact') || 'card'
+  );
 
   const loadPromoters = useCallback(async () => {
     try {
@@ -38,6 +44,11 @@ const PromoterList = () => {
   useEffect(() => {
     loadPromoters();
   }, [loadPromoters]);
+
+  const handleViewMode = (mode: 'card' | 'compact') => {
+    setViewMode(mode);
+    localStorage.setItem(VIEW_MODE_KEY, mode);
+  };
 
   if (loading) {
     return <div className="loading">Loading promoters...</div>;
@@ -78,12 +89,62 @@ const PromoterList = () => {
             Clear
           </button>
         )}
+
+        <div className="view-toggle">
+          <button
+            className={viewMode === 'card' ? 'active' : ''}
+            onClick={() => handleViewMode('card')}
+            title="Card view"
+          >
+            Cards
+          </button>
+          <button
+            className={viewMode === 'compact' ? 'active' : ''}
+            onClick={() => handleViewMode('compact')}
+            title="Compact list view"
+          >
+            List
+          </button>
+        </div>
       </div>
 
       {filtered.length === 0 ? (
         <p className="empty-message">
           {filter ? 'No promoters match your filter.' : 'No promoters found. Create your first promoter!'}
         </p>
+      ) : viewMode === 'compact' ? (
+        <div className="venues-list">
+          <table className="venues-list-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>KALX Promotions Reps</th>
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {filtered.map((promoter) => (
+                <tr key={promoter.id}>
+                  <td>{promoter.name}</td>
+                  <td>
+                    <VenueRepList
+                      reps={promoter.owner_emails.map((email) => ({ email, name: null, phone: null }))}
+                    />
+                  </td>
+                  <td>
+                    <Link
+                      to={`/promotions/promoters/${promoter.id}/edit`}
+                      state={returnState}
+                      className="btn-primary btn-small"
+                    >
+                      Edit
+                    </Link>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <div className="venue-grid">
           {filtered.map((promoter) => (

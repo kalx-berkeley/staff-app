@@ -13,9 +13,9 @@ export default {
     await s.nav('Promoters');
     await s.click(page.getByRole('link', { name: 'New Promoter' }));
     await s.type(page.getByLabel(/^Promoter Name/), 'Golden Hour Presents');
-    await s.type(page.getByPlaceholder('Name').first(), 'Jo Alvarado');
+    await s.type(page.getByPlaceholder('Name', { exact: true }).first(), 'Jo Alvarado');
     await s.type(page.getByLabel('Default On-Air Pass Pairs'), '2');
-    await s.type(page.getByPlaceholder('Email').first(), 'jo@example.org');
+    await s.type(page.getByPlaceholder('Email', { exact: true }).first(), 'jo@example.org');
     await s.click(page.getByRole('button', { name: 'Create Promoter' }));
     await page.getByRole('heading', { name: 'Promoters' }).waitFor();
     await s.nav('Venues');

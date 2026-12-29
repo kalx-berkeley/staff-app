@@ -2733,7 +2733,8 @@ fieldset.radio-group legend {
 
 /* On a phone the list view's table is wider than the screen: stack each row's
    buttons to keep the action column narrow, and let the table scroll sideways
-   rather than clip the buttons. */
+   rather than clip the buttons. Scrolling sideways means the column headers
+   can't stick here. */
 @media (max-width: 600px) {
   .shows-list {
     overflow-x: auto;
@@ -3388,7 +3389,12 @@ fieldset.radio-group legend {
   margin-top: 0.75rem;
 }
 
-/* Table-header tooltips open downward so they aren't clipped by the table's overflow: hidden */
+/* Keeps a header's tooltip above the header cells after it */
+.shows-list-table th:has(.tooltip-wrapper) {
+  z-index: 2;
+}
+
+/* Table-header tooltips open downward so they aren't clipped by the table's overflow: clip */
 .shows-list-table th .tooltip-box {
   bottom: auto;
   top: calc(100% + 6px);
@@ -3401,17 +3407,26 @@ fieldset.radio-group legend {
   border-bottom-color: #333;
 }
 
+/* The sticky headers need overflow: clip, because hidden would make the table
+   their scroll container, and separate borders, because collapsed ones scroll
+   away from a stuck header. */
 .shows-list-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 0.875rem;
   background: white;
   border: 1px solid var(--border-color);
   border-radius: 8px;
-  overflow: hidden;
+  overflow: clip;
 }
 
+/* Column headers stay in view while the shows scroll past. The negative top
+   cancels the page content's top padding, which rows would show through. */
 .shows-list-table th {
+  position: sticky;
+  top: -1.25rem;
+  z-index: 1;
   background: var(--light-bg);
   border-bottom: 2px solid var(--border-color);
   padding: 0.5rem 0.75rem;
@@ -3457,22 +3472,27 @@ fieldset.radio-group legend {
   background-color: #f5f0ff;
 }
 
-/* Compact list / table view for venues */
+/* Compact list / table view for venues and promoters */
 .venues-list {
   margin-top: 0.75rem;
 }
 
+/* Set up for sticky headers, as .shows-list-table is */
 .venues-list-table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 0.875rem;
   background: white;
   border: 1px solid var(--border-color);
   border-radius: 8px;
-  overflow: hidden;
+  overflow: clip;
 }
 
 .venues-list-table th {
+  position: sticky;
+  top: -1.25rem;
+  z-index: 1;
   background: var(--light-bg);
   border-bottom: 2px solid var(--border-color);
   padding: 0.5rem 0.75rem;
@@ -3780,6 +3800,12 @@ fieldset.radio-group legend {
     padding-top: 0.75rem;
     margin-top: 3rem;
     overflow-y: auto;
+  }
+
+  /* Matches the smaller top padding above */
+  .shows-list-table th,
+  .venues-list-table th {
+    top: -0.75rem;
   }
 
   /* Overlay backdrop */
