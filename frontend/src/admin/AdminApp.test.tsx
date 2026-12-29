@@ -93,6 +93,9 @@ describe('KALX Staff Admin', () => {
         can_run: true,
         last_run_at: null,
         next_run_at: null,
+        failing_since: null,
+        failure_reason: null,
+        overdue: false,
       },
       {
         id: 'workform_emails',
@@ -101,6 +104,9 @@ describe('KALX Staff Admin', () => {
         can_run: false,
         last_run_at: null,
         next_run_at: null,
+        failing_since: null,
+        failure_reason: null,
+        overdue: false,
       },
     ]);
     vi.mocked(adminAPI.listUsers).mockResolvedValue([]);
@@ -143,6 +149,43 @@ describe('KALX Staff Admin', () => {
     expect(admin.isAvailable(user({ is_site_admin: false, is_promotions_admin: true }))).toBe(true);
     expect(admin.isAvailable(user({ is_site_admin: false }))).toBe(false);
     expect(admin.isAvailable(null)).toBe(false);
+  });
+
+  it('flags jobs that are failing or overdue', async () => {
+    const job = {
+      area: 'Common',
+      can_run: true,
+      last_run_at: '2026-12-18T10:00:00Z',
+      next_run_at: null,
+      failing_since: null,
+      failure_reason: null,
+      overdue: false,
+    };
+    vi.mocked(adminAPI.getJobStatuses).mockResolvedValue([
+      { ...job, id: 'fine', name: 'Fine job' },
+      { ...job, id: 'late', name: 'Late job', overdue: true },
+      {
+        ...job,
+        id: 'broken',
+        name: 'Broken job',
+        failing_since: '2026-12-18T20:45:00Z',
+        failure_reason: 'Spinitron API error 502',
+        overdue: true,
+      },
+    ]);
+    await renderAdmin();
+
+    const row = async (name: RegExp) => screen.findByRole('row', { name });
+    expect(await row(/Fine job/)).not.toHaveTextContent('⚠');
+    expect(await row(/Late job/)).toHaveTextContent('⚠ Overdue: it should have run again by now');
+    const broken = await row(/Broken job/);
+    expect(broken).toHaveTextContent(/⚠ Failing since Dec 18, 2026.*12:45 PM: Spinitron API error 502/);
+    expect(broken).not.toHaveTextContent('Overdue');
+    // The ones with problems are listed first
+    const names = screen
+      .getAllByText(/^(Fine|Late|Broken) job$/)
+      .map((cell) => cell.firstChild?.textContent);
+    expect(names).toEqual(['Late job', 'Broken job', 'Fine job']);
   });
 
   it('shows promotions admins the jobs without a way to run them', async () => {

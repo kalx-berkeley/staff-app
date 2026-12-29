@@ -6,6 +6,7 @@ from datetime import datetime, timedelta, timezone
 from apscheduler.schedulers.asyncio import AsyncIOScheduler
 from apscheduler.triggers.cron import CronTrigger
 from apscheduler.triggers.date import DateTrigger
+from apscheduler.triggers.interval import IntervalTrigger
 
 from app.common.services.user_service import UserService
 from app.pass_giveaway.services.pass_service import PassService
@@ -15,6 +16,16 @@ logger = logging.getLogger(__name__)
 
 # Global scheduler instance
 scheduler = AsyncIOScheduler(timezone="America/Los_Angeles")
+
+
+def _log_job_failure(job_id: str, message: str, error: Exception) -> None:
+    """
+    Log that a scheduled job failed. Call it while handling *error*.
+
+    The job ID makes KALX Staff Admin and the alert emails
+    (`problem_alerts`) show the failure with the job.
+    """
+    logger.error(f"{message}: {str(error)}", exc_info=True, extra={"job_id": job_id})
 
 
 async def sync_users_from_airtable():
@@ -40,7 +51,7 @@ async def sync_users_from_airtable():
             logger.error(f"Sync completed with errors: {result['errors']}")
 
     except Exception as e:
-        logger.error(f"Scheduled sync failed: {str(e)}", exc_info=True)
+        _log_job_failure("airtable_user_sync", "Scheduled sync failed", e)
     finally:
         db.close()
 
@@ -61,7 +72,9 @@ async def expire_stale_dj_preassignments():
             f"Stale preassignment expiry completed: {len(expired)} pass(es) cleared"
         )
     except Exception as e:
-        logger.error(f"Stale preassignment expiry failed: {str(e)}", exc_info=True)
+        _log_job_failure(
+            "expire_stale_dj_preassignments", "Stale preassignment expiry failed", e
+        )
     finally:
         db.close()
 
@@ -83,7 +96,9 @@ async def notify_unclosed_past_shows():
             " sent"
         )
     except Exception as e:
-        logger.error(f"Unclosed past show notification failed: {str(e)}", exc_info=True)
+        _log_job_failure(
+            "notify_unclosed_past_shows", "Unclosed past show notification failed", e
+        )
     finally:
         db.close()
 
@@ -103,7 +118,7 @@ async def sync_feature_bin():
         count = FeatureBinService.sync_feature_bin(db, trigger="scheduled")
         logger.info(f"Scheduled feature bin sync completed: {count} release(s) stored")
     except Exception as e:
-        logger.error(f"Scheduled feature bin sync failed: {str(e)}", exc_info=True)
+        _log_job_failure("feature_bin_sync", "Scheduled feature bin sync failed", e)
     finally:
         db.close()
 
@@ -123,7 +138,7 @@ async def sync_kalx_live():
         count = KalxLiveService.sync_kalx_live(db, trigger="scheduled")
         logger.info(f"Scheduled KALX Live sync completed: {count} appearance(s) stored")
     except Exception as e:
-        logger.error(f"Scheduled KALX Live sync failed: {str(e)}", exc_info=True)
+        _log_job_failure("kalx_live_sync", "Scheduled KALX Live sync failed", e)
     finally:
         db.close()
 
@@ -145,7 +160,9 @@ async def sync_spinitron_schedule():
         count = await SpinitronScheduleService.sync_schedule(db, trigger="scheduled")
         logger.info(f"Scheduled Spinitron schedule sync completed: {count} show(s) cached")
     except Exception as e:
-        logger.error(f"Scheduled Spinitron schedule sync failed: {str(e)}", exc_info=True)
+        _log_job_failure(
+            "spinitron_schedule_sync", "Scheduled Spinitron schedule sync failed", e
+        )
     finally:
         try:
             schedule_next_slot_resync(db)
@@ -217,7 +234,7 @@ async def sync_dj_shifts():
     try:
         await sync_shift_playlists(db)
     except Exception as e:
-        logger.error(f"DJ shift sync failed: {str(e)}", exc_info=True)
+        _log_job_failure("dj_shift_sync", "DJ shift sync failed", e)
     finally:
         db.close()
 
@@ -235,7 +252,7 @@ async def sync_spinitron_personas():
     try:
         await sync_personas(db)
     except Exception as e:
-        logger.error(f"Spinitron persona sync failed: {str(e)}", exc_info=True)
+        _log_job_failure("spinitron_persona_sync", "Spinitron persona sync failed", e)
     finally:
         db.close()
 
@@ -247,13 +264,16 @@ async def roll_up_analytics_events():
     """
     from app.database import SessionLocal
     from app.common.services.analytics_rollup import roll_up_old_events
+    from app.models.job_log import JobLog
 
     db = SessionLocal()
     try:
         n = roll_up_old_events(db)
+        db.add(JobLog(job_id="analytics_rollup", trigger="scheduled"))
+        db.commit()
         logger.info(f"Rolled up {n} analytics event(s)")
     except Exception as e:
-        logger.error(f"Analytics rollup failed: {str(e)}", exc_info=True)
+        _log_job_failure("analytics_rollup", "Analytics rollup failed", e)
     finally:
         db.close()
 
@@ -273,7 +293,7 @@ async def refresh_workform_records():
     try:
         await refresh_all(db)
     except Exception as e:
-        logger.error(f"Workform records refresh failed: {str(e)}", exc_info=True)
+        _log_job_failure("workform_records_refresh", "Workform records refresh failed", e)
     finally:
         db.close()
 
@@ -298,11 +318,11 @@ async def send_workform_emails():
         db.commit()
         await send_reminders(db)
     except Exception as e:
-        logger.error(f"Workform reminders failed: {str(e)}", exc_info=True)
+        _log_job_failure("workform_emails", "Workform reminders failed", e)
     try:
         await send_review_emails(db)
     except Exception as e:
-        logger.error(f"Workform review emails failed: {str(e)}", exc_info=True)
+        _log_job_failure("workform_emails", "Workform review emails failed", e)
     finally:
         db.close()
 
@@ -863,7 +883,19 @@ def start_scheduler():
             replace_existing=True,
         )
 
+    # Email the webmaster about problems. Not listed in KALX Staff Admin.
+    from app.common.services import job_health, problem_alerts
+
+    scheduler.add_job(
+        problem_alerts.run_scheduled,
+        trigger=IntervalTrigger(minutes=5),
+        id="problem_alerts",
+        name="Email the webmaster about problems",
+        replace_existing=True,
+    )
+
     scheduler.start()
+    job_health.scheduler_started()
     logger.info(
         "Scheduler started - Feature bin sync at 1 AM PT, KALX Live sync at 1:30 AM PT,"
         " Airtable sync at 2 AM PT, stale preassignment expiry at 3 AM PT, unclosed past"

@@ -252,6 +252,7 @@ route returns them.
 - Review Apache logs: `/var/log/apache2/promotions-*.log`
 - Review backend logs: `journalctl --user -u staff-app-backend-production` (staging: `staff-app-backend-staging`)
 - Backend log lines from requests show the signed-in user's email and IP address, or `not-logged-in` and the IP address for guests, so the journal records who requested which URLs. Limit who can read it accordingly.
+- The app emails `WEBMASTER_EMAIL` about errors (see "Problem emails" in `README.md`), with email addresses, phone numbers and URL query strings removed. The full errors are only in the log
 - Look for suspicious patterns, failed authentication attempts, unusual traffic
 
 #### Database Backups

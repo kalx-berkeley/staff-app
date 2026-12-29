@@ -10,8 +10,14 @@ export interface JobStatus {
   area: string;
   /** Whether the job can be run by hand (by site admins). */
   can_run: boolean;
+  /** When it last ran without failing. */
   last_run_at: string | null;
   next_run_at: string | null;
+  /** Set while it's failing: since when, and the latest reason. */
+  failing_since: string | null;
+  failure_reason: string | null;
+  /** Whether it should have succeeded again by now. */
+  overdue: boolean;
 }
 
 export interface JobRunResult {

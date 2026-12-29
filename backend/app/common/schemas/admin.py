@@ -14,8 +14,14 @@ class JobStatus(BaseModel):
     area: str
     # Whether the job can be run by hand (by site admins)
     can_run: bool
+    # When it last ran without failing
     last_run_at: str | None
     next_run_at: str | None
+    # Set while it's failing: since when, and the latest reason
+    failing_since: UtcDatetime | None = None
+    failure_reason: str | None = None
+    # Whether it should have succeeded again by now
+    overdue: bool = False
 
 
 class JobRunResult(BaseModel):

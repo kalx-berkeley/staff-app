@@ -51,6 +51,7 @@ from .on_air_caller import (
 )
 from .prohibited_caller import ProhibitedCaller, ProhibitedCallerNote
 from .studio_agent_status import StudioAgentStatus
+from .problem import Problem
 from .station_id import (
     DismissedStationIdMatch,
     StationIdArtist,
@@ -114,6 +115,7 @@ __all__ = [
     "ProhibitedCaller",
     "ProhibitedCallerNote",
     "StudioAgentStatus",
+    "Problem",
     "StationIdArtist",
     "StationIdRecording",
     "StationIdRecordingArtist",

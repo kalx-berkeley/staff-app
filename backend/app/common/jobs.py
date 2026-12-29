@@ -9,6 +9,8 @@ from app.common.services.job_registry import AdminJob
 from app.common.services.spinitron_personas import JOB_ID as PERSONA_SYNC_JOB_ID
 from app.common.services.spinitron_personas import sync_personas
 from app.common.services.user_service import UserService
+from app.config import settings
+from app.models.job_log import JobLog
 
 
 async def _run_airtable_user_sync(db: Session) -> JobRunResult:
@@ -27,6 +29,8 @@ async def _run_airtable_user_sync(db: Session) -> JobRunResult:
 
 async def _run_analytics_rollup(db: Session) -> JobRunResult:
     n = roll_up_old_events(db)
+    db.add(JobLog(job_id="analytics_rollup", trigger="manual"))
+    db.commit()
     return JobRunResult(success=True, message=f"Rolled up {n} analytics event(s)")
 
 
@@ -51,6 +55,7 @@ ADMIN_JOBS = [
         name="Sync users from Airtable",
         area=COMMON_AREA,
         run=_run_airtable_user_sync,
+        expected=lambda: bool(settings.airtable_api_key and settings.airtable_base_id),
     ),
     AdminJob(
         id="analytics_rollup",
@@ -63,5 +68,6 @@ ADMIN_JOBS = [
         name="Sync Spinitron personas and last playlists",
         area=COMMON_AREA,
         run=_run_persona_sync,
+        expected=lambda: bool(settings.spinitron_api_key),
     ),
 ]

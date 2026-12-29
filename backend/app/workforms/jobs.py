@@ -25,6 +25,7 @@ ADMIN_JOBS = [
         name="Refresh workforms from Airtable",
         area=WORKFORMS_AREA,
         run=_run_workform_records_refresh,
+        expected=lambda: bool(settings.airtable_api_key and settings.airtable_base_id),
     ),
     # Not runnable by hand: a second run on a reminder day would email every
     # reminder again.
@@ -32,5 +33,6 @@ ADMIN_JOBS = [
         id="workform_emails",
         name="Send workform reminder and review emails",
         area=WORKFORMS_AREA,
+        expected=lambda: settings.workforms_emails_enabled,
     ),
 ]

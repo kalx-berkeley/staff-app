@@ -16,8 +16,14 @@ const errorDetail = (err: unknown, fallback: string): string => {
   return typeof detail === 'string' ? detail : fallback;
 };
 
-// Every sub-site's scheduled jobs, when they last ran and next run, with a
-// button for site admins to run each one now.
+// The table scrolls, so a job that needs attention goes where it's seen.
+const problemsFirst = (jobs: JobStatus[]): JobStatus[] => {
+  const hasProblem = (job: JobStatus) => !!job.failing_since || job.overdue;
+  return [...jobs.filter(hasProblem), ...jobs.filter((job) => !hasProblem(job))];
+};
+
+// Every sub-site's scheduled jobs, when they last ran and next run, and which
+// are failing or overdue, with a button for site admins to run each one now.
 export default function JobsSection() {
   const { user } = useAuth();
   const canRun = !!user?.is_site_admin;
@@ -79,11 +85,23 @@ export default function JobsSection() {
               </tr>
             </thead>
             <tbody>
-              {jobs.map((job) => (
+              {problemsFirst(jobs).map((job) => (
                 <tr key={job.id}>
                   <td>
                     {job.name}
                     <div className="staff-admin-job-area">{job.area}</div>
+                    {job.failing_since ? (
+                      <div className="staff-admin-job-problem">
+                        ⚠ Failing since {formatPacific(job.failing_since, DATE_TIME)}
+                        {job.failure_reason && <>: {job.failure_reason}</>}
+                      </div>
+                    ) : (
+                      job.overdue && (
+                        <div className="staff-admin-job-problem">
+                          ⚠ Overdue: it should have run again by now
+                        </div>
+                      )
+                    )}
                   </td>
                   <td className="audit-log-time" title={exactTime(job.last_run_at)}>
                     {formatRelativeTime(job.last_run_at)}

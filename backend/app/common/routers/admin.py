@@ -31,12 +31,14 @@ from app.common.schemas.admin import (
     JobStatus,
     UserListItem,
 )
+from app.common.pacific_time import as_utc
+from app.common.services import job_health
 from app.common.services.job_registry import get_job, registered_jobs
 from app.config import settings
 from app.database import get_db
 from app.models.audit_log import AuditLog
 from app.models.impersonation_session import ImpersonationSession
-from app.models.job_log import JobLog
+from app.models.problem import Problem
 from app.models.staff import Staff
 from app.scheduler import scheduler
 
@@ -86,18 +88,25 @@ def get_job_statuses(
     admin: Staff = Depends(get_site_or_promotions_admin),
     db: Session = Depends(get_db),
 ) -> list[JobStatus]:
-    """Return last-run and next-scheduled times for every registered job."""
+    """
+    Return last-run and next-scheduled times for every registered job, and
+    whether it's failing or overdue. Failures take up to 5 minutes to show.
+    """
+    failures = {
+        problem.job_id: problem
+        for problem in db.query(Problem).filter(
+            Problem.job_id.isnot(None),
+            Problem.resolved_at.is_(None),
+            Problem.overdue.is_(False),
+        )
+    }
     statuses = []
     for job in registered_jobs():
-        last_log = (
-            db.query(JobLog)
-            .filter(JobLog.job_id == job.id)
-            .order_by(JobLog.ran_at.desc())
-            .first()
-        )
-        last_run_at = (
-            last_log.ran_at.replace(tzinfo=timezone.utc).isoformat() if last_log else None
-        )
+        last_run = job_health.last_success(db, job.id)
+        last_run_at = last_run.isoformat() if last_run else None
+        failure = failures.get(job.id)
+        if failure and last_run and last_run > as_utc(failure.last_seen_at):
+            failure = None  # It has succeeded since
 
         next_run_at = None
         try:
@@ -115,6 +124,9 @@ def get_job_statuses(
                 can_run=job.run is not None,
                 last_run_at=last_run_at,
                 next_run_at=next_run_at,
+                failing_since=failure.first_seen_at if failure else None,
+                failure_reason=failure.message if failure else None,
+                overdue=job_health.is_overdue(job, last_run),
             )
         )
     return statuses

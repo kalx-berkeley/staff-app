@@ -5280,6 +5280,14 @@ button.recent-call:disabled {
   white-space: nowrap;
 }
 
+.staff-admin-job-problem {
+  max-width: 32rem;
+  margin-top: 0.25rem;
+  color: #b3261e;
+  font-size: 0.85rem;
+  overflow-wrap: anywhere;
+}
+
 .short-links-form {
   display: flex;
   flex-wrap: wrap;

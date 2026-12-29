@@ -23,7 +23,7 @@ def send_email(
     db: "Session | None" = None,
     *,
     area: str,
-) -> None:
+) -> bool:
     """
     Send an email notification.
 
@@ -35,6 +35,7 @@ def send_email(
         failure) is audit-logged, including response/error details.
     :param area: The part of the app sending the email, one of `app.common.areas`,
         recorded in the audit log.
+    :returns: Whether the mail server accepted it. False when it was suppressed.
 
     Sends through the local mail server (LOCAL_SMTP_HOST/LOCAL_SMTP_PORT).
     In staging mode, suppresses delivery to non-webmaster recipients, and tags any email
@@ -70,9 +71,9 @@ def send_email(
             area=area,
             response_details={"reason": "staging_suppressed"},
         )
-        return
+        return False
 
-    _send_via_local_smtp(to_email, subject, body_text, body_html, db, area)
+    return _send_via_local_smtp(to_email, subject, body_text, body_html, db, area)
 
 
 def _send_via_local_smtp(
@@ -82,7 +83,7 @@ def _send_via_local_smtp(
     body_html: str | None,
     db: "Session | None",
     area: str,
-) -> None:
+) -> bool:
     if body_html is not None:
         msg: MIMEMultipart | MIMEText = MIMEMultipart("alternative")
         assert isinstance(msg, MIMEMultipart)
@@ -115,6 +116,7 @@ def _send_via_local_smtp(
                 "refused_recipients": refused or None,
             },
         )
+        return True
     except OSError as exc:
         logger.exception("Local SMTP send failed to=%s subject=%r", to_email, subject)
         _audit_email(
@@ -131,6 +133,7 @@ def _send_via_local_smtp(
                 "error": str(exc),
             },
         )
+        return False
 
 
 def _audit_email(

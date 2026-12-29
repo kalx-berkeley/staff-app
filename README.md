@@ -488,6 +488,18 @@ cat ~/staff-app-production/DEPLOYED_VERSION            # what's live
 Runs that find nothing to deploy log nothing, apart from systemd's own line
 saying the service ran.
 
+### Problem emails
+
+While the app is running, it emails `WEBMASTER_EMAIL` when something starts
+going wrong: a page failing, a scheduled job failing or not running, or an
+outside service (Spinitron, Airtable, MusicBrainz) being down for about an
+hour. There's one reminder a day while it lasts, and an email when it stops.
+KALX Staff Admin's Scheduled Jobs shows failing and overdue jobs too.
+
+Any `logger.error` counts, so code that handles a failure only needs to log
+it. The rules are in `docs/common/specs/problem-alerts/plan.md`. The app can't
+email when it, or the server, is down.
+
 ### Deploy emails
 
 Deploy emails go to `WEBMASTER_EMAIL` (from that environment's `.env`) through
@@ -605,7 +617,7 @@ Client
 | `EMAIL_FROM_NAME` | Display name shown with the From address | `KALX Staff App` |
 | `LOCAL_SMTP_HOST` | Hostname of the local SMTP relay that sends notification emails | `localhost` |
 | `LOCAL_SMTP_PORT` | Port of the local SMTP relay that sends notification emails | `25` |
-| `WEBMASTER_EMAIL` | Recipient for in-app feedback and bug reports | — |
+| `WEBMASTER_EMAIL` | Recipient for in-app feedback, bug reports, and problem and deploy emails | — |
 | `APP_VERSION` | The deployed build, which open tabs compare with their own to know when to reload. Set by the deploy | — (tabs don't check when unset) |
 | `SITE_ADMIN_EMAILS` | Comma-separated emails of extra site admins, besides department heads and Paid Staff (they must still be Staffers) | — |
 | `FEATURE_BIN_SHEET_ID` | Google Sheet ID for the KALX feature bin (new-arrivals) list | — (feature bin sync is disabled if unset) |

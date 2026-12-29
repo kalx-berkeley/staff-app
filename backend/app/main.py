@@ -63,6 +63,7 @@ from app.request_logging import (
     RequestUserMiddleware,
     configure_request_logging,
 )
+from app.common.services import problem_alerts
 from app.common.services.analytics_registry import register_metric_group
 from app.common.services.job_registry import register_job
 from app.common.services.profile_providers import (
@@ -188,7 +189,6 @@ def check_network_config(
         logger.critical("NETWORK CONFIG ERROR: Invalid CIDR network value: %s", exc)
 
 
-@asynccontextmanager
 def check_env_file() -> None:
     """Log an error for each .env key that isn't a setting, since it's ignored."""
     for key in unknown_env_file_keys():
@@ -198,11 +198,13 @@ def check_env_file() -> None:
         )
 
 
+@asynccontextmanager
 async def lifespan(app: FastAPI):
     """
     Lifespan context manager for startup and shutdown events.
     """
     # Startup
+    problem_alerts.install()
     check_env_file()
     check_network_config()
     start_scheduler()

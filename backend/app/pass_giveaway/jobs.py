@@ -74,12 +74,14 @@ ADMIN_JOBS = [
         name="Sync feature bin from Google Sheet",
         area=PASS_GIVEAWAY_AREA,
         run=_run_feature_bin_sync,
+        expected=FeatureBinService.is_configured,
     ),
     AdminJob(
         id="kalx_live_sync",
         name="Sync KALX Live calendar",
         area=PASS_GIVEAWAY_AREA,
         run=_run_kalx_live_sync,
+        expected=KalxLiveService.is_configured,
     ),
     AdminJob(
         id="expire_stale_dj_preassignments",
@@ -98,11 +100,14 @@ ADMIN_JOBS = [
         name="Sync Spinitron on-air schedule",
         area=PASS_GIVEAWAY_AREA,
         run=_run_spinitron_schedule_sync,
+        expected=lambda: bool(settings.spinitron_api_key),
     ),
     AdminJob(
         id=station_id_nightly.JOB_ID,
         name="Look up new station ID names (only during KALX Overnights)",
         area=PASS_GIVEAWAY_AREA,
         run=_run_station_id_lookups,
+        # Only logs a run when names are waiting and no DJ is on air
+        expected=lambda: False,
     ),
 ]

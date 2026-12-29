@@ -26,6 +26,10 @@ class AdminJob:
     # Runs the job now (site admins only). None for jobs that are unsafe to
     # run by hand.
     run: Optional[Callable[[Session], Awaitable[JobRunResult]]] = None
+    # Whether every scheduled run should write a JobLog entry. False when the
+    # job isn't set up here, or often has nothing to do. When it's true and the
+    # entries stop, the job is overdue (`job_health`).
+    expected: Callable[[], bool] = lambda: True
 
 
 _jobs: Dict[str, AdminJob] = {}
