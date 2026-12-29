@@ -33,8 +33,7 @@ const ShowDetailPage = () => {
   const location = useLocation();
   // Set by GiveawayPage after a successful giveaway (see giveawayOutcome.ts).
   // The DJ has just used their one pair for this show, so the "I'm off the
-  // mic" button would only confuse them. After Tried, nobody called in, so
-  // the pass is still available and the off-the-mic button stays.
+  // mic" button would only confuse them.
   const [{ justGaveAway, cameBackWithoutOutcome, giveawayVisitId }] = useState(() => {
     const outcome = peekGiveawayOutcome(id);
     return {
@@ -43,6 +42,9 @@ const ShowDetailPage = () => {
       giveawayVisitId: peekGiveawayVisitId(id),
     };
   });
+  // After Tried (there or in the prompt below) the DJ is also done with this
+  // show for now, so the button goes too. The pass is still available, so the
+  // button is back the next time they open the show.
   const [justTried, setJustTried] = useState(() => peekGiveawayOutcome(id) === 'tried');
   // The DJ left the giveaway form (browser Back or "Back to Show") without
   // Give Away or Tried. They may have announced the passes and got no
@@ -196,7 +198,11 @@ const ShowDetailPage = () => {
   // the passes' statuses say, and the DJ mustn't announce it
   const giveawayClosed = isDjGiveawayClosed(show);
   const canGiveAway =
-    !giveawayClosed && availablePasses.length > 0 && !justGaveAway && !recentDjGiveaway;
+    !giveawayClosed &&
+    availablePasses.length > 0 &&
+    !justGaveAway &&
+    !justTried &&
+    !recentDjGiveaway;
   // Every pair left is pre-assigned to another DJ, so giving one away on air
   // takes it from them. The DJ must click through a warning first.
   const othersPreassignedPasses = availablePasses.filter(
@@ -362,6 +368,14 @@ const ShowDetailPage = () => {
             </>
           )}
 
+          {/* The DJ may still be on the phone with the winner */}
+          {justGaveAway && show.caller_special_instructions && (
+            <>
+              <span className="kalx-doc-label">Caller Special Instructions:</span>
+              <span className="kalx-doc-value"><MarkdownContent content={show.caller_special_instructions} /></span>
+            </>
+          )}
+
           {isMovieShow(show) ? (
             <>
               <span className="kalx-doc-label">Movie Rating:</span>
@@ -421,7 +435,8 @@ const ShowDetailPage = () => {
 
       {justTried && (
         <div className="success-message dj-giveaway-success" role="status">
-          Attempt recorded. No pass was given away, so it&apos;s still available. Thanks for trying!
+          Attempt recorded. No pass was given away, so it&apos;s still available. To try again
+          later, open this show again. Thanks for trying!
         </div>
       )}
 

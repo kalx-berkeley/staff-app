@@ -20,7 +20,10 @@ vi.mock('../api', () => ({
 // The form has its own tests; here it only reports an outcome.
 vi.mock('./PassGiveawayForm', () => ({
   default: ({ onSuccess }: { onSuccess: (outcome: GiveawayOutcome) => void }) => (
-    <button onClick={() => onSuccess('given_away')}>Record winner</button>
+    <>
+      <button onClick={() => onSuccess('given_away')}>Record winner</button>
+      <button onClick={() => onSuccess('tried')}>Tried</button>
+    </>
   ),
 }));
 vi.mock('../../common/contexts/authHooks', () => ({
@@ -128,6 +131,21 @@ describe('DJ ShowDetail navigation', () => {
     await click(screen.getByRole('button', { name: '← Back' }));
 
     expect(await screen.findByRole('heading', { name: 'My passes' })).toBeInTheDocument();
+  });
+
+  it('after Tried, hides the off-the-mic button until the DJ opens the show again', async () => {
+    await renderRoutes(['/dj/shows', '/dj/shows/1']);
+    await click(await screen.findByRole('button', { name: "I'm off the mic" }));
+    await click(await screen.findByRole('button', { name: 'Tried' }));
+
+    expect(await screen.findByRole('status')).toHaveTextContent('Attempt recorded.');
+    expect(screen.queryByRole('button', { name: "I'm off the mic" })).not.toBeInTheDocument();
+
+    await click(screen.getByRole('button', { name: '← Back' }));
+    await click(await screen.findByRole('link', { name: 'Open show one' }));
+
+    expect(await screen.findByRole('button', { name: "I'm off the mic" })).toBeInTheDocument();
+    expect(screen.queryByRole('status')).not.toBeInTheDocument();
   });
 
   it('opens the next show fresh, not with the last show\'s just-gave-away state', async () => {

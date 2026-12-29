@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { act, screen, fireEvent } from '@testing-library/react';
+import { act, cleanup, screen, fireEvent } from '@testing-library/react';
 import { BrowserRouter, MemoryRouter } from 'react-router-dom';
 import ShowDetail from './ShowDetail';
 import { showsAPI, passesAPI } from '../api';
@@ -173,6 +173,29 @@ describe('DJ ShowDetail right after a giveaway', () => {
     expect(screen.queryByRole('button', { name: "I'm off the mic" })).not.toBeInTheDocument();
   });
 
+  it('shows the caller special instructions only just after giving away', async () => {
+    const show = makeShow([winner({ given_away_at: hoursAgo(0) }), available], {
+      available_pair_count: 1,
+      caller_special_instructions: 'Bring photo ID to will call',
+    });
+    setGiveawayOutcome('1', 'given_away');
+    await renderPage(show);
+    expect(screen.getByText('Caller Special Instructions:')).toBeInTheDocument();
+    expect(await screen.findByText('Bring photo ID to will call')).toBeInTheDocument();
+    cleanup();
+
+    await renderPage(show);
+    expect(screen.queryByText('Caller Special Instructions:')).not.toBeInTheDocument();
+    cleanup();
+
+    setGiveawayOutcome('1', 'tried');
+    await renderPage(makeShow([winner({ given_away_at: hoursAgo(5) }), available], {
+      caller_special_instructions: 'Bring photo ID to will call',
+    }));
+    expect(screen.getByRole('status')).toHaveTextContent('Attempt recorded.');
+    expect(screen.queryByText('Caller Special Instructions:')).not.toBeInTheDocument();
+  });
+
   it('records the attempt without claiming a giveaway just after Tried', async () => {
     setGiveawayOutcome('1', 'tried');
     vi.mocked(showsAPI.get).mockResolvedValue(makeShow([available], { available_pair_count: 1 }));
@@ -187,7 +210,7 @@ describe('DJ ShowDetail right after a giveaway', () => {
     const status = await screen.findByRole('status');
     expect(status).toHaveTextContent('Attempt recorded. No pass was given away');
     expect(status).not.toHaveTextContent('given away to');
-    expect(screen.getByRole('button', { name: "I'm off the mic" })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: "I'm off the mic" })).not.toBeInTheDocument();
   });
 
   it('warns the DJ who comes back this shift that they can\'t give away passes, before showing the page', async () => {
@@ -247,7 +270,7 @@ describe('DJ ShowDetail after leaving the giveaway page without recording anythi
     expect(showsAPI.recordAttempt).toHaveBeenCalledWith(1, 'visit-1');
     expect(screen.queryByRole('region', { name: 'Did nobody call in?' })).not.toBeInTheDocument();
     expect(screen.getByText('Previous Giveaway Activity')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: "I'm off the mic" })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: "I'm off the mic" })).not.toBeInTheDocument();
   });
 
   it('records nothing when the DJ says they didn\'t announce the passes', async () => {
