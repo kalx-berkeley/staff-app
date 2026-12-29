@@ -1,5 +1,6 @@
 """Pass API endpoints."""
 
+import logging
 from datetime import date as date_type
 from typing import Literal
 
@@ -90,6 +91,8 @@ from app.pass_giveaway.guest_redaction import (
     keeps_winner_contact,
     keeps_winner_email,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/api", tags=["passes"], route_class=GuestRedactingRoute)
 
@@ -926,6 +929,7 @@ def list_preassign_identities(
 
 @router.get("/passes/preassign/my-identities", response_model=list[MyIdentity])
 async def list_my_preassign_identities(
+    with_schedule: bool = Query(True),
     staff: Staff = Depends(get_staff_member),
     db: Session = Depends(get_db),
 ):
@@ -933,13 +937,30 @@ async def list_my_preassign_identities(
     What the signed-in staff member can reserve on-air pass pairs for (or enter
     the DJ lottery as): their own personas when they're a Sublist DJ, and the
     shows they're a member of, each with the days it's on the schedule.
+
+    The schedule can need a slow request to Spinitron, so pass
+    `with_schedule=false` when only the identities matter. They're returned
+    without it (`schedule_known` false) when Spinitron is down too.
     """
     found = []
     for identity in my_identities(db, staff):
-        schedule = await SpinitronUpcomingScheduleService.get_identity_schedule(
-            db, identity.persona_id, identity.specialty_show_id
+        schedule = None
+        if with_schedule:
+            try:
+                schedule = await SpinitronUpcomingScheduleService.get_identity_schedule(
+                    db, identity.persona_id, identity.specialty_show_id
+                )
+            except RuntimeError as e:
+                # Only the first line: the rest can be a whole HTML error page
+                reason = (str(e).splitlines() or [""])[0]
+                logger.error("No on-air schedule for reservations: %s", reason)
+                # Don't wait for Spinitron again for each of the others
+                with_schedule = False
+        found.append(
+            MyIdentity(
+                **identity.model_dump(), **(schedule or {}), schedule_known=bool(schedule)
+            )
         )
-        found.append(MyIdentity(**identity.model_dump(), **schedule))
     return found
 
 

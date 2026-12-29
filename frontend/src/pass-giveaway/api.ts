@@ -824,11 +824,14 @@ export const passesAPI = {
 
   /**
    * List what the signed-in staff member can reserve on-air pass pairs for
-   * (their own personas and their shows), each with its schedule.
+   * (their own personas and their shows), each with its schedule. That can
+   * need a slow request to Spinitron, so turn it off when it isn't needed.
    */
-  getMyPreassignIdentities: async (): Promise<MyIdentity[]> => {
+  getMyPreassignIdentities: async (withSchedule = true): Promise<MyIdentity[]> => {
     try {
-      const response = await apiClient.get<MyIdentity[]>('/passes/preassign/my-identities');
+      const response = await apiClient.get<MyIdentity[]>('/passes/preassign/my-identities', {
+        params: withSchedule ? undefined : { with_schedule: false },
+      });
       return response.data;
     } catch (error) {
       return handleAPIError(error);

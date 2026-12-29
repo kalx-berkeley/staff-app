@@ -1245,7 +1245,7 @@ describe('Staff ShowDetail', () => {
       vi.mocked(passesAPI.getMyPreassignIdentities).mockResolvedValue([
         {
           name: 'Morning Report', kind: 'talk', persona_id: null, specialty_show_id: 7,
-          dates: [], talk_show_dates: {},
+          dates: [], talk_show_dates: {}, schedule_known: true,
         },
       ]);
       vi.mocked(showsAPI.get).mockResolvedValue({
@@ -1274,8 +1274,8 @@ describe('Staff ShowDetail', () => {
       } as unknown as ReturnType<typeof mockUseAuth>);
 
     const identities: MyIdentity[] = [
-      { name: 'DJ Wolfman', kind: 'persona', persona_id: 11, specialty_show_id: null, dates: ['2099-12-01'], talk_show_dates: {} },
-      { name: 'Wolfie', kind: 'persona', persona_id: 12, specialty_show_id: null, dates: ['2099-12-08'], talk_show_dates: { '2099-12-09': 'Morning Report' } },
+      { name: 'DJ Wolfman', kind: 'persona', persona_id: 11, specialty_show_id: null, dates: ['2099-12-01'], talk_show_dates: {}, schedule_known: true },
+      { name: 'Wolfie', kind: 'persona', persona_id: 12, specialty_show_id: null, dates: ['2099-12-08'], talk_show_dates: { '2099-12-09': 'Morning Report' }, schedule_known: true },
     ];
 
     const openForm = async () => {
@@ -1321,6 +1321,20 @@ describe('Staff ShowDetail', () => {
       expect(
         await screen.findByText(/You host Morning Report \(Talk & Info Show\)/),
       ).toBeInTheDocument();
+    });
+
+    it("lets you pick any date, without warnings, when the schedule isn't known", async () => {
+      loginAsDj();
+      vi.mocked(passesAPI.getMyPreassignIdentities).mockResolvedValue(
+        identities.map((i) => ({ ...i, dates: [], talk_show_dates: {}, schedule_known: false })),
+      );
+
+      await openForm();
+      fireEvent.change(await screen.findByPlaceholderText('MM/DD/YYYY'), { target: { value: '12/10/2099' } });
+
+      expect(await screen.findByDisplayValue('12/10/2099')).toBeInTheDocument();
+      expect(screen.queryByText(/No scheduled on-air dates found/)).not.toBeInTheDocument();
+      expect(screen.queryByText(/on-air schedule doesn't show/)).not.toBeInTheDocument();
     });
 
     it("shows a pass promotions pre-assigned to one of your personas as yours", async () => {

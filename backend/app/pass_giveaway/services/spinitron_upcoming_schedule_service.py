@@ -9,6 +9,9 @@ scheduled on a date if *either* `/shows` or `/playlists` has it that day,
 since `/shows` often lists a generic placeholder for a slot that `/playlists`
 already has a specific DJ's pre-provisioned playlist for. A specialty show
 is told apart by its Spinitron show ID only, never by title.
+
+When Spinitron is down, the last schedule fetched is used, however old. The
+lookups raise RuntimeError only when there has never been one.
 """
 
 from datetime import datetime, timedelta, timezone
@@ -149,6 +152,6 @@ class SpinitronUpcomingScheduleService:
             return {"entries": entries}
 
         data = await cache_service.fetch_cached_async(
-            db, _UPCOMING_SCHEDULE_CACHE_KEY, producer, ttl_days=1
+            db, _UPCOMING_SCHEDULE_CACHE_KEY, producer, ttl_days=1, stale_on_error=True
         )
         return data["entries"]

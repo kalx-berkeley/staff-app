@@ -116,6 +116,9 @@ class Identity(BaseModel):
 class MyIdentity(Identity):
     """One of the signed-in staff member's identities, with its schedule."""
 
+    # False when the schedule wasn't asked for or Spinitron is down, so empty
+    # dates don't mean it's never on air
+    schedule_known: bool = True
     # Days (YYYY-MM-DD) in the next ~8 weeks it's on air and can be reserved for
     dates: list[str] = Field(default_factory=list)
     # Personas only: days it hosts a Talk & Info Show instead, by show name

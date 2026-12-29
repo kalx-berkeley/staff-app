@@ -115,6 +115,7 @@ async def fetch_cached_async(
     producer: Callable[[], Awaitable[dict]],
     *,
     ttl_days: int = 1,
+    stale_on_error: bool = False,
 ) -> dict:
     """Return cached JSON for *key* if fresh; otherwise call *producer*, cache, and return.
 
@@ -128,6 +129,9 @@ async def fetch_cached_async(
     :param producer: Async callable returning the JSON-serializable payload to cache on a
         miss.
     :param ttl_days: How long a cached entry is considered fresh.
+    :param stale_on_error: When *producer* raises RuntimeError (as
+        SpinitronService does when the API is down), return the expired entry
+        if there is one instead of raising.
     """
     now = datetime.now(timezone.utc)
 
@@ -139,6 +143,19 @@ async def fetch_cached_async(
     if entry is not None:
         return entry.payload
 
-    data = await producer()
+    try:
+        data = await producer()
+    except RuntimeError as e:
+        stale = (
+            db.query(ExternalApiCache).filter(ExternalApiCache.url == key).first()
+            if stale_on_error
+            else None
+        )
+        if stale is None:
+            raise
+        # Only the first line: the rest can be a whole HTML error page
+        reason = (str(e).splitlines() or [""])[0]
+        logger.error("Using the expired cache entry for %s: %s", key, reason)
+        return stale.payload
     _store(db, key, data, now, ttl_days)
     return data

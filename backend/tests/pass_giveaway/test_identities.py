@@ -309,8 +309,49 @@ def test_my_identities_list_my_personas_and_shows_with_their_schedules(
         ("Take Five", "music"),
     ]
     assert data[1]["dates"] == ["2026-12-01"]
+    assert all(i["schedule_known"] for i in data)
     assert data[1]["talk_show_dates"] == {"2026-12-02": "Morning Report"}
     assert data[3]["specialty_show_id"] == music.id
+
+
+def test_my_identities_without_schedules_when_spinitron_is_down(
+    client: TestClient, wolf, monkeypatch
+):
+    calls = []
+
+    async def spinitron_down(db, persona_id=None, specialty_show_id=None):
+        calls.append(persona_id)
+        raise RuntimeError("Spinitron API error 502: <!DOCTYPE html>\n<html>")
+
+    monkeypatch.setattr(f"{SCHEDULE}.get_identity_schedule", spinitron_down)
+
+    response = client.get("/api/passes/preassign/my-identities", headers=WOLF)
+
+    assert response.status_code == 200
+    data = response.json()
+    assert [i["name"] for i in data] == ["DJ Wolfman", "Wolfie"]
+    assert all(i["dates"] == [] and i["schedule_known"] is False for i in data)
+    # Spinitron isn't asked again for the second persona
+    assert len(calls) == 1
+
+
+def test_my_identities_can_skip_the_schedule(client: TestClient, wolf, monkeypatch):
+    async def unexpected(*args, **kwargs):
+        raise AssertionError("the schedule was looked up")
+
+    monkeypatch.setattr(f"{SCHEDULE}.get_identity_schedule", unexpected)
+
+    response = client.get(
+        "/api/passes/preassign/my-identities",
+        params={"with_schedule": False},
+        headers=WOLF,
+    )
+
+    assert response.status_code == 200
+    assert [(i["name"], i["schedule_known"]) for i in response.json()] == [
+        ("DJ Wolfman", False),
+        ("Wolfie", False),
+    ]
 
 
 def test_self_preassign_as_a_chosen_persona(client: TestClient, db: Session, wolf):

@@ -62,7 +62,11 @@ export interface IdentitySchedule {
 }
 
 /** One of the signed-in staff member's identities, with its schedule. */
-export type MyIdentity = Identity & IdentitySchedule;
+export type MyIdentity = Identity &
+  IdentitySchedule & {
+    /** False when the schedule wasn't asked for or Spinitron is down: empty dates mean nothing. */
+    schedule_known: boolean;
+  };
 
 /** A persona or a show: exactly one of the two IDs is set. */
 export interface IdentityChoice {

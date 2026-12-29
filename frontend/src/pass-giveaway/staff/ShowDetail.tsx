@@ -162,7 +162,7 @@ const ShowDetail = () => {
   const scheduleFor = (reserveFor: string): string[] | null => {
     if (identitiesLoading) return null;
     const identity = identityFor(reserveFor, '');
-    if (!identity) return null;
+    if (!identity?.schedule_known) return null;
     if (!reserveFor && identity.kind === 'persona') {
       return [...new Set(myPersonas.flatMap((i) => i.dates))].sort();
     }
@@ -553,7 +553,7 @@ const ShowDetail = () => {
     if (identity.kind === 'persona' && isOnLeave(staffProfile, date)) {
       return `You're on leave of absence ${formatLeave(staffProfile!)}, so you probably won't be on air on ${formatDate(date)}. Only continue if you're sure that's correct.`;
     }
-    if (identitiesLoading || identity.dates.includes(date)) return null;
+    if (identitiesLoading || !identity.schedule_known || identity.dates.includes(date)) return null;
     const talkShow = identity.talk_show_dates[date];
     if (talkShow) {
       return `You host ${talkShow} (Talk & Info Show) on ${formatDate(date)}, so reserve for the show instead.`;

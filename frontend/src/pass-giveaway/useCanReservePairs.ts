@@ -13,7 +13,7 @@ export function useCanReservePairs(enabled: boolean): boolean | null {
     if (!enabled) return;
     let cancelled = false;
     passesAPI
-      .getMyPreassignIdentities()
+      .getMyPreassignIdentities(false)
       .then((identities) => {
         if (!cancelled) setCanReserve(identities.length > 0);
       })

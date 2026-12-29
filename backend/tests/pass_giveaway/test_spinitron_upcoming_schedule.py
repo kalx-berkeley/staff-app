@@ -7,6 +7,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 
 from app.common.services.spinitron_service import SpinitronShowItem
+from app.models.external_api_cache import ExternalApiCache
 from app.models.specialty_show import SpecialtyShow
 from app.models.specialty_show_spinitron_show import SpecialtyShowSpinitronShow
 from app.models.staff import Staff
@@ -365,3 +366,37 @@ class TestPreassignScheduleEndpoint:
         response = client.get("/api/passes/preassign/schedule", params={"persona_id": 1})
 
         assert response.status_code == 400
+
+
+class TestSpinitronDown:
+    """The schedule when Spinitron's API is failing."""
+
+    @staticmethod
+    def _break_spinitron(monkeypatch):
+        async def fail(end):
+            raise RuntimeError("Spinitron API error 502: <!DOCTYPE html>")
+
+        monkeypatch.setattr(f"{UPCOMING_SERVICE}.SpinitronService.fetch_shows", fail)
+
+    async def test_uses_the_expired_schedule(self, db: Session, monkeypatch):
+        _patch_schedule(monkeypatch, shows=[_show(1, _ANCHOR, WOLFMAN)])
+        service = SpinitronUpcomingScheduleService
+        before = await service.get_identity_schedule(db, persona_id=WOLFMAN)
+        db.query(ExternalApiCache).update(
+            {"expires_at": datetime.now(timezone.utc) - timedelta(days=1)}
+        )
+        db.commit()
+        self._break_spinitron(monkeypatch)
+
+        after = await service.get_identity_schedule(db, persona_id=WOLFMAN)
+
+        assert after == before
+        assert after["dates"] == ["2026-06-15"]
+
+    async def test_raises_when_there_has_never_been_one(self, db: Session, monkeypatch):
+        self._break_spinitron(monkeypatch)
+
+        with pytest.raises(RuntimeError):
+            await SpinitronUpcomingScheduleService.get_identity_schedule(
+                db, persona_id=WOLFMAN
+            )

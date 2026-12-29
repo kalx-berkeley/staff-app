@@ -146,6 +146,7 @@ describe('Staff ShowBrowser for people who can reserve pass pairs', () => {
     specialty_show_id: null,
     dates: [],
     talk_show_dates: {},
+    schedule_known: false,
   };
 
   const card = (name: string) => screen.getByText(name).closest('.show-card') as HTMLElement;
@@ -191,6 +192,8 @@ describe('Staff ShowBrowser for people who can reserve pass pairs', () => {
   it("includes a split show's on-air show", async () => {
     await renderBrowser();
 
+    // Without the schedule, so the page doesn't depend on Spinitron
+    expect(passesAPI.getMyPreassignIdentities).toHaveBeenCalledWith(false);
     expect(card('On-Air Half')).not.toHaveClass('show-card-dimmed');
   });
 
