@@ -840,6 +840,8 @@ export interface ShowSummary {
   planned_close_time: string | null;
   /** The planned close time has passed: no claims or giveaways, even before the show is closed. */
   planned_close_passed: boolean;
+  /** Announced on air: a pass pair was given away, or a DJ clicked Tried. */
+  announced: boolean;
   co_announce: boolean;
   published_at: string | null;
   bands: ShowBand[];

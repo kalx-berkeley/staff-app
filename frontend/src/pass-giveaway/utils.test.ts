@@ -356,6 +356,19 @@ describe('compareShows', () => {
     ];
     expect([...shows].sort((a, b) => compareShows(a, b, 'close')).map((s) => s.id)).toEqual([2, 1]);
   });
+
+  it('sorts never announced shows first by close date, and shows past their close last', () => {
+    const shows = [
+      { ...show(1, '2026-12-20', '2026-12-02'), announced: true },
+      { ...show(2, '2026-12-10', null), announced: false },
+      { ...show(3, '2026-12-12', '2026-12-08'), announced: false },
+      { ...show(4, '2026-12-14', '2026-12-05'), announced: false },
+      { ...show(5, '2026-12-03', '2026-12-01'), announced: false, planned_close_passed: true },
+    ];
+    expect(
+      [...shows].sort((a, b) => compareShows(a, b, 'unannounced')).map((s) => s.id),
+    ).toEqual([4, 3, 2, 1, 5]);
+  });
 });
 
 describe('isDjGiveawayClosed', () => {

@@ -30,6 +30,16 @@ const getLocalTodayStr = (): string => {
   return `${y}-${m}-${day}`;
 };
 
+/** Marks a show with no pass pair given away and no "Tried" recorded. */
+const NeverAnnouncedBadge = () => (
+  <span
+    className="never-announced-badge"
+    title="No DJ has given away a pass pair or clicked Tried for this show yet"
+  >
+    🎙️ Never announced
+  </span>
+);
+
 const ShowBrowser = () => {
   usePageTitle('Shows · DJ');
   const [rawShows, setRawShows] = useState<ShowSummary[]>([]);
@@ -332,6 +342,7 @@ const ShowBrowser = () => {
           <option value="band">Band name</option>
           <option value="venue">Venue name</option>
           <option value="published">Published (newest first)</option>
+          <option value="unannounced">Never announced (closing soonest first)</option>
         </select>
 
         <span style={{ marginLeft: '1rem' }}>
@@ -536,6 +547,11 @@ const ShowBrowser = () => {
                       {hasAssignment && (
                         <span className="assignment-indicator" title="You have passes pre-assigned for this show"> ★</span>
                       )}
+                      {!show.announced && (
+                        <span style={{ marginLeft: '0.5rem' }}>
+                          <NeverAnnouncedBadge />
+                        </span>
+                      )}
                       {show.co_announce && (
                         <span className="co-announce-badge" style={{ marginLeft: '0.5rem' }}>📢 Co-Announce</span>
                       )}
@@ -597,6 +613,7 @@ const ShowBrowser = () => {
                 <div className="show-card-header">
                   <div style={{ display: 'flex', alignItems: 'flex-start', gap: '0.4rem', flexWrap: 'wrap', flex: 1 }}>
                     <h3 style={{ margin: 0 }}><EnrichedShowName eventName={show.event_name} bands={show.bands ?? []} onGenreClick={addGenre} /></h3>
+                    {!show.announced && <NeverAnnouncedBadge />}
                     {show.co_announce && (
                       <span className="co-announce-badge">📢 Co-Announce</span>
                     )}

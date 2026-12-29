@@ -2889,6 +2889,19 @@ fieldset.radio-group legend {
   white-space: nowrap;
 }
 
+/* DJ shows page: a show no DJ has announced on air yet */
+.never-announced-badge {
+  display: inline-block;
+  padding: 0.15rem 0.5rem;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background-color: #fef3c7;
+  border: 1px solid #d97706;
+  color: #78350f;
+  white-space: nowrap;
+}
+
 /* A 21+ show the signed-in staff member is (under-21) or might be too young for */
 .age-check-badge {
   display: inline-block;

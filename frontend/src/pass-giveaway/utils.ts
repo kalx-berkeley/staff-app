@@ -370,7 +370,9 @@ export function compareVenueNames(a: string, b: string): number {
 
 /**
  * Order two shows for a shows page's "Sort by". The close date sort puts
- * shows with no planned close last, and breaks ties by show date.
+ * shows with no planned close last, and breaks ties by show date. The
+ * unannounced sort puts shows never announced on air first and shows whose
+ * planned close has passed last, each group by close date.
  */
 export function compareShows(a: ShowSummary, b: ShowSummary, sort: ShowSort): number {
   if (sort === 'date') return a.show_date.localeCompare(b.show_date);
@@ -380,6 +382,11 @@ export function compareShows(a: ShowSummary, b: ShowSummary, sort: ShowSort): nu
     if (!a.published_at) return 1;
     if (!b.published_at) return -1;
     return b.published_at.localeCompare(a.published_at);
+  }
+  if (sort === 'unannounced') {
+    const group = (show: ShowSummary) =>
+      show.planned_close_passed ? 2 : show.announced ? 1 : 0;
+    return group(a) - group(b) || compareShows(a, b, 'close');
   }
   if (sort === 'close') {
     if (a.planned_close_date !== b.planned_close_date) {

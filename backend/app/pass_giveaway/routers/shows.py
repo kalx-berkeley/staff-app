@@ -599,12 +599,34 @@ def _precompute_pass_counts(db: Session, show_ids: list[int]) -> dict[int, list[
     return counts
 
 
+def _announced_show_ids(db: Session, show_ids: list[int]) -> set[int]:
+    """
+    Return which of the shows have been announced on air.
+
+    A show counts as announced once a pass pair has been given away for it or a
+    DJ has recorded a try that nobody called in for ("Tried").
+    """
+    from app.models.pass_model import Pass
+    from app.models.show_attempt import ShowAttempt
+
+    if not show_ids:
+        return set()
+    given_away = db.query(Pass.show_id).filter(
+        Pass.show_id.in_(show_ids),
+        Pass.pass_type == "pair",
+        Pass.status == "given_away",
+    )
+    tried = db.query(ShowAttempt.show_id).filter(ShowAttempt.show_id.in_(show_ids))
+    return {show_id for (show_id,) in given_away.union(tried)}
+
+
 def _build_show_summary(
     show,
     pair_count: int = 0,
     staff_count: int = 0,
     guest_hold_count: int = 0,
     unclaimed_pair_count: int = 0,
+    announced: bool = False,
     is_mine: bool = False,
     feature_bin_index: FeatureBinIndex | None = None,
     kalx_live_index: KalxLiveIndex | None = None,
@@ -644,6 +666,7 @@ def _build_show_summary(
         "planned_close_date": show.planned_close_date,
         "planned_close_time": show.planned_close_time,
         "planned_close_passed": PassService.planned_close_passed(show),
+        "announced": announced,
         "co_announce": show.co_announce,
         "published_at": show.published_at,
         "bands": [
@@ -710,6 +733,7 @@ def list_shows(
     """List shows filtered by user role and optional date range."""
     shows = ShowService.list_shows(db, user_role, date_from=date_from, date_to=date_to)
     counts = _precompute_pass_counts(db, [s.id for s in shows])
+    announced_ids = _announced_show_ids(db, [s.id for s in shows])
     feature_bin_index = FeatureBinService.build_index(db)
     kalx_live_index = KalxLiveService.build_index(db)
     staff = _get_promotions_staff_by_email(db, email) if email else None
@@ -722,6 +746,7 @@ def list_shows(
                 staff_count=counts.get(show.id, [0, 0, 0, 0])[1],
                 guest_hold_count=counts.get(show.id, [0, 0, 0, 0])[2],
                 unclaimed_pair_count=counts.get(show.id, [0, 0, 0, 0])[3],
+                announced=show.id in announced_ids,
                 is_mine=_show_is_mine(show, owned_venue_ids, owned_promoter_ids),
                 feature_bin_index=feature_bin_index,
                 kalx_live_index=kalx_live_index,
@@ -735,6 +760,7 @@ def list_shows(
             staff_count=counts.get(show.id, [0, 0, 0, 0])[1],
             guest_hold_count=counts.get(show.id, [0, 0, 0, 0])[2],
             unclaimed_pair_count=counts.get(show.id, [0, 0, 0, 0])[3],
+            announced=show.id in announced_ids,
             feature_bin_index=feature_bin_index,
             kalx_live_index=kalx_live_index,
         )
@@ -765,6 +791,7 @@ def search_shows(
         date_to=date_to,
     )
     counts = _precompute_pass_counts(db, [s.id for s in shows])
+    announced_ids = _announced_show_ids(db, [s.id for s in shows])
     feature_bin_index = FeatureBinService.build_index(db)
     kalx_live_index = KalxLiveService.build_index(db)
     return [
@@ -774,6 +801,7 @@ def search_shows(
             staff_count=counts.get(show.id, [0, 0, 0, 0])[1],
             guest_hold_count=counts.get(show.id, [0, 0, 0, 0])[2],
             unclaimed_pair_count=counts.get(show.id, [0, 0, 0, 0])[3],
+            announced=show.id in announced_ids,
             feature_bin_index=feature_bin_index,
             kalx_live_index=kalx_live_index,
         )

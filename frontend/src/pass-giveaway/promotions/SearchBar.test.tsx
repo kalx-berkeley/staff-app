@@ -60,6 +60,7 @@ const makeShow = (overrides: Partial<ShowSummary> = {}): ShowSummary => ({
   planned_close_date: null,
   planned_close_time: null,
   planned_close_passed: false,
+  announced: false,
   co_announce: false,
   published_at: null,
   bands: [],

@@ -814,6 +814,13 @@ class ShowSummary(BaseModel):
             " can't be claimed or given away even before the show is closed"
         ),
     )
+    announced: bool = Field(
+        default=False,
+        description=(
+            "Whether the show has been announced on air: a pass pair was given away"
+            " or a DJ recorded a try with no callers"
+        ),
+    )
     co_announce: bool
     published_at: UtcDatetime | None = None
     bands: list[ShowBandResponse] = Field(default_factory=list)

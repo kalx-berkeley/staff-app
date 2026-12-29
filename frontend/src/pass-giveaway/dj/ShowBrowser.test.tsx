@@ -52,6 +52,7 @@ describe('ShowBrowser', () => {
       planned_close_date: null,
       planned_close_time: null,
       planned_close_passed: false,
+      announced: false,
       co_announce: false,
       published_at: null,
       bands: [],
@@ -86,6 +87,7 @@ describe('ShowBrowser', () => {
       planned_close_date: null,
       planned_close_time: null,
       planned_close_passed: false,
+      announced: false,
       co_announce: false,
       published_at: null,
       bands: [],
@@ -120,6 +122,7 @@ describe('ShowBrowser', () => {
       planned_close_date: null,
       planned_close_time: null,
       planned_close_passed: false,
+      announced: false,
       co_announce: false,
       published_at: null,
       bands: [],
@@ -154,6 +157,7 @@ describe('ShowBrowser', () => {
       planned_close_date: null,
       planned_close_time: null,
       planned_close_passed: false,
+      announced: false,
       co_announce: false,
       published_at: null,
       bands: [],
@@ -267,6 +271,53 @@ describe('ShowBrowser', () => {
       await waitFor(() => {
         expect(screen.getByText('No shows available at this time.')).toBeInTheDocument();
       });
+    });
+  });
+
+  describe('Never announced shows', () => {
+    const shows: ShowSummary[] = [
+      { ...mockShows[0], announced: true, planned_close_date: '2024-12-01' },
+      { ...mockShows[1], planned_close_date: '2025-01-10' },
+      { ...mockShows[1], id: 5, event_name: 'Folk Night', planned_close_date: '2025-01-05' },
+    ];
+
+    it.each(['card', 'compact'])('marks them in the %s view', async (viewMode) => {
+      localStorage.setItem('kalx_dj_view_mode', viewMode);
+      vi.mocked(showsAPI.list).mockResolvedValue(shows);
+      const { container } = await renderAndSettle(
+        <BrowserRouter>
+          <ShowBrowser />
+        </BrowserRouter>
+      );
+      await screen.findByText('Rock Concert');
+
+      const marked = [...container.querySelectorAll('.show-card, tbody tr')]
+        .filter((el) => within(el as HTMLElement).queryByText(/Never announced/))
+        .map((el) => el.textContent);
+      expect(marked).toHaveLength(2);
+      expect(marked.join()).toContain('Jazz Night');
+      expect(marked.join()).toContain('Folk Night');
+    });
+
+    it('can be sorted to the top, closing soonest first', async () => {
+      vi.mocked(showsAPI.list).mockResolvedValue(shows);
+      const { container } = await renderAndSettle(
+        <BrowserRouter>
+          <ShowBrowser />
+        </BrowserRouter>
+      );
+      await screen.findByText('Rock Concert');
+
+      fireEvent.change(screen.getByLabelText('Sort by:'), { target: { value: 'unannounced' } });
+
+      await waitFor(() =>
+        expect([...container.querySelectorAll('.show-card h3')].map((h) => h.textContent)).toEqual([
+          'Folk Night',
+          'Jazz Night',
+          'Rock Concert',
+        ])
+      );
+      expect(window.location.search).toContain('sort=unannounced');
     });
   });
 
