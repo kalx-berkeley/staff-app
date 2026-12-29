@@ -445,6 +445,7 @@ def test_fixing_a_mistyped_phone(client: TestClient, db, promo, arena):
         "pass_id": pass_id,
         "name": "Jane Doe",
         "phone": "5105550100",
+        "email": None,
         "show": "Second",
         "win_limit_conflict": None,
     }
@@ -461,10 +462,12 @@ def test_fixing_a_mistyped_phone(client: TestClient, db, promo, arena):
     assert event.details["before"] == {
         "recipient_name": "Jane Doe",
         "recipient_phone": "5105550010",
+        "recipient_email": None,
     }
     assert event.details["after"] == {
         "recipient_name": "Jane Doe",
         "recipient_phone": "5105550100",
+        "recipient_email": None,
     }
     assert event.details["source"] == "linked_callers"
 
@@ -484,6 +487,62 @@ def test_fixing_a_misspelled_name(client: TestClient, db, promo, arena):
     event = _events(db, "on_air_winner_updated")[-1]
     assert event.details["after"]["recipient_name"] == "Jane Doe"
     assert event.details["win_limit_conflict"] is None
+
+
+def test_fixing_an_email(client: TestClient, db, promo, arena):
+    """An email can be corrected or cleared, and is kept when left out."""
+    show = _show(db, arena, date(2026, 6, 1), "First")
+    _win(db, show, "Jane Doe", "5105550100", email="jane@exmaple.com")
+    url = f"{URL}/wins/{_pass_id(db, '5105550100')}"
+    body = {"recipient_name": "Jane Doe", "recipient_phone": "5105550100"}
+
+    fixed = client.patch(
+        url, json={**body, "recipient_email": " jane@example.com "}, headers=promo
+    )
+    assert fixed.status_code == 200, fixed.text
+    assert fixed.json()["email"] == "jane@example.com"
+    event = _events(db, "on_air_winner_updated")[-1]
+    assert event.details["before"]["recipient_email"] == "jane@exmaple.com"
+    assert event.details["after"]["recipient_email"] == "jane@example.com"
+
+    left_out = client.patch(url, json=body, headers=promo)
+    assert left_out.json()["email"] == "jane@example.com"
+
+    cleared = client.patch(url, json={**body, "recipient_email": ""}, headers=promo)
+    assert cleared.status_code == 200, cleared.text
+    assert cleared.json()["email"] is None
+
+
+def test_fix_keeps_an_email_the_venue_requires(client: TestClient, db, promo, arena):
+    arena.email_address_requirement = "all"
+    db.commit()
+    show = _show(db, arena, date(2026, 6, 1), "First")
+    _win(db, show, "Jane Doe", "5105550100", email="jane@example.com")
+    _win(db, show, "Jo Deo", "5105550200")
+
+    cleared = client.patch(
+        f"{URL}/wins/{_pass_id(db, '5105550100')}",
+        json={
+            "recipient_name": "Jane Doe",
+            "recipient_phone": "5105550100",
+            "recipient_email": None,
+        },
+        headers=promo,
+    )
+    assert cleared.status_code == 400
+    assert cleared.json()["detail"] == "Winner email address is required by this venue"
+
+    # A win that never had one can still have its name fixed
+    never_had = client.patch(
+        f"{URL}/wins/{_pass_id(db, '5105550200')}",
+        json={
+            "recipient_name": "Jo Doe",
+            "recipient_phone": "5105550200",
+            "recipient_email": None,
+        },
+        headers=promo,
+    )
+    assert never_had.status_code == 200, never_had.text
 
 
 def test_fix_reports_a_broken_win_limit(client: TestClient, db, promo, arena):

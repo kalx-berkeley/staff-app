@@ -1366,12 +1366,18 @@ export const callersAPI = {
     }
   },
 
-  /** Correct a win's misspelled name or mistyped phone number. */
-  fixWinner: async (passId: number, name: string, phone: string): Promise<WinnerFixResult> => {
+  /** Correct a win's misspelled name, or mistyped phone number or email (blank clears it). */
+  fixWinner: async (
+    passId: number,
+    name: string,
+    phone: string,
+    email: string
+  ): Promise<WinnerFixResult> => {
     try {
       const response = await apiClient.patch<WinnerFixResult>(`${CALLERS}/wins/${passId}`, {
         recipient_name: name,
         recipient_phone: phone,
+        recipient_email: email.trim() || null,
       });
       return response.data;
     } catch (error) {

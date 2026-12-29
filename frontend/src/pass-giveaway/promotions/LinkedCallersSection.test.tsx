@@ -224,15 +224,16 @@ describe('LinkedCallersSection', () => {
       pass_id: 1,
       name: 'John Doe',
       phone: '2125555555',
+      email: null,
       show: 'The Chainsmokers',
       win_limit_conflict: null,
     });
     await renderSection();
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Fix name or phone: John Doe, The Chainsmokers' })
+      screen.getByRole('button', { name: 'Fix name, phone or email: John Doe, The Chainsmokers' })
     );
-    const form = screen.getByRole('form', { name: 'Fix name or phone' });
+    const form = screen.getByRole('form', { name: 'Fix name, phone or email' });
     expect(within(form).getByLabelText('Name')).toHaveValue('John Doe');
     expect(within(form).getByLabelText('Phone')).toHaveValue('(212) 888-8888');
     fireEvent.change(within(form).getByLabelText('Phone'), {
@@ -243,9 +244,46 @@ describe('LinkedCallersSection', () => {
     expect(
       await screen.findByText('Fixed the winner of The Chainsmokers: John Doe, (212) 555-5555.')
     ).toBeInTheDocument();
-    expect(callersAPI.fixWinner).toHaveBeenCalledWith(1, 'John Doe', '212-555-5555');
-    expect(screen.queryByRole('form', { name: 'Fix name or phone' })).not.toBeInTheDocument();
+    expect(callersAPI.fixWinner).toHaveBeenCalledWith(1, 'John Doe', '212-555-5555', '');
+    expect(screen.queryByRole('form', { name: 'Fix name, phone or email' })).not.toBeInTheDocument();
     expect(callersAPI.getSuggestions).toHaveBeenCalledTimes(2);
+  });
+
+  it("fixes a winner's mistyped email", async () => {
+    const group = suggestion();
+    group.wins[0].email = 'jon@exmaple.com';
+    vi.mocked(callersAPI.getSuggestions).mockResolvedValue([group]);
+    vi.mocked(callersAPI.fixWinner).mockResolvedValue({
+      pass_id: 1,
+      name: 'John Doe',
+      phone: '2128888888',
+      email: 'jon@example.com',
+      show: 'The Chainsmokers',
+      win_limit_conflict: null,
+    });
+    await renderSection();
+
+    fireEvent.click(
+      screen.getByRole('button', { name: 'Fix name, phone or email: John Doe, The Chainsmokers' })
+    );
+    const form = screen.getByRole('form', { name: 'Fix name, phone or email' });
+    expect(within(form).getByLabelText('Email')).toHaveValue('jon@exmaple.com');
+    fireEvent.change(within(form).getByLabelText('Email'), {
+      target: { value: 'jon@example.com' },
+    });
+    fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
+
+    expect(
+      await screen.findByText(
+        'Fixed the winner of The Chainsmokers: John Doe, (212) 888-8888, jon@example.com.'
+      )
+    ).toBeInTheDocument();
+    expect(callersAPI.fixWinner).toHaveBeenCalledWith(
+      1,
+      'John Doe',
+      '(212) 888-8888',
+      'jon@example.com'
+    );
   });
 
   it('says when a fixed win broke a win limit under the corrected number', async () => {
@@ -253,6 +291,7 @@ describe('LinkedCallersSection', () => {
       pass_id: 1,
       name: 'Jon Doe',
       phone: '2125555555',
+      email: null,
       show: 'The Chainsmokers',
       win_limit_conflict: {
         last_winner_name: 'John Doe',
@@ -267,9 +306,9 @@ describe('LinkedCallersSection', () => {
     await renderSection();
 
     fireEvent.click(
-      screen.getByRole('button', { name: 'Fix name or phone: John Doe, The Chainsmokers' })
+      screen.getByRole('button', { name: 'Fix name, phone or email: John Doe, The Chainsmokers' })
     );
-    const form = screen.getByRole('form', { name: 'Fix name or phone' });
+    const form = screen.getByRole('form', { name: 'Fix name, phone or email' });
     fireEvent.change(within(form).getByLabelText('Name'), { target: { value: 'Jon Doe' } });
     fireEvent.click(within(form).getByRole('button', { name: 'Save' }));
 
@@ -286,16 +325,16 @@ describe('LinkedCallersSection', () => {
     await renderSection();
 
     const fix = screen.getByRole('button', {
-      name: 'Fix name or phone: John Doe, The Chainsmokers',
+      name: 'Fix name, phone or email: John Doe, The Chainsmokers',
     });
     fireEvent.click(fix);
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByRole('form', { name: 'Fix name or phone' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('form', { name: 'Fix name, phone or email' })).not.toBeInTheDocument();
 
     fireEvent.click(fix);
     fireEvent.click(screen.getByRole('button', { name: 'Save' }));
     expect(await screen.findByText('Winner name and phone are required')).toBeInTheDocument();
-    expect(screen.getByRole('form', { name: 'Fix name or phone' })).toBeInTheDocument();
+    expect(screen.getByRole('form', { name: 'Fix name, phone or email' })).toBeInTheDocument();
   });
 
   it('shows a load error', async () => {

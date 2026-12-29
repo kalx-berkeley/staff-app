@@ -1107,6 +1107,7 @@ export interface WinnerFixResult {
   pass_id: number;
   name: string;
   phone: string;
+  email: string | null;
   show: string;
   win_limit_conflict: WinLimitConflict | null;
 }

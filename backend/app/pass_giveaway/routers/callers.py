@@ -111,6 +111,8 @@ class PairsResult(BaseModel):
 class WinnerFix(BaseModel):
     recipient_name: str = Field(min_length=1, max_length=100)
     recipient_phone: str = Field(min_length=1, max_length=20)
+    # Blank or null clears it; left out, it stays as it is
+    recipient_email: Optional[str] = Field(None, max_length=200)
 
 
 class WinLimitConflict(BaseModel):
@@ -130,6 +132,7 @@ class WinnerFixResult(BaseModel):
     pass_id: int
     name: str
     phone: str
+    email: Optional[str] = None
     show: str
     win_limit_conflict: Optional[WinLimitConflict] = None
 
@@ -315,9 +318,10 @@ def fix_winner(
     db: Session = Depends(get_db),
 ):
     """
-    Correct a win's misspelled name or mistyped phone number, for a suggestion
-    that's a typo rather than one person's numbers (decisions 18 to 20). Any
-    win, whenever it was and whether or not its show is closed. A corrected
+    Correct a win's misspelled name or mistyped phone number or email, for a
+    suggestion that's a typo rather than one person's numbers (decisions 18 to
+    20). Any win, whenever it was and whether or not its show is closed. An
+    email can't be cleared when the venue requires one. A corrected
     number is checked against the venue's win limit, which is reported but
     doesn't stop the correction: the win already happened.
     """
@@ -330,9 +334,18 @@ def fix_winner(
         conflict = PassService.find_win_frequency_conflict(
             db, winner.show, data.recipient_phone, exclude_pass_id=pass_id
         )
+    email = winner.recipient_email
+    if "recipient_email" in data.model_fields_set:
+        email = data.recipient_email
     try:
         winner = linked_callers.fix_winner(
-            db, winner, data.recipient_name, data.recipient_phone, admin.email, conflict
+            db,
+            winner,
+            data.recipient_name,
+            data.recipient_phone,
+            email,
+            admin.email,
+            conflict,
         )
     except ValueError as e:
         raise _bad_request(e)
@@ -340,6 +353,7 @@ def fix_winner(
         "pass_id": winner.pass_id,
         "name": winner.recipient_name,
         "phone": winner.recipient_phone,
+        "email": winner.recipient_email,
         "show": winner.show.event_name,
         "win_limit_conflict": conflict,
     }

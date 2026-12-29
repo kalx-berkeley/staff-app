@@ -828,11 +828,13 @@ def fix_winner(
     winner: OnAirWinner,
     name: str,
     phone: str,
+    email: Optional[str],
     actor_email: str,
     win_limit_conflict: Optional[dict] = None,
 ) -> OnAirWinner:
     """
-    Correct a win's misspelled name or mistyped phone number (decision 18).
+    Correct a win's misspelled name, or mistyped phone number or email
+    (decision 18).
 
     The win then counts under the corrected number everywhere. Nobody is
     notified (decision 20). Logged as `on_air_winner_updated`, like a DJ's
@@ -845,24 +847,39 @@ def fix_winner(
         winner: The win (`get_win`)
         name: The corrected name
         phone: The corrected phone number, in any format
+        email: The corrected email; blank or None clears it
         actor_email: Who corrected it
         win_limit_conflict: `PassService.find_win_frequency_conflict` for the
             corrected number, when it changed
 
     Raises:
-        ValueError: The name or phone is blank
+        ValueError: The name or phone is blank, or the email is being cleared
+            and the venue requires one
     """
-    after = {"recipient_name": (name or "").strip(), "recipient_phone": stored_phone(phone)}
+    after = {
+        "recipient_name": (name or "").strip(),
+        "recipient_phone": stored_phone(phone),
+        "recipient_email": (email or "").strip() or None,
+    }
     if not after["recipient_name"] or not after["recipient_phone"]:
         raise ValueError("Winner name and phone are required")
+    # A win that never had an email can still have its name or phone fixed
+    if (
+        winner.recipient_email
+        and not after["recipient_email"]
+        and winner.show.promoted_by.requires_email_address
+    ):
+        raise ValueError("Winner email address is required by this venue")
     before = {
         "recipient_name": winner.recipient_name,
         "recipient_phone": winner.recipient_phone,
+        "recipient_email": winner.recipient_email,
     }
     if before == after:
         return winner
     winner.recipient_name = after["recipient_name"]
     winner.recipient_phone = after["recipient_phone"]
+    winner.recipient_email = after["recipient_email"]
     winner.pass_ref.updated_at = datetime.now(timezone.utc)
     db.commit()
     db.refresh(winner)

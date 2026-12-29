@@ -42,7 +42,8 @@ function FixedNotice({ fixed }: { fixed: WinnerFixResult }) {
   const conflict = fixed.win_limit_conflict;
   return (
     <div className="success-message" role="status">
-      Fixed the winner of {fixed.show}: {fixed.name}, {formatPhone(fixed.phone)}.
+      Fixed the winner of {fixed.show}: {fixed.name}, {formatPhone(fixed.phone)}
+      {fixed.email && `, ${fixed.email}`}.
       {conflict && (
         <>
           {' '}
@@ -62,6 +63,7 @@ interface FixingWin {
   passId: number;
   name: string;
   phone: string;
+  email: string;
 }
 
 interface PendingLink {
@@ -168,23 +170,30 @@ const LinkedCallersSection = () => {
 
   const startFix = (w: CallerSuggestionWin) => {
     setFixed(null);
-    setFixing({ passId: w.pass_id, name: w.name, phone: formatPhone(w.phone) });
+    setFixing({
+      passId: w.pass_id,
+      name: w.name,
+      phone: formatPhone(w.phone),
+      email: w.email ?? '',
+    });
   };
 
   const saveFix = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fixing) return;
     const ok = await act(async () => {
-      setFixed(await callersAPI.fixWinner(fixing.passId, fixing.name, fixing.phone));
+      setFixed(
+        await callersAPI.fixWinner(fixing.passId, fixing.name, fixing.phone, fixing.email)
+      );
     }, 'Failed to fix the winner');
     if (ok) setFixing(null);
   };
 
   const fixForm = fixing && (
-    <form className="linked-callers-fix" onSubmit={saveFix} aria-label="Fix name or phone">
+    <form className="linked-callers-fix" onSubmit={saveFix} aria-label="Fix name, phone or email">
       <p className="field-hint">
-        A misspelled name or a mistyped number? Fix it here instead of linking. The win then counts
-        under the corrected number.
+        A misspelled name, or a mistyped number or email? Fix it here instead of linking. The win
+        then counts under the corrected number.
       </p>
       <label htmlFor="linked-callers-fix-name">Name</label>
       <input
@@ -203,6 +212,15 @@ const LinkedCallersSection = () => {
         maxLength={20}
         required
         onChange={(e) => setFixing({ ...fixing, phone: e.target.value })}
+      />
+      <label htmlFor="linked-callers-fix-email">Email</label>
+      <input
+        id="linked-callers-fix-email"
+        type="email"
+        value={fixing.email}
+        maxLength={200}
+        autoComplete="off"
+        onChange={(e) => setFixing({ ...fixing, email: e.target.value })}
       />
       <div className="linked-callers-actions">
         <button type="submit" className="btn-primary btn-small" disabled={busy}>
@@ -413,7 +431,7 @@ const LinkedCallersSection = () => {
                                 type="button"
                                 className="btn-secondary btn-small"
                                 disabled={busy}
-                                aria-label={`Fix name or phone: ${w.name}, ${w.show}`}
+                                aria-label={`Fix name, phone or email: ${w.name}, ${w.show}`}
                                 onClick={() => startFix(w)}
                               >
                                 Fix
