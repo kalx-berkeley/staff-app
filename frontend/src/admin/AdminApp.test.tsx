@@ -197,6 +197,20 @@ describe('KALX Staff Admin', () => {
     expect(screen.queryByRole('heading', { name: /^User Impersonation/ })).not.toBeInTheDocument();
   });
 
+  it('starts the audit log dates at yesterday and today, in Pacific time', async () => {
+    // 11:30pm on March 11 in Pacific time, already March 12 in UTC
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-03-12T06:30:00Z') });
+    try {
+      await renderAdmin();
+      await screen.findByText('Sync users from Airtable');
+
+      expect(screen.getByLabelText('From')).toHaveValue('2026-03-10');
+      expect(screen.getByLabelText('To')).toHaveValue('2026-03-11');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('lets site admins filter the audit log by area', async () => {
     vi.mocked(adminAPI.getAuditLog).mockResolvedValue([auditEntry]);
     await renderAdmin();

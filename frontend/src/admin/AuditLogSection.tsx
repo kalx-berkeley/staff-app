@@ -11,7 +11,7 @@ const PAGE_SIZE = 50;
 
 const defaultSince = (): string => {
   const d = new Date();
-  d.setDate(d.getDate() - 7);
+  d.setDate(d.getDate() - 1);
   return toPacificDateInputValue(d);
 };
 
