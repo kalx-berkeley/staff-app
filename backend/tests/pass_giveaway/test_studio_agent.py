@@ -147,6 +147,8 @@ def test_calls_tab(client: TestClient, db: Session, on_air, promo_headers):
         headers=DJ_STUDIO,
     )
     now = datetime.now(timezone.utc)
+    earlier = now - timedelta(minutes=5)
+    _call(client, "call-1000", started_at=earlier.isoformat())
     _call(client, "call-1001", started_at=now.isoformat())
     _call(
         client,
@@ -169,15 +171,19 @@ def test_calls_tab(client: TestClient, db: Session, on_air, promo_headers):
     r = client.get("/api/analytics/tabs/calls?preset=all_time", headers=promo_headers)
     assert r.status_code == 200, r.text
     metrics = {m["id"]: m for m in r.json()["metrics"]}
-    assert metrics["calls"]["value"] == 4
-    assert metrics["abusive_calls"]["value"] == 1
-    assert metrics["hidden_numbers"]["value"] == 0.5
+    assert metrics["calls"]["value"] == 5
+    assert metrics["abusive_calls"]["value"] == 2
+    assert metrics["hidden_numbers"]["value"] == 0.4
     [row] = metrics["abusive_callers"]["rows"]
     assert row["number"] == "4155555555"
-    assert row["calls"] == 1
-    day = metrics["calls_per_day"]["rows"][0]
-    assert (day["Line 1"], day["Line 2"]) == (1, 3)
-    assert sum(c["value"] for c in metrics["calls_heatmap"]["cells"]) == 4
+    assert row["calls"] == 2
+    # Each call's time, newest first
+    times = [datetime.fromisoformat(d["called_at"]) for d in row["_details"]["rows"]]
+    assert times == [now, earlier]
+    days = metrics["calls_per_day"]["rows"]
+    assert sum(d["Line 1"] for d in days) == 2
+    assert sum(d["Line 2"] for d in days) == 3
+    assert sum(c["value"] for c in metrics["calls_heatmap"]["cells"]) == 5
     # No raw numbers anywhere else
     others = [m for i, m in metrics.items() if i != "abusive_callers"]
     assert "5105550000" not in str(others)

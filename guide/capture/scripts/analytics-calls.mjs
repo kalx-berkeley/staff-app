@@ -13,5 +13,8 @@ export default {
     const abusive = page.locator('#abusive-callers');
     await abusive.scrollIntoViewIfNeeded();
     await s.highlight(abusive, 2500);
+    await s.click(abusive.getByRole('button', { name: '(510) 555-0166' }));
+    await abusive.getByRole('table', { name: 'Abusive callers: details' }).scrollIntoViewIfNeeded();
+    await s.pause(1500);
   },
 };

@@ -54,6 +54,7 @@ def column(
     link: Optional[str] = None,
     external: bool = False,
     help: Optional[str] = None,
+    expands: bool = False,
 ) -> dict:
     """
     A table column. *link* is a path inside the analytics site with
@@ -62,6 +63,7 @@ def column(
     ``/pass-giveaway/...``, and the placeholders' values are URL-encoded.
     *help* is what the column means, shown in its header's ⓘ. Every column
     but plain name columns (venue, DJ, month, person, show) should have one.
+    With *expands*, clicking the value shows or hides the row's ``_details``.
     """
     return {
         "key": key,
@@ -70,6 +72,7 @@ def column(
         "link": link,
         "external": external,
         "help": help,
+        "expands": expands,
     }
 
 

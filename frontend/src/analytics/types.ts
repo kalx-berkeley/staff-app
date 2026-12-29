@@ -31,6 +31,8 @@ export interface MetricColumn {
   external?: boolean;
   /** What the column means, shown in its header's ⓘ. */
   help?: string | null;
+  /** Clicking the value shows or hides the row's _details. */
+  expands?: boolean;
 }
 
 export interface MetricRow {

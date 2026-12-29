@@ -8,7 +8,7 @@ Raw numbers appear only in the abusive callers table.
 """
 
 from collections import Counter, defaultdict
-from datetime import date
+from datetime import date, datetime
 
 from sqlalchemy.orm import Session
 
@@ -40,6 +40,10 @@ _INCLUDES = (
 )
 _EXCLUDES = "Calls while no DJ page was open, which caller ID doesn't record."
 
+_CALL_TIME_COLUMNS = [
+    column("called_at", "Called", "datetime", help="When the call started ringing."),
+]
+
 
 def _line_label(line) -> str:
     return f"Line {line}" if line is not None else "Line ?"
@@ -56,7 +60,7 @@ def build_calls(db: Session, window: Window, params: Params) -> list[dict]:
     lines: set[str] = set()
     cells: Counter = Counter()
     per_caller: Counter = Counter()
-    last_call: dict[int, object] = {}
+    call_times: dict[int, list[datetime]] = defaultdict(list)
     for c in counts:
         line, number_status = parse_dimension(c.dimension)
         label = _line_label(line)
@@ -69,9 +73,7 @@ def build_calls(db: Session, window: Window, params: Params) -> list[dict]:
             abusive += c.count
             per_caller[c.entity_id] += c.count
             if c.occurred_at is not None:
-                prev = last_call.get(c.entity_id)
-                if prev is None or c.occurred_at > prev:
-                    last_call[c.entity_id] = c.occurred_at
+                call_times[c.entity_id].append(c.occurred_at)
         if c.occurred_at is not None:
             local = c.occurred_at.astimezone(tracking_service.PACIFIC)
             cells[(local.weekday(), local.hour)] += c.count
@@ -90,16 +92,20 @@ def build_calls(db: Session, window: Window, params: Params) -> list[dict]:
             ProhibitedCaller.id.in_(list(per_caller))
         )
     )
-    abusive_rows = [
-        {
+    abusive_rows = []
+    for caller_id, n in per_caller.most_common():
+        times = sorted(call_times[caller_id], reverse=True)
+        row = {
             "number": numbers.get(caller_id, ""),
             "calls": n,
-            "last_call": (
-                last_call[caller_id].isoformat() if caller_id in last_call else None
-            ),
+            "last_call": times[0].isoformat() if times else None,
         }
-        for caller_id, n in per_caller.most_common()
-    ]
+        if times:
+            row["_details"] = {
+                "columns": _CALL_TIME_COLUMNS,
+                "rows": [{"called_at": t.isoformat()} for t in times],
+            }
+        abusive_rows.append(row)
     line_labels = sorted(lines)
 
     return [
@@ -196,7 +202,7 @@ def build_calls(db: Session, window: Window, params: Params) -> list[dict]:
             "abusive_callers",
             "Abusive callers",
             [
-                column("number", "Number", "phone"),
+                column("number", "Number", "phone", expands=True),
                 column(
                     "calls",
                     "Calls",
@@ -213,12 +219,13 @@ def build_calls(db: Session, window: Window, params: Params) -> list[dict]:
             abusive_rows,
             explanation(
                 "Each number on the abusive callers list that called, with its calls and"
-                " when the latest one started ringing.",
+                " when the latest one started ringing. Click a number to see when each"
+                " of its calls started ringing.",
                 _WHEN,
                 includes=_INCLUDES,
                 excludes=_EXCLUDES
-                + " Last call is blank for calls older than 13 months, which are only"
-                " kept as daily counts.",
+                + " Calls older than 13 months are counted, but their times aren't shown,"
+                " because they're only kept as daily counts.",
                 data_since=since,
             ),
             top=TOP_ROWS,

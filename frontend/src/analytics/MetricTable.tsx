@@ -162,7 +162,18 @@ export default function MetricTable({
                   )}
                   {columns.map((c, i) => (
                     <td key={c.key} className={isNumeric(c) ? 'analytics-num' : undefined}>
-                      <Cell column={c} row={row} />
+                      {c.expands && row._details ? (
+                        <button
+                          type="button"
+                          className="inline-link-button"
+                          aria-expanded={expanded.has(index)}
+                          onClick={() => toggleRow(index)}
+                        >
+                          <Cell column={c} row={row} />
+                        </button>
+                      ) : (
+                        <Cell column={c} row={row} />
+                      )}
                       {i === 0 && row._low_sample && (
                         <span className="analytics-low-tag">low sample</span>
                       )}
