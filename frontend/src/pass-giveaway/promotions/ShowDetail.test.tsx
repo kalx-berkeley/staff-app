@@ -903,10 +903,10 @@ describe('Promotions ShowDetail — alternates', () => {
 
       await renderShowDetail();
 
-      const heading = await screen.findByRole('heading', { name: 'Alternates (1)' });
+      const heading = await screen.findByRole('heading', { name: /^Alternates \(1\)/ });
       const panel = heading.closest('.guest-list-summary') as HTMLElement;
       const guestList = screen
-        .getByRole('heading', { name: 'Guest List for Venue' })
+        .getByRole('heading', { name: /^Guest List for Venue/ })
         .closest('.guest-list-summary') as HTMLElement;
       expect(panel).not.toBe(guestList);
       expect(guestList.nextElementSibling).toBe(panel);
@@ -922,7 +922,7 @@ describe('Promotions ShowDetail — alternates', () => {
 
       await renderShowDetail();
 
-      await screen.findByRole('heading', { name: 'Guest List for Venue' });
+      await screen.findByRole('heading', { name: /^Guest List for Venue/ });
       await waitFor(() => expect(alternatesAPI.getQueue).toHaveBeenCalled());
       expect(screen.queryByRole('heading', { name: /^Alternates/ })).not.toBeInTheDocument();
     });
@@ -961,7 +961,7 @@ describe('Promotions ShowDetail — alternates', () => {
     };
     const guestListPanel = () =>
       screen
-        .getByRole('heading', { name: 'Guest List for Venue' })
+        .getByRole('heading', { name: /^Guest List for Venue/ })
         .closest('.guest-list-summary') as HTMLElement;
 
     it('hides the button when nothing is pending', async () => {
@@ -969,7 +969,7 @@ describe('Promotions ShowDetail — alternates', () => {
 
       await renderShowDetail();
 
-      await screen.findByRole('heading', { name: 'Guest List for Venue' });
+      await screen.findByRole('heading', { name: /^Guest List for Venue/ });
       expect(
         screen.queryByRole('button', { name: 'Notify Staff and Alternates' })
       ).not.toBeInTheDocument();
@@ -985,7 +985,7 @@ describe('Promotions ShowDetail — alternates', () => {
 
       await renderShowDetail();
 
-      await screen.findByRole('heading', { name: 'Alternates (1)' });
+      await screen.findByRole('heading', { name: /^Alternates \(1\)/ });
       fireEvent.click(screen.getByRole('button', { name: 'Notify Staff and Alternates' }));
 
       const message = screen.getByText(/This will email/);
@@ -1010,7 +1010,7 @@ describe('Promotions ShowDetail — alternates', () => {
 
       await renderShowDetail();
 
-      await screen.findByRole('heading', { name: 'Alternates (1)' });
+      await screen.findByRole('heading', { name: /^Alternates \(1\)/ });
       fireEvent.click(
         within(guestListPanel()).getByRole('button', { name: 'Notify Staff and Alternates' })
       );
@@ -1035,7 +1035,7 @@ describe('Promotions ShowDetail — alternates', () => {
     });
     const guestListPanel = () =>
       screen
-        .getByRole('heading', { name: 'Guest List for Venue' })
+        .getByRole('heading', { name: /^Guest List for Venue/ })
         .closest('.guest-list-summary') as HTMLElement;
 
     it('shows nothing when the venue or promoter does not track call-ins', async () => {
@@ -1043,7 +1043,7 @@ describe('Promotions ShowDetail — alternates', () => {
 
       await renderShowDetail();
 
-      await screen.findByRole('heading', { name: 'Guest List for Venue' });
+      await screen.findByRole('heading', { name: /^Guest List for Venue/ });
       expect(screen.queryByRole('button', { name: 'Mark Passes Called In' })).not.toBeInTheDocument();
       expect(screen.queryByText(/called in/)).not.toBeInTheDocument();
     });

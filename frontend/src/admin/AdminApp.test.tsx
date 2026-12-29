@@ -121,6 +121,22 @@ describe('KALX Staff Admin', () => {
     window.history.pushState({}, '', '/');
   });
 
+  it('gives every section an anchor and a link to it', async () => {
+    await renderAdmin(user({ is_staging: true }));
+    for (const [title, anchor] of [
+      ['Scheduled Jobs', 'scheduled-jobs'],
+      ['Studio Caller ID', 'studio-caller-id'],
+      ['User Impersonation', 'user-impersonation'],
+      ['Short Links', 'short-links'],
+      ['DJ Quiz Deadlines', 'dj-quiz-deadlines'],
+      ['Audit Log', 'audit-log'],
+    ]) {
+      const link = await screen.findByRole('link', { name: `Link to "${title}" (copies the link)` });
+      expect(link).toHaveAttribute('href', `#${anchor}`);
+      expect(link.closest('section')).toHaveAttribute('id', anchor);
+    }
+  });
+
   it('is offered only to site admins and promotions admins', () => {
     const admin = SUBSITES.find((subsite) => subsite.basePath === '/admin')!;
     expect(admin.isAvailable(user())).toBe(true);
@@ -135,7 +151,7 @@ describe('KALX Staff Admin', () => {
     const row = (await screen.findByText('Sync users from Airtable')).closest('tr')!;
     expect(within(row).queryByRole('button', { name: 'Run Now' })).not.toBeInTheDocument();
     expect(screen.queryByRole('columnheader', { name: 'Action' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'User Impersonation' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /^User Impersonation/ })).not.toBeInTheDocument();
   });
 
   it('lets site admins filter the audit log by area', async () => {
@@ -220,7 +236,7 @@ describe('KALX Staff Admin', () => {
     vi.mocked(adminAPI.setDjQuizDeadline).mockResolvedValue({ year: 2027, deadline: '2027-09-30' });
     await renderAdmin();
 
-    const section = (await screen.findByRole('heading', { name: 'DJ Quiz Deadlines' })).closest(
+    const section = (await screen.findByRole('heading', { name: /^DJ Quiz Deadlines/ })).closest(
       'section',
     )!;
     expect(await within(section).findByText('September 30, 2026')).toBeInTheDocument();
@@ -242,23 +258,23 @@ describe('KALX Staff Admin', () => {
 
   it('shows the short links only to site admins', async () => {
     await renderAdmin();
-    expect(await screen.findByRole('heading', { name: 'Short Links' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^Short Links/ })).toBeInTheDocument();
     cleanup();
 
     await renderAdmin(promotionsAdmin());
     await screen.findByText('Sync users from Airtable');
-    expect(screen.queryByRole('heading', { name: 'Short Links' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /^Short Links/ })).not.toBeInTheDocument();
     expect(adminAPI.listShortLinks).toHaveBeenCalledTimes(1);
   });
 
   it('offers impersonation only on staging', async () => {
     await renderAdmin();
     await screen.findByText('Sync users from Airtable');
-    expect(screen.queryByRole('heading', { name: 'User Impersonation' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: /^User Impersonation/ })).not.toBeInTheDocument();
     cleanup();
 
     await renderAdmin(user({ is_staging: true }));
-    expect(await screen.findByRole('heading', { name: 'User Impersonation' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: /^User Impersonation/ })).toBeInTheDocument();
   });
 
   it('shows who an admin is impersonating, with a way to end it', async () => {

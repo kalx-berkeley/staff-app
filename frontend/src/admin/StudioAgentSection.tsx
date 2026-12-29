@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import SectionLink from '../common/components/SectionLink';
 import { errorMessage } from '../common/utils';
 import { formatPacific } from '../common/dateTime';
 import { adminAPI } from './api';
@@ -19,8 +20,11 @@ export default function StudioAgentSection() {
   }, []);
 
   return (
-    <section className="admin-section studio-agent-section">
-      <h2>Studio Caller ID</h2>
+    <section className="admin-section studio-agent-section" id="studio-caller-id">
+      <h2 className="section-heading">
+        Studio Caller ID
+        <SectionLink anchor="studio-caller-id" title="Studio Caller ID" />
+      </h2>
       {error && <p className="error-message">{error}</p>}
       {status && !status.state && <p>No DJ page in the studio has reported yet.</p>}
       {status?.state && (

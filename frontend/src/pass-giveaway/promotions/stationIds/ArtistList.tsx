@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import SectionLink from '../../../common/components/SectionLink';
 import { stationIdsAPI } from '../../api';
 import type { StationIdArtist, StationIdArtistList, StationIdFilter, StationIdRecording } from '../../types';
 import { errorMessage } from '../../../common/utils';
@@ -72,7 +73,10 @@ const ArtistList = ({
 
   return (
     <section className="admin-section" id="artists">
-      <h3>Artists</h3>
+      <h3 className="section-heading">
+        Artists
+        <SectionLink anchor="artists" title="Artists" />
+      </h3>
       <div className="station-id-search">
         <label>
           Search

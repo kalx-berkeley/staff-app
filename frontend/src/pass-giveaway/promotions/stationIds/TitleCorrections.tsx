@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import SectionLink from '../../../common/components/SectionLink';
 import { stationIdsAPI } from '../../api';
 import type { StationIdRecording, StationIdTitleCorrection } from '../../types';
 import { errorMessage } from '../../../common/utils';
@@ -165,7 +166,10 @@ const TitleCorrections = ({
 
   return (
     <section className="admin-section" id="title-corrections">
-      <h3>Title corrections</h3>
+      <h3 className="section-heading">
+        Title corrections
+        <SectionLink anchor="title-corrections" title="Title corrections" />
+      </h3>
       <p className="field-hint">
         When a title reads as the wrong artist, or a recording is from several artists, say which artists
         it’s from. Corrections are kept by exact title, so a renamed title needs its correction moved.

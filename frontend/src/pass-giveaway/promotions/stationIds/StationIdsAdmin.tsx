@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { stationIdsAPI } from '../../api';
 import type { StationIdRecording } from '../../types';
 import { usePageTitle } from '../../../common/hooks/usePageTitle';
+import { useScrollToSection } from '../../../common/hooks/useScrollToSection';
 import UploadSection from './UploadSection';
 import ArtistList from './ArtistList';
 import TitleCorrections, { type TitleCorrectionDraft } from './TitleCorrections';
@@ -14,6 +15,7 @@ import TitleCorrections, { type TitleCorrectionDraft } from './TitleCorrections'
  */
 const StationIdsAdmin = () => {
   usePageTitle('Station IDs · Admin · Promotions');
+  const sectionsRef = useScrollToSection();
   const [reloadKey, setReloadKey] = useState(0);
   const [counts, setCounts] = useState<{ waiting: number; recordings: number } | null>(null);
   const [draft, setDraft] = useState<TitleCorrectionDraft | null>(null);
@@ -30,7 +32,7 @@ const StationIdsAdmin = () => {
   );
 
   return (
-    <div className="admin-container station-ids-admin">
+    <div className="admin-container station-ids-admin" ref={sectionsRef}>
       <p>
         <Link to="/promotions/admin">← Admin</Link>
       </p>

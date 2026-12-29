@@ -5,6 +5,8 @@ import type { SeedResult, AutoCloseScheduleItem, LotteryScheduleItem, ShowRespon
 import type { APIError } from '../../common/types';
 import { useAuth } from '../../common/contexts/authHooks';
 import { usePageTitle } from '../../common/hooks/usePageTitle';
+import SectionLink from '../../common/components/SectionLink';
+import { useScrollToSection } from '../../common/hooks/useScrollToSection';
 import { subsiteForPath } from '../../subsites';
 import { formatPacific } from '../../common/dateTime';
 import GiveawayCreditSection from './GiveawayCreditSection';
@@ -14,6 +16,7 @@ import ProhibitedCallersSection from './ProhibitedCallersSection';
 const Admin = () => {
   usePageTitle('Admin · Promotions');
   const { user } = useAuth();
+  const sectionsRef = useScrollToSection();
   const isStaging = user?.is_staging ?? false;
   const staffAdmin = subsiteForPath('/admin');
 
@@ -169,7 +172,7 @@ const Admin = () => {
   };
 
   return (
-    <div className="admin-container">
+    <div className="admin-container" ref={sectionsRef}>
       <h2>Admin</h2>
       {staffAdmin?.isAvailable(user) && (
         <p className="field-hint">
@@ -178,8 +181,11 @@ const Admin = () => {
         </p>
       )}
 
-      <section className="admin-section">
-        <h3>Station IDs</h3>
+      <section className="admin-section" id="station-ids">
+        <h3 className="section-heading">
+          Station IDs
+          <SectionLink anchor="station-ids" title="Station IDs" />
+        </h3>
         <p className="field-hint">
           Upload DAD’s station ID list and check which artists each recording is from.
         </p>
@@ -191,8 +197,11 @@ const Admin = () => {
       <LinkedCallersSection />
       <ProhibitedCallersSection />
 
-      <section className="admin-section">
-        <h3>Auto-close Schedules</h3>
+      <section className="admin-section" id="auto-close-schedules">
+        <h3 className="section-heading">
+          Auto-close Schedules
+          <SectionLink anchor="auto-close-schedules" title="Auto-close Schedules" />
+        </h3>
         <p className="field-hint">
           Shows with auto-close enabled and their scheduled close times (Pacific Time).
         </p>
@@ -267,8 +276,11 @@ const Admin = () => {
         })()}
       </section>
 
-      <section className="admin-section">
-        <h3>Lottery Schedules</h3>
+      <section className="admin-section" id="lottery-schedules">
+        <h3 className="section-heading">
+          Lottery Schedules
+          <SectionLink anchor="lottery-schedules" title="Lottery Schedules" />
+        </h3>
         <p className="field-hint">
           Shows with lottery enabled and their current lottery status.
         </p>
@@ -364,8 +376,14 @@ const Admin = () => {
 
       {isStaging && (
         <>
-          <section className={`admin-section${seedAlreadyLoaded ? ' admin-section--disabled' : ''}`}>
-            <h3>Seed Test Data</h3>
+          <section
+            id="seed-test-data"
+            className={`admin-section${seedAlreadyLoaded ? ' admin-section--disabled' : ''}`}
+          >
+            <h3 className="section-heading">
+              Seed Test Data
+              <SectionLink anchor="seed-test-data" title="Seed Test Data" />
+            </h3>
             <p>
               Populate the database with test venues and shows from the CSV files
               in <code>backend/test_data/</code>. Existing records are skipped.
@@ -418,8 +436,11 @@ const Admin = () => {
           </section>
         </>
       )}
-      <section className="admin-section">
-        <h3>Deleted Shows</h3>
+      <section className="admin-section" id="deleted-shows">
+        <h3 className="section-heading">
+          Deleted Shows
+          <SectionLink anchor="deleted-shows" title="Deleted Shows" />
+        </h3>
         {deletedShowsLoading ? (
           <p>Loading deleted shows…</p>
         ) : deletedShowsError ? (
@@ -458,8 +479,11 @@ const Admin = () => {
         )}
       </section>
 
-      <section className="admin-section">
-        <h3>Deleted Venues</h3>
+      <section className="admin-section" id="deleted-venues">
+        <h3 className="section-heading">
+          Deleted Venues
+          <SectionLink anchor="deleted-venues" title="Deleted Venues" />
+        </h3>
         {deletedVenuesLoading ? (
           <p>Loading deleted venues…</p>
         ) : deletedVenuesError ? (

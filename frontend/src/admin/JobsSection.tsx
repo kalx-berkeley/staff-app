@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import SectionLink from '../common/components/SectionLink';
 import { useAuth } from '../common/contexts/authHooks';
 import { DATE_TIME, formatPacific } from '../common/dateTime';
 import type { APIError } from '../common/types';
@@ -52,8 +53,11 @@ export default function JobsSection() {
   };
 
   return (
-    <section className="admin-section">
-      <h2>Scheduled Jobs</h2>
+    <section className="admin-section" id="scheduled-jobs">
+      <h2 className="section-heading">
+        Scheduled Jobs
+        <SectionLink anchor="scheduled-jobs" title="Scheduled Jobs" />
+      </h2>
       {loadError ? (
         <div className="error-message">{loadError}</div>
       ) : jobs === null ? (

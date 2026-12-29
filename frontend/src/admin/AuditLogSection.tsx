@@ -1,4 +1,5 @@
 import { useEffect, useState, type KeyboardEvent } from 'react';
+import SectionLink from '../common/components/SectionLink';
 import { useAuth } from '../common/contexts/authHooks';
 import type { APIError } from '../common/types';
 import { adminAPI } from './api';
@@ -84,8 +85,11 @@ export default function AuditLogSection() {
   };
 
   return (
-    <section className="admin-section">
-      <h2>Audit Log</h2>
+    <section className="admin-section" id="audit-log">
+      <h2 className="section-heading">
+        Audit Log
+        <SectionLink anchor="audit-log" title="Audit Log" />
+      </h2>
       <div className="audit-log-filters">
         <label className="audit-log-filter-label">
           From

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import SectionLink from '../../../common/components/SectionLink';
 import { stationIdsAPI } from '../../api';
 import type { StationIdUploadSummary } from '../../types';
 import { errorMessage } from '../../../common/utils';
@@ -98,7 +99,10 @@ const UploadSection = ({ onUploaded }: { onUploaded: () => void }) => {
 
   return (
     <section className="admin-section" id="upload">
-      <h3>Upload the export</h3>
+      <h3 className="section-heading">
+        Upload the export
+        <SectionLink anchor="upload" title="Upload the export" />
+      </h3>
       <p className="field-hint">
         Export the station ID list from DAD as CSV and upload it as it is, whenever
         recordings are added or renamed. Corrections made here are kept.

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import SectionLink from '../common/components/SectionLink';
 import type { APIError } from '../common/types';
 import { adminAPI } from './api';
 import type { ShortLink, ShortLinkRequest } from './types';
@@ -117,8 +118,11 @@ export default function ShortLinksSection() {
   const shown = (links ?? []).filter((link) => matches(link, filter));
 
   return (
-    <section className="admin-section">
-      <h2>Short Links</h2>
+    <section className="admin-section" id="short-links">
+      <h2 className="section-heading">
+        Short Links
+        <SectionLink anchor="short-links" title="Short Links" />
+      </h2>
       <p className="field-hint">
         Each link at <code>/go/&lt;slug&gt;</code> sends signed-in KALX staff to its target. Slugs
         ignore case. Only staff can follow them, so don't use them for links meant for the public.

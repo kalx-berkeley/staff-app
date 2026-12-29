@@ -1,5 +1,6 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useLocation } from 'react-router-dom';
+import SectionLink from '../common/components/SectionLink';
 import ExplanationPopover from './ExplanationPopover';
 import { formatValue } from './format';
 import Heatmap from './Heatmap';
@@ -11,52 +12,14 @@ import type { Metric, StatMetric, TableMetric } from './types';
 // Recharts is only downloaded when a page has a chart
 const MetricChart = lazy(() => import('./MetricChart'));
 
-// A "#" link to the metric's section, which also copies the section's full
-// URL (window included) so it can be shared.
-function SectionLink({ metric }: { metric: Metric }) {
-  const [copied, setCopied] = useState(false);
-  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
-  const anchor = anchorId(metric.id);
-  useEffect(() => () => clearTimeout(timer.current), []);
-
-  const copy = () => {
-    // The browser follows the link to the section; this copies it as well
-    navigator.clipboard
-      ?.writeText(sectionLink(anchor))
-      .then(() => {
-        setCopied(true);
-        clearTimeout(timer.current);
-        timer.current = setTimeout(() => setCopied(false), 2000);
-      })
-      .catch(() => {});
-  };
-
-  return (
-    <>
-      <a
-        className="analytics-anchor"
-        href={`#${anchor}`}
-        onClick={copy}
-        aria-label={`Link to "${metric.title}" (copies the link)`}
-        title="Link to this section (copies the link)"
-      >
-        #
-      </a>
-      {copied && (
-        <span className="analytics-anchor-copied" role="status">
-          Link copied
-        </span>
-      )}
-    </>
-  );
-}
-
 function Title({ metric }: { metric: Metric }) {
+  const anchor = anchorId(metric.id);
   return (
     <h3 className="analytics-metric-title">
       {metric.title}
       <ExplanationPopover title={metric.title} explanation={metric.explanation} />
-      <SectionLink metric={metric} />
+      {/* The copied link keeps the time window */}
+      <SectionLink anchor={anchor} title={metric.title} getUrl={() => sectionLink(anchor)} />
     </h3>
   );
 }

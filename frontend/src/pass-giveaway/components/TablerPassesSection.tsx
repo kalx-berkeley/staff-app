@@ -4,12 +4,15 @@ import type { ShowResponse, StaffPassClaimant } from '../types';
 import type { APIError } from '../../common/types';
 import PersonAutocomplete from '../../common/components/PersonAutocomplete';
 import { extractPersonEmail } from '../../common/components/personUtils';
+import SectionLink from '../../common/components/SectionLink';
 import Tooltip from './Tooltip';
 import { KALX_TABLE_NAME } from '../utils';
 import { formatPacific, parseInstant } from '../../common/dateTime';
 
 interface TablerPassesSectionProps {
   show: ShowResponse;
+  /** The section's ID, for its heading to link to. */
+  anchor?: string;
   /** Promotions can release anyone's tabler pass and assign one; staff claim their own. */
   mode: 'promotions' | 'staff';
   /** The signed-in user's email, to find their own tabler pass. */
@@ -53,6 +56,7 @@ const errorText = (err: unknown, fallback: string): string => {
  */
 const TablerPassesSection = ({
   show,
+  anchor,
   mode,
   myEmail,
   canClaim = false,
@@ -140,11 +144,12 @@ const TablerPassesSection = ({
   };
 
   return (
-    <div className="pass-claim-section tabler-passes-section">
-      <h3>
+    <div className="pass-claim-section tabler-passes-section" id={anchor}>
+      <h3 className="section-heading">
         🪑 {KALX_TABLE_NAME} ({claimed.length} of {tablerPasses.length} tabler pass
         {tablerPasses.length === 1 ? '' : 'es'} claimed)
         <Tooltip text="Tabler passes are staff passes set aside for Publicity members who sit at the KALX table at this show, hand out swag and promote KALX. They're first come, first served, with no +1 guest and no alternate list." />
+        {anchor && <SectionLink anchor={anchor} title={KALX_TABLE_NAME} />}
       </h3>
 
       {studentsOnly && (

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import SectionLink from '../common/components/SectionLink';
 import { impersonationAPI } from '../common/api';
 import PersonAutocomplete from '../common/components/PersonAutocomplete';
 import { extractPersonEmail } from '../common/components/personUtils';
@@ -101,8 +102,11 @@ export default function ImpersonationSection() {
   };
 
   return (
-    <section className="admin-section">
-      <h2>User Impersonation</h2>
+    <section className="admin-section" id="user-impersonation">
+      <h2 className="section-heading">
+        User Impersonation
+        <SectionLink anchor="user-impersonation" title="User Impersonation" />
+      </h2>
       <p className="field-hint">
         Simulate different access contexts to test role-based behavior in every staff site.
       </p>

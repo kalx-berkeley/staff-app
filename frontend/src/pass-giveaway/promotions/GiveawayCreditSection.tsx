@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { adminAPI } from '../api';
 import { IdentityPicker } from '../components';
 import type { GiveawayCreditItem, Identity } from '../types';
+import SectionLink from '../../common/components/SectionLink';
 import type { APIError } from '../../common/types';
 import { formatCalendarDate, formatPacific } from '../../common/dateTime';
 
@@ -81,8 +82,11 @@ const GiveawayCreditSection = () => {
   };
 
   return (
-    <section className="admin-section">
-      <h3>Giveaway Credit</h3>
+    <section className="admin-section" id="giveaway-credit">
+      <h3 className="section-heading">
+        Giveaway Credit
+        <SectionLink anchor="giveaway-credit" title="Giveaway Credit" />
+      </h3>
       <p className="field-hint">
         Who each on-air giveaway is credited to. The DJ pages credit whoever the Spinitron
         schedule has on air; a giveaway made while no one was (a placeholder persona such as KALX Overnights, a gap)

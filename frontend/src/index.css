@@ -3184,6 +3184,49 @@ fieldset.radio-group legend {
   margin: 0.25rem 0;
 }
 
+/* The "#" link next to a section's heading (SectionLink) */
+.section-link {
+  color: #aaa;
+  font-weight: 400;
+  text-decoration: none;
+  padding: 0 0.15rem;
+}
+
+.section-link:hover,
+.section-link:focus {
+  color: var(--primary-color);
+}
+
+.section-link-copied {
+  font-size: 0.75rem;
+  font-weight: 400;
+  color: #2a7a2a;
+}
+
+/* Touch screens can't hover, so the link always shows there */
+@media (hover: hover) {
+  .section-heading .section-link {
+    opacity: 0;
+  }
+
+  .section-heading:hover .section-link,
+  .section-heading .section-link:focus-visible {
+    opacity: 1;
+  }
+}
+
+/* Holds the visually hidden labels, which would otherwise make the document
+   taller than the layout, so section links would scroll the whole layout */
+.admin-container,
+.show-detail {
+  position: relative;
+}
+
+.admin-section,
+.show-detail [id] {
+  scroll-margin-top: 1rem;
+}
+
 .admin-section--disabled {
   opacity: 0.5;
 }
@@ -5494,24 +5537,6 @@ button.recent-call:disabled {
 
 .analytics-num .analytics-sort {
   text-align: right;
-}
-
-.analytics-anchor {
-  color: #aaa;
-  font-weight: 400;
-  text-decoration: none;
-  padding: 0 0.15rem;
-}
-
-.analytics-anchor:hover,
-.analytics-anchor:focus {
-  color: var(--primary-color);
-}
-
-.analytics-anchor-copied {
-  font-size: 0.75rem;
-  font-weight: 400;
-  color: #2a7a2a;
 }
 
 .analytics-stat,

@@ -1,5 +1,5 @@
-import { Fragment, useCallback, useEffect, useRef, useState } from 'react';
-import { useLocation, useSearchParams } from 'react-router-dom';
+import { Fragment, useCallback, useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { callersAPI } from '../api';
 import type {
   CallerLinkPreview,
@@ -10,6 +10,7 @@ import type {
   LinkedCaller,
   WinnerFixResult,
 } from '../types';
+import SectionLink from '../../common/components/SectionLink';
 import type { APIError } from '../../common/types';
 import { formatCalendarDate, formatPacific } from '../../common/dateTime';
 import { formatPhone } from '../../common/utils';
@@ -77,10 +78,7 @@ interface PendingLink {
  */
 const LinkedCallersSection = () => {
   const [searchParams, setSearchParams] = useSearchParams();
-  const { hash } = useLocation();
   const callerFilter = searchParams.get('caller') ?? '';
-  const sectionRef = useRef<HTMLElement>(null);
-  const scrolled = useRef(false);
 
   const [showResolved, setShowResolved] = useState(false);
   const [suggestions, setSuggestions] = useState<CallerSuggestion[]>([]);
@@ -129,14 +127,6 @@ const LinkedCallersSection = () => {
   useEffect(() => {
     load();
   }, [load]);
-
-  // Analytics links here; scroll once the section has its content
-  useEffect(() => {
-    if (!loading && hash === '#linked-callers' && !scrolled.current) {
-      scrolled.current = true;
-      sectionRef.current?.scrollIntoView?.({ block: 'start' });
-    }
-  }, [loading, hash]);
 
   /** Run a change, then reload everything it may have touched. */
   const act = async (fn: () => Promise<unknown>, fallback: string) => {
@@ -298,8 +288,11 @@ const LinkedCallersSection = () => {
   );
 
   return (
-    <section className="admin-section" id="linked-callers" ref={sectionRef}>
-      <h3>Linked Callers</h3>
+    <section className="admin-section" id="linked-callers">
+      <h3 className="section-heading">
+        Linked Callers
+        <SectionLink anchor="linked-callers" title="Linked Callers" />
+      </h3>
       <p className="field-hint">
         Some callers give a different phone number each time they win. Link the numbers of one
         person here, and a venue's win frequency limit checks the wins on all of them. Suggestions

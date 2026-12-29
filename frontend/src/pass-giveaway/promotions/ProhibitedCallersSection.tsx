@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { adminProhibitedCallersAPI } from '../api';
 import type { ProhibitedCaller } from '../types';
 import { errorMessage } from '../../common/utils';
+import SectionLink from '../../common/components/SectionLink';
 import ProhibitedCallerCard from '../components/ProhibitedCallerCard';
 import ProhibitedCallerAddForm from '../components/ProhibitedCallerAddForm';
 
@@ -36,7 +37,10 @@ const ProhibitedCallersSection = () => {
 
   return (
     <section className="admin-section prohibited-callers-section" id="abusive-callers">
-      <h2>Abusive Callers</h2>
+      <h2 className="section-heading">
+        Abusive Callers
+        <SectionLink anchor="abusive-callers" title="Abusive Callers" />
+      </h2>
       <p>
         When one of these numbers calls the studio, the DJ pages warn the DJ not to answer. DJs in
         the studio add numbers and notes too.

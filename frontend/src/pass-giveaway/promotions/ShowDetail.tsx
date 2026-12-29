@@ -5,6 +5,8 @@ import { Tooltip, BandTagReminder, EnrichedShowName, FeatureBinBadge, KalxLiveBa
 import { formatPhone, formatLeave, isOnLeave, formatDateValue } from '../../common/utils';
 import { useAuth } from '../../common/contexts/authHooks';
 import { usePageTitle } from '../../common/hooks/usePageTitle';
+import { useScrollToSection } from '../../common/hooks/useScrollToSection';
+import SectionLink from '../../common/components/SectionLink';
 import type { ShowResponse, PreAssignmentData, LotteryStatus, PassResponse, DjSuggestion, DjLeave, AlternateEntry, WaitingGuest, Identity, IdentityChoice } from '../types';
 import type { APIError, PromotionsStaffProfile } from '../../common/types';
 import {
@@ -158,6 +160,7 @@ const ShowDetail = () => {
   const [show, setShow] = useState<ShowResponse | null>(null);
   usePageTitle(`${show?.event_name ?? 'Show'} · Promotions`);
   const [loading, setLoading] = useState(true);
+  const sectionsRef = useScrollToSection(!loading);
   const [error, setError] = useState<string | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
   // Publish stopped because no bands are tagged in the event name
@@ -800,7 +803,7 @@ const ShowDetail = () => {
   }
 
   return (
-    <div className="show-detail">
+    <div className="show-detail" ref={sectionsRef}>
       <div className="show-detail-header">
         <div>
           <h2><EnrichedShowName eventName={show.event_name} bands={show.bands ?? []} /></h2>
@@ -883,9 +886,12 @@ const ShowDetail = () => {
       )}
 
       {show.status === 'closed' && (
-        <div className="guest-list-summary">
+        <div className="guest-list-summary" id="guest-list">
           <div className="guest-list-summary-header">
-            <h3>Guest List for Venue</h3>
+            <h3 className="section-heading">
+              Guest List for Venue
+              <SectionLink anchor="guest-list" title="Guest List for Venue" />
+            </h3>
             <div className="guest-list-summary-actions">
               {show.close_notifications_pending && (
                 <button
@@ -969,9 +975,12 @@ const ShowDetail = () => {
       )}
 
       {show.status === 'closed' && alternates.length > 0 && (
-        <div className="guest-list-summary">
+        <div className="guest-list-summary" id="alternates">
           <div className="guest-list-summary-header">
-            <h3>Alternates ({alternates.length})</h3>
+            <h3 className="section-heading">
+              Alternates ({alternates.length})
+              <SectionLink anchor="alternates" title="Alternates" />
+            </h3>
           </div>
           <p>These staff were still on the alternate list when the show closed. They are not on the guest list.</p>
           <AlternateQueueList
@@ -983,9 +992,12 @@ const ShowDetail = () => {
       )}
 
       {show.status === 'closed' && waitingGuests.length > 0 && (
-        <div className="guest-list-summary">
+        <div className="guest-list-summary" id="waiting-guests">
           <div className="guest-list-summary-header">
-            <h3>Guests still waiting ({waitingGuests.length})</h3>
+            <h3 className="section-heading">
+              Guests still waiting ({waitingGuests.length})
+              <SectionLink anchor="waiting-guests" title="Guests still waiting" />
+            </h3>
           </div>
           <p>These +1 guests were still on the alternate list when the show closed. They are not on the guest list.</p>
           <WaitingGuestsList guests={waitingGuests} heading="Guests" />
@@ -995,14 +1007,20 @@ const ShowDetail = () => {
       {show.status === 'closed' && (show.venue.pass_call_instructions || show.venue.contacts.length > 0 || show.venue.contacts_hidden) && (
         <div className="show-info">
           {show.venue.pass_call_instructions && (
-            <div className="info-section">
-              <h3>Venue Call-In Instructions</h3>
+            <div className="info-section" id="call-in-instructions">
+              <h3 className="section-heading">
+                Venue Call-In Instructions
+                <SectionLink anchor="call-in-instructions" title="Venue Call-In Instructions" />
+              </h3>
               <p style={{ whiteSpace: 'pre-wrap' }}>{show.venue.pass_call_instructions}</p>
             </div>
           )}
           {(show.venue.contacts.length > 0 || show.venue.contacts_hidden) && (
-            <div className="info-section">
-              <h3>Venue Contact{show.venue.contacts.length === 1 ? '' : 's'}</h3>
+            <div className="info-section" id="venue-contacts">
+              <h3 className="section-heading">
+                Venue Contact{show.venue.contacts.length === 1 ? '' : 's'}
+                <SectionLink anchor="venue-contacts" title="Venue Contacts" />
+              </h3>
               <RepOnlyContacts
                 noun="venue"
                 reps={venueReps(show.venue)}
@@ -1025,10 +1043,11 @@ const ShowDetail = () => {
 
       <ShowInfoCards show={show} staffInstructionsNote="(shown only to staff)" />
 
-      <div className="passes-section">
-        <h3>
+      <div className="passes-section" id="pass-pairs">
+        <h3 className="section-heading">
           Pass Pairs ({show.available_pair_count}/{show.num_pass_pairs} available)
           <Tooltip text="On-air giveaway pairs — each pair admits 2 people. DJs give these away on air." />
+          <SectionLink anchor="pass-pairs" title="Pass Pairs" />
         </h3>
         {isVenueOwner && userDjName && (
           <p className="field-hint">
@@ -1401,8 +1420,11 @@ const ShowDetail = () => {
       )}
 
       {show.attempts.length > 0 && (
-        <div className="passes-section">
-          <h3>On-Air Attempts With No Callers ({show.attempts.length})</h3>
+        <div className="passes-section" id="on-air-attempts">
+          <h3 className="section-heading">
+            On-Air Attempts With No Callers ({show.attempts.length})
+            <SectionLink anchor="on-air-attempts" title="On-Air Attempts With No Callers" />
+          </h3>
           <div className="passes-list">
             {show.attempts.map((attempt) => (
               <div key={attempt.id} className="pass-card">
@@ -1419,8 +1441,11 @@ const ShowDetail = () => {
       )}
 
       {show.lottery_enabled && lotteryStatus && (
-        <div className="passes-section">
-          <h3>Lottery</h3>
+        <div className="passes-section" id="lottery">
+          <h3 className="section-heading">
+            Lottery
+            <SectionLink anchor="lottery" title="Lottery" />
+          </h3>
           {lotteryStatus.is_active ? (
             <div className="lottery-banner">
               Lottery is open. Closes:{' '}
@@ -1487,10 +1512,11 @@ const ShowDetail = () => {
         </div>
       )}
 
-      <div className="passes-section">
-        <h3>
+      <div className="passes-section" id="staff-passes">
+        <h3 className="section-heading">
           Staff Passes ({staffPasses.filter((p) => p.status === 'claimed').length}/{staffPasses.length} claimed)
           <Tooltip text="Staff passes allow KALX staff to attend the show. These are separate from the on-air giveaway pairs and claimed directly by staff members." />
+          <SectionLink anchor="staff-passes" title="Staff Passes" />
         </h3>
         <div className="passes-list">
           {staffPasses.map((pass) => {
@@ -1614,6 +1640,7 @@ const ShowDetail = () => {
       </div>
 
       <TablerPassesSection
+        anchor="tabler-passes"
         show={show}
         mode="promotions"
         myEmail={user?.email ?? null}

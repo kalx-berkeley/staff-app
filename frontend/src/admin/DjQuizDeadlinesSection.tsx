@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import SectionLink from '../common/components/SectionLink';
 import { errorMessage } from '../common/utils';
 import { adminAPI } from './api';
 import type { DjQuizDeadline } from './types';
@@ -62,8 +63,11 @@ export default function DjQuizDeadlinesSection() {
   };
 
   return (
-    <section className="admin-section">
-      <h2>DJ Quiz Deadlines</h2>
+    <section className="admin-section" id="dj-quiz-deadlines">
+      <h2 className="section-heading">
+        DJ Quiz Deadlines
+        <SectionLink anchor="dj-quiz-deadlines" title="DJ Quiz Deadlines" />
+      </h2>
       <p className="field-hint">
         The last day to complete each year's DJ Quiz. A Sublist DJ's quiz from last year still
         counts until this year's deadline passes; after that only this year's counts. Without a
