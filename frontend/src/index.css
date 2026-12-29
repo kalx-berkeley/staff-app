@@ -2740,6 +2740,14 @@ fieldset.radio-group legend {
     overflow-x: auto;
   }
 
+  /* Scrolling sideways also cuts off a tooltip that reaches past the end of a
+     short list, so make room for it. The negative margin keeps whatever is
+     below the list from moving. */
+  .shows-list:has(.tooltip-wrapper:hover, .tooltip-pinned) {
+    padding-bottom: 12rem;
+    margin-bottom: -12rem;
+  }
+
   .show-row-actions {
     flex-direction: column;
     align-items: stretch;
@@ -3450,7 +3458,7 @@ fieldset.radio-group legend {
   z-index: 2;
 }
 
-/* Table-header tooltips open downward so they aren't clipped by the table's overflow: clip */
+/* Table-header tooltips open downward, over the rows, rather than off the top of the page */
 .shows-list-table th .tooltip-box {
   bottom: auto;
   top: calc(100% + 6px);
@@ -3463,9 +3471,10 @@ fieldset.radio-group legend {
   border-bottom-color: #333;
 }
 
-/* The sticky headers need overflow: clip, because hidden would make the table
-   their scroll container, and separate borders, because collapsed ones scroll
-   away from a stuck header. */
+/* The sticky headers need separate borders, because collapsed ones scroll away
+   from a stuck header. No overflow: clip or hidden here, because it would cut
+   off a tooltip that reaches past the end of a short table. The corner cells
+   are rounded instead, so row colors go on the cells, not the row. */
 .shows-list-table {
   width: 100%;
   border-collapse: separate;
@@ -3474,7 +3483,6 @@ fieldset.radio-group legend {
   background: white;
   border: 1px solid var(--border-color);
   border-radius: 8px;
-  overflow: clip;
 }
 
 /* Column headers stay in view while the shows scroll past. The negative top
@@ -3503,6 +3511,32 @@ fieldset.radio-group legend {
   border-bottom: none;
 }
 
+.shows-list-table th:first-child {
+  border-top-left-radius: 7px;
+}
+
+.shows-list-table th:last-child {
+  border-top-right-radius: 7px;
+}
+
+.shows-list-table tbody tr:last-child td:first-child {
+  border-bottom-left-radius: 7px;
+}
+
+.shows-list-table tbody tr:last-child td:last-child {
+  border-bottom-right-radius: 7px;
+}
+
+/* Before the hover color, which replaces these */
+.shows-list-table tr.show-row-closed td {
+  background: #f8f9fa;
+  color: #6c757d;
+}
+
+.shows-list-table tr.show-row-co-announce td {
+  background: #f5f0ff;
+}
+
 .shows-list-table tr:hover td {
   background: var(--light-bg);
 }
@@ -3519,21 +3553,14 @@ fieldset.radio-group legend {
   opacity: 0.5;
 }
 
-.shows-list-table tr.show-row-closed {
-  background-color: #f8f9fa;
-  color: #6c757d;
-}
-
-.shows-list-table tr.show-row-co-announce {
-  background-color: #f5f0ff;
-}
-
 /* Compact list / table view for venues and promoters */
 .venues-list {
   margin-top: 0.75rem;
 }
 
-/* Set up for sticky headers, as .shows-list-table is */
+/* Set up for sticky headers, as .shows-list-table is. These tables have no
+   tooltips, so overflow: clip can round their corners (hidden would make the
+   table the headers' scroll container). */
 .venues-list-table {
   width: 100%;
   border-collapse: separate;
