@@ -2,8 +2,8 @@
 
 import logging
 import re
-from datetime import datetime
-from typing import Any, Dict, List, NotRequired, Optional, Set, TypedDict
+from datetime import datetime, timedelta, timezone
+from typing import Any, Dict, List, NotRequired, Optional, Set, Tuple, TypedDict
 
 import httpx2 as httpx
 from sqlalchemy.orm import Session
@@ -14,6 +14,11 @@ from app.config import settings
 logger = logging.getLogger(__name__)
 
 SPINITRON_API_BASE = "https://spinitron.com/api"
+
+# The most schedule to ask `/shows` for at once. Spinitron expands every
+# recurring show over the whole window in memory, so a request for the full 8
+# weeks some callers need makes their server run out of memory and return a 500.
+SHOWS_WINDOW = timedelta(days=7)
 
 _PERSONA_ID_RE = re.compile(r"/personas/(\d+)")
 
@@ -182,11 +187,10 @@ class SpinitronService:
         This is Spinitron's live/near-term schedule grid — it only tolerates
         a `start` within about an hour of now, so it's only useful for
         "what's on now or coming up soon", not historical lookback (use
-        `fetch_playlists` for that). Fetches all pages using the maximum
-        page size of 200.
+        `fetch_playlists` for that). Fetches at most `SHOWS_WINDOW` of the
+        schedule per request, one request at a time, and combines the results.
 
-        :param end: Upper bound of the schedule window (used as the "end"
-            query argument, formatted as UTC ISO-8601 with a numeric offset).
+        :param end: Upper bound of the schedule window (timezone-aware).
         :returns: List of show dicts with id, start, end, persona_id, title.
         :raises RuntimeError: If the Spinitron API returns an error.
         """
@@ -194,9 +198,37 @@ class SpinitronService:
             logger.warning("SPINITRON_API_KEY not configured, skipping show fetch")
             return []
 
+        # Windows share their boundary instant, and Spinitron returns a show
+        # airing across it in both. Every episode of a recurring show has the
+        # same id, so an episode is told apart by its start as well.
+        episodes: Dict[Tuple[int, datetime], SpinitronShowItem] = {}
+        window_start = datetime.now(timezone.utc)
+        while window_start < end:
+            window_end = min(window_start + SHOWS_WINDOW, end)
+            for show in await SpinitronService._fetch_shows_window(
+                window_start, window_end
+            ):
+                episodes.setdefault((show["id"], show["start"]), show)
+            window_start = window_end
+
+        logger.info("Fetched %d Spinitron shows", len(episodes))
+        return list(episodes.values())
+
+    @staticmethod
+    async def _fetch_shows_window(
+        start: datetime, end: datetime
+    ) -> List[SpinitronShowItem]:
+        """
+        Fetch the Spinitron shows on air at any point from *start* through *end*.
+
+        Fetches all pages using the maximum page size of 200.
+
+        :raises RuntimeError: If the Spinitron API returns an error.
+        """
         url = f"{SPINITRON_API_BASE}/shows"
         headers = SpinitronService._request_headers()
         params: Dict[str, object] = {
+            "start": start.strftime("%Y-%m-%dT%H:%M:%S%z"),
             "end": end.strftime("%Y-%m-%dT%H:%M:%S%z"),
             "count": 200,
         }
@@ -245,7 +277,6 @@ class SpinitronService:
                     break
                 page += 1
 
-        logger.info("Fetched %d Spinitron shows", len(shows))
         return shows
 
     @staticmethod
