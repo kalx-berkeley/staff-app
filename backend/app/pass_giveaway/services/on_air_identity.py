@@ -47,6 +47,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Iterable, Literal, Optional, Union
 
 from fastapi import Depends, Header
+from sqlalchemy.dialects.sqlite import insert
 from sqlalchemy.orm import Session
 
 from app.common.services.spinitron_personas import persona_names
@@ -212,13 +213,20 @@ async def _spins(db: Session) -> list[tuple[datetime, int]]:
 
 
 async def _cache_unknown_playlists(db: Session, playlist_ids: set[int]) -> None:
-    """Fetch and cache playlists that spins name but the schedule cache lacks."""
+    """
+    Fetch and cache playlists that spins name but the schedule cache lacks.
+
+    The DJ pages poll several endpoints that call this, so another request can
+    cache the same playlist while this one waits for Spinitron. Whichever
+    finishes first wins, and the other's row is ignored.
+    """
     known = {
         pid
         for (pid,) in db.query(SpinitronPlaylist.id).filter(
             SpinitronPlaylist.id.in_(playlist_ids)
         )
     }
+    rows = []
     for playlist_id in sorted(playlist_ids - known):
         try:
             item = await SpinitronService.fetch_playlist(playlist_id)
@@ -227,16 +235,17 @@ async def _cache_unknown_playlists(db: Session, playlist_ids: set[int]) -> None:
             continue
         if not item or not item.get("start") or not item.get("end"):
             continue
-        db.add(
-            SpinitronPlaylist(
-                id=playlist_id,
-                start=datetime.strptime(item["start"], "%Y-%m-%dT%H:%M:%S%z"),
-                end=datetime.strptime(item["end"], "%Y-%m-%dT%H:%M:%S%z"),
-                persona_id=SpinitronService.extract_persona_id(item),
-                show_id=int(item["show_id"]) if item.get("show_id") is not None else None,
-                title=(item.get("title") or "").strip() or None,
-            )
-        )
+        rows.append({
+            "id": playlist_id,
+            "start": datetime.strptime(item["start"], "%Y-%m-%dT%H:%M:%S%z"),
+            "end": datetime.strptime(item["end"], "%Y-%m-%dT%H:%M:%S%z"),
+            "persona_id": SpinitronService.extract_persona_id(item),
+            "show_id": int(item["show_id"]) if item.get("show_id") is not None else None,
+            "title": (item.get("title") or "").strip() or None,
+        })
+    # Only write once every fetch is done, so the database isn't locked meanwhile
+    if rows:
+        db.execute(insert(SpinitronPlaylist).values(rows).on_conflict_do_nothing())
     db.commit()
 
 

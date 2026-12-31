@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 from fastapi.testclient import TestClient
+from sqlalchemy import insert
 from sqlalchemy.orm import Session
 
 from app.config import settings
@@ -203,6 +204,32 @@ class TestSpins:
         # Cached now, so not fetched again
         await on_air(db, NOW)
         assert fetched == [77]
+
+    async def test_another_request_can_cache_the_same_playlists_first(
+        self, db: Session, monkeypatch
+    ):
+        spins(monkeypatch, [(timedelta(minutes=-1), 77), (timedelta(minutes=-40), 76)])
+        start, end = NOW - timedelta(minutes=10), NOW + timedelta(minutes=50)
+
+        async def fetch_playlist(playlist_id):
+            if playlist_id == 77:
+                # The other request finishes while this one waits for Spinitron
+                db.execute(
+                    insert(SpinitronPlaylist).values(
+                        id=77, start=start, end=end, persona_id=3
+                    )
+                )
+                db.commit()
+            return {
+                "id": playlist_id,
+                "start": start.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                "end": end.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                "persona_id": 3,
+            }
+
+        monkeypatch.setattr(f"{SERVICE}.SpinitronService.fetch_playlist", fetch_playlist)
+        assert who(await on_air(db, NOW))[2] == 3
+        assert {row.id for row in db.query(SpinitronPlaylist)} == {76, 77}
 
     async def test_without_spins_the_schedule_decides(self, db: Session, monkeypatch):
         async def broken(db):
