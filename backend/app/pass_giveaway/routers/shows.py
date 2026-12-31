@@ -39,6 +39,7 @@ from app.pass_giveaway.services.tracking import (
 )
 from app.pass_giveaway.services.pass_service import PassService
 from app.pass_giveaway.services import artist_info_service
+from app.pass_giveaway.services.artist_search import search_artists
 from app.pass_giveaway.services import tabler_service
 from app.pass_giveaway.services import age_check
 from app.pass_giveaway.services import entered_winners_service
@@ -66,7 +67,6 @@ from app.models.show import Show
 from app.models.show_band import ShowBand
 from app.models.venue_owner import VenueOwner
 from app.models.promoter_owner import PromoterOwner
-from app.config import settings
 from app.common.services import audit_service
 from app.scheduler import (
     schedule_auto_close_job,
@@ -1062,18 +1062,10 @@ def suggest_genre(event_name: str, db: Session = Depends(get_db)):
         return {"genres": local_show.genre}
 
     try:
-        import musicbrainzngs
-
-        musicbrainzngs.set_useragent(
-            "kalx-promotions",
-            "1.0",
-            settings.api_contact_url,
-        )
-        result = musicbrainzngs.search_artists(artist=event_name, limit=1)
-        artists = result.get("artist-list", [])
+        artists = search_artists(db, event_name)
         if artists:
             artist = artists[0]
-            tags = artist.get("tag-list", [])
+            tags = artist.get("tags") or []
             if tags:
                 top_tag = max(tags, key=lambda t: int(t.get("count", 0)))
                 genre = top_tag.get("name", "").title()
@@ -1086,17 +1078,9 @@ def suggest_genre(event_name: str, db: Session = Depends(get_db)):
 
 
 @router.get("/musicbrainz/search")
-def musicbrainz_search(name: str):
+def musicbrainz_search(name: str, db: Session = Depends(get_db)):
     """Proxy MusicBrainz artist search, returns top 10 matches with metadata."""
     try:
-        import musicbrainzngs
-
-        musicbrainzngs.set_useragent(
-            "kalx-promotions",
-            "1.0",
-            settings.api_contact_url,
-        )
-        result = musicbrainzngs.search_artists(artist=name, limit=10)
         return [
             {
                 "id": a.get("id"),
@@ -1104,10 +1088,10 @@ def musicbrainz_search(name: str):
                 "type": a.get("type"),
                 "country": a.get("country"),
                 "disambiguation": a.get("disambiguation"),
-                "score": a.get("ext:score"),
-                "tags": [t["name"] for t in (a.get("tag-list") or [])[:5]],
+                "score": a.get("score"),
+                "tags": [t["name"] for t in (a.get("tags") or [])[:5]],
             }
-            for a in result.get("artist-list", [])
+            for a in search_artists(db, name)
         ]
     except Exception as exc:
         logger.warning("MusicBrainz search failed for '%s': %s", name, exc)

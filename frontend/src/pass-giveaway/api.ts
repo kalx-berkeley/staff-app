@@ -94,6 +94,13 @@ import type {
 apiClient.interceptors.request.use(addOnAirHeaders);
 
 /**
+ * How long to wait for a lookup that depends on MusicBrainz. Browsers only keep
+ * about six requests open to a site, so lookups left hanging would stop the
+ * page from loading or saving anything else.
+ */
+const MUSICBRAINZ_TIMEOUT_MS = 15_000;
+
+/**
  * Shows API methods for managing show records.
  * Includes CRUD operations, status transitions, and search.
  */
@@ -396,6 +403,7 @@ export const showsAPI = {
     try {
       const response = await apiClient.get<{ genres: string[] }>('/shows/suggest-genre', {
         params: { event_name: eventName },
+        timeout: MUSICBRAINZ_TIMEOUT_MS,
       });
       return response.data.genres ?? [];
     } catch (error) {
@@ -445,6 +453,7 @@ export const showsAPI = {
     try {
       const response = await apiClient.get<MusicBrainzArtist[]>('/shows/musicbrainz/search', {
         params: { name },
+        timeout: MUSICBRAINZ_TIMEOUT_MS,
       });
       return response.data;
     } catch (error) {

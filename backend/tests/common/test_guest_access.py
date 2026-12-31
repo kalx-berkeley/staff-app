@@ -29,7 +29,6 @@ import re
 from datetime import date, time
 
 import httpx2
-import musicbrainzngs.musicbrainz
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
@@ -185,14 +184,10 @@ def no_outbound_requests(monkeypatch):
     async def refuse_async(self, request, *args, **kwargs):
         refuse(self, request)
 
-    def refuse_musicbrainz(*args, **kwargs):
-        raise musicbrainzngs.musicbrainz.NetworkError("disabled in this test")
-
     # Patch the network transports, not Client.send: TestClient is an
     # httpx2.Client too, but uses its own in-process transport.
     monkeypatch.setattr(httpx2.HTTPTransport, "handle_request", refuse)
     monkeypatch.setattr(httpx2.AsyncHTTPTransport, "handle_async_request", refuse_async)
-    monkeypatch.setattr(musicbrainzngs.musicbrainz, "_mb_request", refuse_musicbrainz)
 
 
 def _guest_responses(client: TestClient, headers: dict[str, str]) -> dict:

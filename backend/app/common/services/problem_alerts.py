@@ -78,7 +78,6 @@ _OUTSIDE_LIBRARIES = {
     "requests",
     "urllib",
     "urllib3",
-    "musicbrainzngs",
     "smtplib",
 }
 

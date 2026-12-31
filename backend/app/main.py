@@ -111,7 +111,6 @@ for group in (
 configure_request_logging()
 # force=True in case an imported library has already called basicConfig
 logging.basicConfig(level=logging.INFO, format=APP_LOG_FORMAT, force=True)
-logging.getLogger("musicbrainzngs").setLevel(logging.WARNING)
 logger = logging.getLogger(__name__)
 
 
