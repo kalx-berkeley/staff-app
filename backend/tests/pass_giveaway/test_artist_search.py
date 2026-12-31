@@ -77,23 +77,33 @@ def test_query_is_escaped_and_cached(db: Session, queries):
     assert search_artists(db, "  ") == []
 
 
-def test_failure_is_tried_once_and_returns_nothing(
-    client: TestClient, promotions_staff: Staff, monkeypatch
+@pytest.mark.parametrize(
+    "path, params",
+    [
+        ("/api/shows/musicbrainz/search", {"name": "Wolf Parade"}),
+        ("/api/shows/suggest-genre", {"event_name": "Wolf Parade"}),
+    ],
+)
+@pytest.mark.parametrize(
+    "error",
+    [httpx2.ConnectTimeout("MusicBrainz is down"), ValueError("not JSON")],
+    ids=["timeout", "error-page"],
+)
+def test_failure_is_tried_once_and_answers_503(
+    client: TestClient, promotions_staff: Staff, monkeypatch, path, params, error
 ):
     calls = []
 
     def fail(url, headers):
         calls.append(url)
-        raise httpx2.ConnectTimeout("MusicBrainz is down")
+        raise error
 
     monkeypatch.setattr(GET_JSON, fail)
     response = client.get(
-        "/api/shows/musicbrainz/search",
-        params={"name": "Wolf Parade"},
-        headers={"X-Forwarded-User": promotions_staff.email},
+        path, params=params, headers={"X-Forwarded-User": promotions_staff.email}
     )
-    assert response.status_code == 200
-    assert response.json() == []
+    assert response.status_code == 503
+    assert "MusicBrainz is busy" in response.json()["detail"]
     assert len(calls) == 1
 
 

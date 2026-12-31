@@ -39,7 +39,7 @@ from app.pass_giveaway.services.tracking import (
 )
 from app.pass_giveaway.services.pass_service import PassService
 from app.pass_giveaway.services import artist_info_service
-from app.pass_giveaway.services.artist_search import search_artists
+from app.pass_giveaway.services.artist_search import MusicBrainzBusy, search_artists
 from app.pass_giveaway.services import tabler_service
 from app.pass_giveaway.services import age_check
 from app.pass_giveaway.services import entered_winners_service
@@ -1044,13 +1044,25 @@ def list_genres(db: Session = Depends(get_db)):
     return sorted(genres)
 
 
+def _search_artists_or_503(db: Session, name: str) -> list[dict]:
+    """Search MusicBrainz, answering 503 when it's busy so the page can retry."""
+    try:
+        return search_artists(db, name)
+    except MusicBrainzBusy:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="MusicBrainz is busy. Please try again in a minute.",
+        )
+
+
 @router.get("/suggest-genre")
 def suggest_genre(event_name: str, db: Session = Depends(get_db)):
     """
     Suggest a genre for the given event name.
 
     First checks local DB for past shows with a matching name and returns the
-    most recent genre. Falls back to a MusicBrainz artist tag lookup.
+    most recent genre. Falls back to a MusicBrainz artist tag lookup, and
+    answers 503 when MusicBrainz is busy, which the page retries.
     """
     local_show = (
         db.query(Show)
@@ -1061,41 +1073,35 @@ def suggest_genre(event_name: str, db: Session = Depends(get_db)):
     if local_show and local_show.genre:
         return {"genres": local_show.genre}
 
-    try:
-        artists = search_artists(db, event_name)
-        if artists:
-            artist = artists[0]
-            tags = artist.get("tags") or []
-            if tags:
-                top_tag = max(tags, key=lambda t: int(t.get("count", 0)))
-                genre = top_tag.get("name", "").title()
-                if genre:
-                    return {"genres": [genre]}
-    except Exception as exc:
-        logger.warning("MusicBrainz lookup failed for '%s': %s", event_name, exc)
-
+    artists = _search_artists_or_503(db, event_name)
+    tags = (artists[0].get("tags") or []) if artists else []
+    if tags:
+        top_tag = max(tags, key=lambda t: int(t.get("count", 0)))
+        genre = top_tag.get("name", "").title()
+        if genre:
+            return {"genres": [genre]}
     return {"genres": []}
 
 
 @router.get("/musicbrainz/search")
 def musicbrainz_search(name: str, db: Session = Depends(get_db)):
-    """Proxy MusicBrainz artist search, returns top 10 matches with metadata."""
-    try:
-        return [
-            {
-                "id": a.get("id"),
-                "name": a.get("name"),
-                "type": a.get("type"),
-                "country": a.get("country"),
-                "disambiguation": a.get("disambiguation"),
-                "score": a.get("score"),
-                "tags": [t["name"] for t in (a.get("tags") or [])[:5]],
-            }
-            for a in search_artists(db, name)
-        ]
-    except Exception as exc:
-        logger.warning("MusicBrainz search failed for '%s': %s", name, exc)
-        return []
+    """
+    Proxy MusicBrainz artist search, returns top 10 matches with metadata.
+
+    Answers 503 when MusicBrainz is busy, which the page retries.
+    """
+    return [
+        {
+            "id": a.get("id"),
+            "name": a.get("name"),
+            "type": a.get("type"),
+            "country": a.get("country"),
+            "disambiguation": a.get("disambiguation"),
+            "score": a.get("score"),
+            "tags": [t["name"] for t in (a.get("tags") or [])[:5]],
+        }
+        for a in _search_artists_or_503(db, name)
+    ]
 
 
 @router.get("/musicbrainz/artist/{artist_id}/info")

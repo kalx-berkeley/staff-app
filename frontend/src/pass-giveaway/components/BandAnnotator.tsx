@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
 import { showsAPI } from '../api';
+import { MAX_ATTEMPTS, MusicBrainzBusyError, retryWhileBusy } from '../musicBrainzRetry';
 import type { ShowBand, MusicBrainzArtist } from '../types';
 
 interface SelectionState {
@@ -129,6 +130,11 @@ export default function BandAnnotator({
 }: BandAnnotatorProps) {
   const [selection, setSelection] = useState<SelectionState | null>(null);
   const [searching, setSearching] = useState(false);
+  // Which attempt a search is on, once MusicBrainz has turned one away
+  const [retryAttempt, setRetryAttempt] = useState<number | null>(null);
+  // MusicBrainz was still busy after the last attempt
+  const [searchFailed, setSearchFailed] = useState(false);
+  const searchAbortRef = useRef<AbortController | null>(null);
   const [results, setResults] = useState<MusicBrainzArtist[]>([]);
   const [pasteUrl, setPasteUrl] = useState('');
   const [pasteError, setPasteError] = useState('');
@@ -260,25 +266,45 @@ export default function BandAnnotator({
     };
   }, [disabled, readSelection]);
 
-  const openSearch = useCallback(async (selected: SelectionState) => {
+  // Stop searching once the panel closes or the form goes away
+  useEffect(() => {
+    if (!selection) searchAbortRef.current?.abort();
+  }, [selection]);
+  useEffect(() => () => searchAbortRef.current?.abort(), []);
+
+  const runSearch = useCallback(async (text: string) => {
+    searchAbortRef.current?.abort();
+    const controller = new AbortController();
+    searchAbortRef.current = controller;
+    const { signal } = controller;
+
+    setResults([]);
+    setSearchFailed(false);
+    setRetryAttempt(null);
+    setSearching(true);
+    try {
+      const artists = await retryWhileBusy(
+        () => showsAPI.searchMusicBrainz(text, signal),
+        signal,
+        setRetryAttempt
+      );
+      if (!signal.aborted) setResults(artists);
+    } catch (error) {
+      if (!signal.aborted) setSearchFailed(error instanceof MusicBrainzBusyError);
+    }
+    // A newer search has its own progress to show
+    if (!signal.aborted) setSearching(false);
+  }, []);
+
+  const openSearch = useCallback((selected: SelectionState) => {
     setPendingSelection(null);
     setSelection(selected);
-    setResults([]);
     setPasteUrl('');
     setPasteError('');
     setShowNoMbInput(false);
     setNoMbName('');
-
-    setSearching(true);
-    try {
-      const artists = await showsAPI.searchMusicBrainz(selected.text);
-      setResults(artists);
-    } catch {
-      setResults([]);
-    } finally {
-      setSearching(false);
-    }
-  }, []);
+    void runSearch(selected.text);
+  }, [runSearch]);
 
   const handleMouseDown = useCallback(() => {
     mouseDownRef.current = true;
@@ -358,6 +384,15 @@ export default function BandAnnotator({
       return;
     }
     const mbid = mbidMatch[1];
+    const listed = results.find((a) => a.id === mbid);
+    if (listed) {
+      addBand(listed);
+      return;
+    }
+    // The link is all we need, so look up the details once without retrying
+    searchAbortRef.current?.abort();
+    setSearchFailed(false);
+    setRetryAttempt(null);
     setSearching(true);
     try {
       const artists = await showsAPI.searchMusicBrainz(selection?.text ?? '');
@@ -448,8 +483,10 @@ export default function BandAnnotator({
           </div>
 
           {searching && (
-            <div className="band-search-panel__loading">
-              Searching MusicBrainz
+            <div className="band-search-panel__loading" role="status">
+              {retryAttempt === null
+                ? 'Searching MusicBrainz'
+                : `MusicBrainz is busy. Trying again (attempt ${retryAttempt} of ${MAX_ATTEMPTS})`}
               <span className="loading-dots" aria-hidden="true">
                 <span></span>
                 <span></span>
@@ -458,7 +495,23 @@ export default function BandAnnotator({
             </div>
           )}
 
-          {!searching && results.length === 0 && (
+          {!searching && searchFailed && (
+            <div className="band-search-panel__busy" role="status">
+              <p>
+                MusicBrainz is too busy to answer right now, so we can&rsquo;t tell if it has
+                this artist.
+              </p>
+              <button
+                type="button"
+                className="btn-secondary btn-small"
+                onClick={() => void runSearch(selection.text)}
+              >
+                Try again
+              </button>
+            </div>
+          )}
+
+          {!searching && !searchFailed && results.length === 0 && (
             <div className="band-search-panel__empty">No matches found.</div>
           )}
 

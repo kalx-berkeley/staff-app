@@ -4214,6 +4214,15 @@ fieldset.radio-group legend {
   align-items: center;
 }
 
+.band-search-panel__busy {
+  font-size: 0.85rem;
+  padding: 0.25rem 0;
+}
+
+.band-search-panel__busy p {
+  margin: 0 0 0.5rem;
+}
+
 .loading-dots {
   display: inline-flex;
   align-items: center;

@@ -4,6 +4,7 @@ import { showsAPI, venuesAPI, venuesMyAPI, promotersAPI } from '../api';
 import { Tooltip, BandAnnotator, BandTagReminder, DatePicker, DescriptionCheckFeedback, useDescriptionCheck } from '../components';
 import { formatPhone } from '../../common/utils';
 import { usePageTitle } from '../../common/hooks/usePageTitle';
+import { MAX_ATTEMPTS, MusicBrainzBusyError, retryWhileBusy } from '../musicBrainzRetry';
 import type { ShowCreate, ShowUpdate, ShowBand, MusicBrainzArtist, VenueResponse, AgeRestriction, MovieRating, PassResponse, PromoterResponse, PassAdjustmentResult, VenueType, WheelchairAccessible } from '../types';
 import { DEFAULT_TABLER_OPEN_DAYS, DEFAULT_TABLER_PASSES, KALX_TABLE_NAME, MAX_STAFF_PASSES, MOVIE_RATING_LABELS, bandTagReminderApplies } from '../utils';
 import type { APIError, ValidationError } from '../../common/types';
@@ -220,7 +221,9 @@ const ShowForm = () => {
 
   const descriptionCheck = useDescriptionCheck();
 
-  const [genreLookupInProgress, setGenreLookupInProgress] = useState(false);
+  // What to say about the genre suggestion, next to the Genre label
+  const [genreLookupStatus, setGenreLookupStatus] = useState('');
+  const genreLookupAbortRef = useRef<AbortController | null>(null);
   const [knownGenres, setKnownGenres] = useState<string[]>([]);
   const [bands, setBands] = useState<ShowBand[]>([]);
 
@@ -661,18 +664,42 @@ const ShowForm = () => {
 
   const handleEventNameBlur = async () => {
     if (!eventName.trim() || genres.length > 0) return;
-    setGenreLookupInProgress(true);
+    genreLookupAbortRef.current?.abort();
+    const controller = new AbortController();
+    genreLookupAbortRef.current = controller;
+    const { signal } = controller;
+
+    setGenreLookupStatus('looking up…');
+    let outcome = '';
     try {
-      const suggested = await showsAPI.suggestGenre(eventName.trim());
-      if (suggested.length > 0 && genres.length === 0) {
-        setGenres(suggested);
+      const suggested = await retryWhileBusy(
+        () => showsAPI.suggestGenre(eventName.trim(), signal),
+        signal,
+        (attempt) =>
+          setGenreLookupStatus(
+            `MusicBrainz is busy, trying again (attempt ${attempt} of ${MAX_ATTEMPTS})…`
+          )
+      );
+      if (!signal.aborted && suggested.length > 0) {
+        // Never replace genres entered while this was looking
+        setGenres((prev) => (prev.length > 0 ? prev : suggested));
       }
-    } catch {
-      // silently ignore genre lookup failures
-    } finally {
-      setGenreLookupInProgress(false);
+    } catch (error) {
+      // Only a suggestion, so nothing else needs saying
+      if (error instanceof MusicBrainzBusyError) {
+        outcome = 'MusicBrainz is too busy to suggest one';
+      }
     }
+    if (!signal.aborted) setGenreLookupStatus(outcome);
   };
+
+  // A suggestion isn't needed once there's a genre, or after leaving the form
+  useEffect(() => {
+    if (genres.length === 0) return;
+    genreLookupAbortRef.current?.abort();
+    setGenreLookupStatus('');
+  }, [genres]);
+  useEffect(() => () => genreLookupAbortRef.current?.abort(), []);
 
   const handleBandAdded = (artist: MusicBrainzArtist) => {
     if (!artist.tags || artist.tags.length === 0) return;
@@ -1012,9 +1039,9 @@ const ShowForm = () => {
         <div className="form-group">
           <label htmlFor="genre-input">
             Genre
-            {genreLookupInProgress && (
-              <span style={{ marginLeft: '0.5rem', fontWeight: 'normal', color: '#666', fontSize: '0.85em' }}>
-                looking up…
+            {genreLookupStatus && (
+              <span role="status" style={{ marginLeft: '0.5rem', fontWeight: 'normal', color: '#666', fontSize: '0.85em' }}>
+                {genreLookupStatus}
               </span>
             )}
           </label>

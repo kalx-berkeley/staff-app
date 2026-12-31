@@ -5,8 +5,10 @@
  * @module api
  */
 
+import axios from 'axios';
 import apiClient, { handleAPIError } from '../common/api';
 import { pageContextQuery } from '../common/pageTime';
+import { MusicBrainzBusyError } from './musicBrainzRetry';
 import { SWITCH_HEADER, addOnAirHeaders } from './dj/onAirHeaders';
 import type {
   CallerLookup,
@@ -99,6 +101,17 @@ apiClient.interceptors.request.use(addOnAirHeaders);
  * page from loading or saving anything else.
  */
 const MUSICBRAINZ_TIMEOUT_MS = 15_000;
+
+/**
+ * Like handleAPIError, but throws MusicBrainzBusyError when it's worth trying
+ * again: the server says MusicBrainz is unavailable (503), or didn't answer.
+ */
+const handleMusicBrainzError = (error: unknown): never => {
+  if (axios.isAxiosError(error) && !axios.isCancel(error)) {
+    if (!error.response || error.response.status === 503) throw new MusicBrainzBusyError();
+  }
+  return handleAPIError(error);
+};
 
 /**
  * Shows API methods for managing show records.
@@ -399,15 +412,16 @@ export const showsAPI = {
     }
   },
 
-  suggestGenre: async (eventName: string): Promise<string[]> => {
+  suggestGenre: async (eventName: string, signal?: AbortSignal): Promise<string[]> => {
     try {
       const response = await apiClient.get<{ genres: string[] }>('/shows/suggest-genre', {
         params: { event_name: eventName },
         timeout: MUSICBRAINZ_TIMEOUT_MS,
+        signal,
       });
       return response.data.genres ?? [];
     } catch (error) {
-      return handleAPIError(error);
+      return handleMusicBrainzError(error);
     }
   },
 
@@ -449,15 +463,16 @@ export const showsAPI = {
     }
   },
 
-  searchMusicBrainz: async (name: string): Promise<MusicBrainzArtist[]> => {
+  searchMusicBrainz: async (name: string, signal?: AbortSignal): Promise<MusicBrainzArtist[]> => {
     try {
       const response = await apiClient.get<MusicBrainzArtist[]>('/shows/musicbrainz/search', {
         params: { name },
         timeout: MUSICBRAINZ_TIMEOUT_MS,
+        signal,
       });
       return response.data;
     } catch (error) {
-      return handleAPIError(error);
+      return handleMusicBrainzError(error);
     }
   },
 
