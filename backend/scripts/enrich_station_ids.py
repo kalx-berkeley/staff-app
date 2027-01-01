@@ -33,6 +33,7 @@ The design is in docs/pass-giveaway/specs/station-id-spins/plan.md.
 """
 
 import argparse
+import atexit
 import csv
 import itertools
 import json
@@ -238,6 +239,11 @@ class MusicBrainzClient:
         self._interval = REQUEST_INTERVAL_SECONDS
         self.network_requests = 0
         self.outcomes: Counter[str] = Counter()
+
+    def close(self) -> None:
+        """Close the response cache and the HTTP connections."""
+        self._client.close()
+        self._db.close()
 
     def _check_user_agent(self, request: httpx.Request) -> None:
         """Check every request goes out with our User-Agent, logging the first.
@@ -660,6 +666,7 @@ def main() -> None:
         client = MusicBrainzClient(args.cache, args.contact)
     except ValueError as error:
         sys.exit(str(error))
+    atexit.register(client.close)
     print(f"User-Agent: {client.user_agent}", flush=True)
 
     def stop(error: Exception, where: str) -> NoReturn:

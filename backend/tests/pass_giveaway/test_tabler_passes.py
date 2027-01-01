@@ -115,6 +115,11 @@ def _show_body(venue: Venue, **overrides) -> dict:
     return body
 
 
+# Overrides that open the tabler passes to all Staffers at the start of today. They
+# open at the close's clock time, so a noon close would leave them shut all morning.
+OPEN_TO_ALL = {"tabler_open_days": 20, "planned_close_time": "00:00:00"}
+
+
 def _create(client, promo, venue, **overrides) -> dict:
     resp = client.post("/api/shows", json=_show_body(venue, **overrides), headers=_h(promo))
     assert resp.status_code == 201, resp.text
@@ -292,14 +297,14 @@ def test_open_days_cant_exceed_days_until_close(client, promo, venue):
 
 
 def test_active_staff_can_claim_once_open_to_all(client, db, promo, venue, plain):
-    data = _create(client, promo, venue, tabler_open_days=20)
+    data = _create(client, promo, venue, **OPEN_TO_ALL)
     _publish(db, data["id"])
     assert _claim_tabler(client, data["id"], plain).status_code == 200
 
 
 def test_new_student_outside_publicity_cant_claim_when_open(client, db, promo, venue):
     newbie = _make_staff(db, "Nico", lifecycle="Recruit")
-    data = _create(client, promo, venue, tabler_open_days=20)
+    data = _create(client, promo, venue, **OPEN_TO_ALL)
     _publish(db, data["id"])
     resp = _claim_tabler(client, data["id"], newbie)
     assert resp.status_code == 403
@@ -308,7 +313,7 @@ def test_new_student_outside_publicity_cant_claim_when_open(client, db, promo, v
 
 def test_new_student_in_publicity_can_claim_when_open(client, db, promo, venue):
     newbie = _make_staff(db, "Nova", "Publicity", lifecycle="Recruit")
-    data = _create(client, promo, venue, tabler_open_days=20)
+    data = _create(client, promo, venue, **OPEN_TO_ALL)
     _publish(db, data["id"])
     assert _claim_tabler(client, data["id"], newbie).status_code == 200
 
@@ -378,7 +383,7 @@ def test_turning_on_co_announce_lowers_open_days_to_limit(client, db, promo, ven
 
 
 def test_claims_stay_when_opening_moves_later(client, db, promo, venue, plain):
-    data = _create(client, promo, venue, tabler_open_days=20)
+    data = _create(client, promo, venue, **OPEN_TO_ALL)
     _publish(db, data["id"])
     assert _claim_tabler(client, data["id"], plain).status_code == 200
     resp = client.put(
@@ -917,7 +922,7 @@ def test_non_student_in_publicity_cant_claim(client, db, promo, venue, pub):
 
 def test_rule_holds_once_open_to_all(client, db, promo, venue, plain_student):
     # Opened to all Staffers right away
-    data = _students_only_show(client, db, promo, venue, tabler_open_days=20)
+    data = _students_only_show(client, db, promo, venue, **OPEN_TO_ALL)
     non_student = _make_staff(db, "Nina")
     assert _claim_tabler(client, data["id"], non_student).status_code == 403
     assert _claim_tabler(client, data["id"], plain_student).status_code == 200

@@ -1,6 +1,7 @@
 """Tests for the offline station ID enrichment script, with MusicBrainz faked."""
 
 import importlib.util
+from collections.abc import Iterator
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
 
@@ -10,6 +11,22 @@ _SCRIPT = Path(__file__).resolve().parents[2] / "scripts" / "enrich_station_ids.
 _spec = importlib.util.spec_from_file_location("enrich_station_ids", _SCRIPT)
 enrich = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(enrich)
+
+
+@pytest.fixture(autouse=True)
+def close_clients(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Close every MusicBrainz client a test makes, and so its cache database."""
+    clients = []
+
+    class TrackedClient(enrich.MusicBrainzClient):
+        def __init__(self, *args, **kwargs) -> None:
+            super().__init__(*args, **kwargs)
+            clients.append(self)
+
+    monkeypatch.setattr(enrich, "MusicBrainzClient", TrackedClient)
+    yield
+    for client in clients:
+        client.close()
 
 
 def _artist(mbid: str, name: str, type_: str = "Group", **extra) -> dict:
