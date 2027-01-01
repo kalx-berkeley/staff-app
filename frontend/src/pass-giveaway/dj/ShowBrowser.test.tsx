@@ -292,7 +292,7 @@ describe('ShowBrowser', () => {
       await screen.findByText('Rock Concert');
 
       const marked = [...container.querySelectorAll('.show-card, tbody tr')]
-        .filter((el) => within(el as HTMLElement).queryByText(/Never announced/))
+        .filter((el) => within(el as HTMLElement).queryByRole('img', { name: 'Never announced' }))
         .map((el) => el.textContent);
       expect(marked).toHaveLength(2);
       expect(marked.join()).toContain('Jazz Night');

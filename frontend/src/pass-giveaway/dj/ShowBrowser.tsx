@@ -34,9 +34,11 @@ const getLocalTodayStr = (): string => {
 const NeverAnnouncedBadge = () => (
   <span
     className="never-announced-badge"
-    title="No DJ has given away a pass pair or clicked Tried for this show yet"
+    role="img"
+    aria-label="Never announced"
+    title="Never announced: no DJ has given away a pass pair or clicked Tried for this show yet"
   >
-    🎙️ Never announced
+    🎙️
   </span>
 );
 
