@@ -17,6 +17,7 @@
     + [KALX Workforms](#kalx-workforms)
     + [KALX Staff Analytics](#kalx-staff-analytics)
     + [Short Links](#short-links)
+    + [KALX Staff Guide](#kalx-staff-guide)
     + [Auth & integrations](#auth---integrations)
   * [Technology Stack](#technology-stack)
   * [Local Development](#local-development)
@@ -26,6 +27,7 @@
   * [Deployment](#deployment)
     + [Deploying by hand](#deploying-by-hand)
     + [Checking on deploys](#checking-on-deploys)
+    + [Problem emails](#problem-emails)
     + [Deploy emails](#deploy-emails)
     + [When a deploy fails](#when-a-deploy-fails)
     + [Server settings](#server-settings)
@@ -122,11 +124,14 @@ grouped by area (the pass giveaway first, then the other sub-sites):
   venue's when it has no promoter, and those reps get its emails. A staff Venues page lists each
   venue's reps, searchable by venue, rep name or email, and links to the staff Shows page
   filtered to that venue. A venue's or promoter's contacts are hidden from promotions staff who
-  aren't its reps, behind a warning naming the reps to work with.
-- **Venue defaults.** A venue's "New Show Defaults" (on-air description, caller special
-  instructions, staff instructions and staff pass adjustment) are filled into its new shows. Staff instructions are shown only to staff on the
-  staff show page, never to DJs or guests. Venues and promoters also hold show sourcing
-  instructions: notes for promotions on how to find out which shows they'll give passes for.
+  aren't its reps, behind a warning naming the reps to work with. Site admins can restrict them
+  further, so only its reps and site admins get them at all.
+- **New Show Defaults.** A venue's or promoter's defaults (pass pairs, staff pass adjustment,
+  on-air description, caller special instructions, staff instructions, lottery, DJ pre-assignment
+  blackout and planned close) are filled into its new shows, the promoter's replacing the venue's.
+  Staff instructions are shown only to staff on the staff show page, never to DJs or guests.
+  Venues and promoters also hold show sourcing instructions: notes for promotions on how to find
+  out which shows they'll give passes for.
 - **Movie theaters.** A venue can be a movie theater, whose shows have a movie rating instead of
   an age restriction, and whose new shows get the film genre. Wheelchair accessibility can be
   Unknown.
@@ -139,10 +144,12 @@ grouped by area (the pass giveaway first, then the other sub-sites):
 - **Shows lists** sort by show or close date, and keep their filters and scroll position in the
   URL so Back restores them (the venue and promoter lists too).
 - **Win frequency limit.** A venue can limit how often the same caller can win there, checked
-  against the winner's phone number. A venue can share another venue's limit, so wins anywhere in
+  against the winner's phone number as soon as the DJ enters its 10th digit. A promoter's limit
+  replaces the venue's for its shows. A venue can share another venue's limit, so wins anywhere in
   the venue family count against one limit, and the DJ's warning names the sister venues.
   Promotions can link one caller's phone numbers (Linked Callers on Promotions → Admin, which
-  suggests similar names with different numbers), so the limit checks all of them.
+  suggests similar names with different numbers, and winners who share a caller ID), so the limit
+  checks all of them, or fix a winner's mistyped name, phone number or email there.
 - **DJ pre-assignment blackout window** — a venue (or an individual show) can forbid DJs from
   reserving a pass pair within N days of the show's close date, to keep last-minute reservations
   from crowding out the giveaway.
@@ -167,8 +174,8 @@ grouped by area (the pass giveaway first, then the other sub-sites):
   show's staff passes (2 by default when Co-Announce is checked), are first come, first served,
   and never have a +1 guest, an alternate list or a lottery. Tablers appear on the guest list as
   "KALX Co-Announce Table". A set number of days before the close, unclaimed tabler passes open
-  to all Staffers. The Publicity department heads get an email when a tabler claims or
-  releases one, and site admins can release them.
+  to all Staffers. A show can require its tablers to be students. The Publicity department heads
+  get an email when a tabler claims or releases one, and site admins can release them.
 - **Under-21 staff and 21+ shows.** Airtable's birth year (never shown to anyone) keeps staff who
   will be under 21 on the show date from getting staff or tabler passes, lottery entries,
   alternate spots or +1 guests for 21+ shows, and warns those who might be.
@@ -248,6 +255,18 @@ two-month lookback, with no limit on future dates), complete with the performanc
   shift can't sweep a show's pool. The DJ Shows page dims shows the DJ has already given a pair away for this shift, and warns
   before opening a show whose remaining pairs are all pre-assigned to other DJs. An "available
   passes" filter shows only the shows the DJ can give away a pair for now.
+- **Never announced icon.** Shows nobody has given passes away for or pressed Tried on get a 🎙️ on
+  the DJ Shows page, with a sort that puts them first, soonest to close at the top.
+- **Caller ID.** A studio agent on the DJ studio Mac (`studio-agent/`) reads the two studio phone
+  lines. The giveaway page lists each line's latest call from the last 15 minutes, where a tap
+  fills in the winner's number and a caller who won there too recently gets a warning. Every DJ
+  page names a KALX staff member who's calling. It's off until `CALLER_ID_ENABLED` is on.
+- **Abusive callers list.** DJs and admins keep a list of numbers with notes, and the DJ pages
+  sound an alert and warn the DJ not to answer when one rings.
+- **Station ID notifications.** When a DJ plays an artist KALX has station IDs from, the DJ pages
+  list the recordings to find in DAD, the station's automation system, with Legal IDs first. When
+  several bands share the name, DJs can say whether it's the same band, and votes from two
+  different DJs settle it.
 - **Failed-attempt logging** — a DJ can press Tried ("I'm off the mic") to note that they
   announced a show but got no callers, which shows up in the guest-list email to the venue. A DJ
   who leaves the giveaway page without pressing Give Away or Tried is asked whether nobody called
@@ -273,7 +292,8 @@ two-month lookback, with no limit on future dates), complete with the performanc
   spin is never surfaced more than once.
 - **Winner phone-number lookup**, restricted to the station office network or promotions staff and
   rate-limited per IP, so whoever answers the phone can verify a caller's story and release their
-  passes back to the pool if it checks out.
+  passes back to the pool if it checks out. Wins from closed shows are listed too, but can't be
+  released.
 
 ### Staff experience
 
@@ -282,6 +302,9 @@ two-month lookback, with no limit on future dates), complete with the performanc
   guest after claiming, or remove their guest while keeping their own pass.
 - An "available passes" filter on the staff Shows page that shows only shows with staff passes
   left to claim.
+- People who can reserve pass pairs for their on-air shift see the pairs each show has left on the
+  staff Shows page, with a filter for them. Reservations keep working when Spinitron is down, from
+  the last schedule fetched.
 - **My Passes** lists the staff member's passes (for every identity they have, including their
   DJ personas and shows), hiding shows more than 7 days ago behind a control. A show they hold a
   pass for links there, and each claimed pass can be added to Google Calendar or downloaded as an
@@ -301,16 +324,19 @@ two-month lookback, with no limit on future dates), complete with the performanc
   the pass giveaway's own admin page. Site admins also manage Short Links and the directory's DJ
   Quiz deadlines there.
 - **Job dashboard** for every scheduled task in every staff site (Airtable sync, feature bin sync,
-  KALX Live! calendar sync, Spinitron on-air schedule sync, stale pre-assignment cleanup,
-  unclosed-show notifications, workforms refresh and emails, analytics rollup) with manual "run
-  now" buttons. The
-  pass giveaway's own admin page has dashboards of every pending auto-close and lottery job with
-  live countdowns.
+  KALX Live! calendar sync, Spinitron schedule, persona and DJ shift syncs, station ID lookups,
+  stale pre-assignment cleanup, unclosed-show notifications, workforms refresh and emails,
+  analytics rollup) with manual "run now" buttons. Failing and overdue jobs are marked and listed
+  first. The studio agent's caller ID status is shown there too. The pass giveaway's own admin
+  page has dashboards of every pending auto-close and lottery job with live countdowns.
 - **Promotions → Admin** (the pass giveaway's admin page) also re-credits giveaways to the right
-  DJ persona or show, picks who gave away hand-entered winners, and holds Linked Callers.
-- **Audit log viewer**, paginated and filterable by event type, area, actor (both autocompleted),
-  and date range — every
-  giveaway, release, upload, and email send is logged with full details.
+  DJ persona or show, picks who gave away hand-entered winners, and holds Linked Callers and the
+  abusive callers list.
+- **Station IDs page** (from Promotions → Admin), where admins upload DAD's station ID export, see
+  which artists each recording is from, and correct them. Corrections survive later uploads, and
+  new names are looked up on MusicBrainz while KALX Overnights is on air.
+- **Audit log viewer**, paginated and filterable by event type, area, role, actor and date range —
+  every giveaway, release, upload, and email send is logged with full details.
 - **User impersonation** (staging only) — an admin can act as another user, or
   simulate the DJ studio network or station office network, to test role-specific views without
   borrowing real credentials.
@@ -318,6 +344,9 @@ two-month lookback, with no limit on future dates), complete with the performanc
   shows.
 - **In-app feedback / bug report tool** that captures the current page and logged-in user and
   emails it straight to the webmaster.
+- **Problem emails** tell the webmaster when a page or scheduled job starts failing, or an outside
+  service stays down, and when it recovers (see [Problem emails](#problem-emails)). A public
+  [health check](#health-check) lets an outside monitor notice when the site itself is down.
 - **Reload after a deploy.** Open tabs, like the one left open in the DJ studio, notice a new
   deploy and reload on the next page change or when idle, offering a Reload button until then.
 
@@ -330,7 +359,8 @@ two-month lookback, with no limit on future dates), complete with the performanc
   apart.
 - **Profile pages** at `/directory/me` (site admins can open anyone's) show more than the
   directory does, the Sublist DJ requirements with their evidence, and a year of workforms. The
-  edit form writes back to Airtable once `AIRTABLE_STAFF_EDIT_ENABLED` is on.
+  workforms requirement doesn't count until KALX Workforms opens. The edit form writes back to
+  Airtable once `AIRTABLE_STAFF_EDIT_ENABLED` is on.
 
 ### KALX Workforms
 
@@ -351,16 +381,23 @@ two-month lookback, with no limit on future dates), complete with the performanc
   and an ⓘ per table column. Pass giveaway metrics are placed by the show's date. Tabs cover an
   overview, venues, DJs (grouped by persona or show), on-air winners (with per-winner pages and
   win-limit blocks, grouping similar spellings of a name), KALX promotions reps (including who
-  posts each venue's shows), short links and usage. Every section has a shareable anchor.
+  posts each venue's shows), short links, studio calls (by line, day and hour, and from abusive
+  callers) and usage. Every section has a shareable anchor.
 - It tracks signed-in active days, DJ studio and station office sessions, "I'm off the mic" page
-  visits, spin match popups and `/go/` redirects, and rolls old events up to daily counts after 13
-  months.
+  visits, spin match popups, station ID notifications, studio calls and `/go/` redirects, and
+  rolls old events up to daily counts after 13 months.
 
 ### Short Links
 
 - Site admins manage `/go/<slug>` links in KALX Staff Admin, and only current staff can follow
   them. Someone signed in with a Google account that isn't their KALX one can log out, switch
   accounts and land back on the short link.
+
+### KALX Staff Guide
+
+- Task-by-task help for the staff site at `/guide/`, with short screen-recorded clips of each task.
+  Pages on the site have a Help link to their guide page, and DJ studio and station office guests
+  can read it without a login. It's a separate static site, built from [`guide/`](guide/README.md).
 
 ### Auth & integrations
 

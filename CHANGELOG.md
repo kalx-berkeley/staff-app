@@ -6,6 +6,34 @@ The format is based on [Common Changelog](https://common-changelog.org/).
 
 ---
 
+## [1.28.0] - 2027-01-01
+
+### Changed
+
+- Show people who can reserve pass pairs for their on-air shift the pairs each show has left on the staff shows page, with a "Shows With Pass Pairs to Reserve" filter. For them, a show is greyed out only when it has neither staff passes nor pairs left ([3b43388](https://github.com/kalx-berkeley/staff-app/commit/3b43388))
+- Hide "I'm off the mic" on a show's DJ page after Tried is clicked, until the show is opened again, and show the Caller Special Instructions after Give Away so the DJ can finish telling the winner the details ([d232e97](https://github.com/kalx-berkeley/staff-app/commit/d232e97))
+- Keep the column headers of the show, venue and promoter lists in view while scrolling, except the show lists on phones ([1fbf719](https://github.com/kalx-berkeley/staff-app/commit/1fbf719))
+- Start KALX Staff Admin's audit log on yesterday and today ([70c81c4](https://github.com/kalx-berkeley/staff-app/commit/70c81c4))
+- Log staff members' email addresses in the Apache access logs instead of Google's opaque IDs ([09ba228](https://github.com/kalx-berkeley/staff-app/commit/09ba228))
+
+### Added
+
+- Mark shows nobody has given passes away for or clicked Tried on with a microphone icon on the DJ shows page, explained on mouseover, and add a sort that puts them first, soonest to close at the top ([f188cab](https://github.com/kalx-berkeley/staff-app/commit/f188cab)), ([3224def](https://github.com/kalx-berkeley/staff-app/commit/3224def))
+- Email the webmaster when a page or scheduled job starts failing, a job stops running, or an outside service stays down, with a daily reminder while it lasts and an email when it stops. KALX Staff Admin's Scheduled Jobs marks failing and overdue jobs and lists them first ([76a0654](https://github.com/kalx-berkeley/staff-app/commit/76a0654))
+- Add a public health check at `/api/health` for an uptime monitor outside the server ([7be98df](https://github.com/kalx-berkeley/staff-app/commit/7be98df))
+- Let promotions admins correct a winner's email address, as well as their name and phone number, with the Fix button in Promotions → Admin's linked callers ([07f8fc7](https://github.com/kalx-berkeley/staff-app/commit/07f8fc7))
+- Show the date and time of each abusive caller's calls on KALX Staff Analytics' Calls tab ([725c8c2](https://github.com/kalx-berkeley/staff-app/commit/725c8c2))
+- Add a Cards/List switch to the Promoters page, like the Venues page's ([1fbf719](https://github.com/kalx-berkeley/staff-app/commit/1fbf719))
+- Add a "#" link that copies a section's address to the sections of KALX Staff Admin, Promotions → Admin, the Station IDs page and the promotions show pages ([dfbf17d](https://github.com/kalx-berkeley/staff-app/commit/dfbf17d))
+
+### Fixed
+
+- Stop slow MusicBrainz lookups from freezing the show form. When MusicBrainz is busy, the form says so and keeps trying for about a minute instead of showing no matches ([a1bdd13](https://github.com/kalx-berkeley/staff-app/commit/a1bdd13)), ([ce50d7f](https://github.com/kalx-berkeley/staff-app/commit/ce50d7f))
+- Keep pass pair reservations working when Spinitron is down, using the last schedule fetched ([2e065d6](https://github.com/kalx-berkeley/staff-app/commit/2e065d6))
+- Fetch Spinitron's upcoming schedule a week at a time, since asking for 8 weeks at once made Spinitron return errors ([1c88150](https://github.com/kalx-berkeley/staff-app/commit/1c88150))
+- Stop DJ page requests from failing when several arrive at once just after a new playlist starts ([a3884fe](https://github.com/kalx-berkeley/staff-app/commit/a3884fe))
+- Stop show lists with only a few shows from cutting off their tooltips ([b9f4371](https://github.com/kalx-berkeley/staff-app/commit/b9f4371))
+
 ## [1.27.0] - 2026-12-21
 
 ### Changed
@@ -646,6 +674,7 @@ The format is based on [Common Changelog](https://common-changelog.org/).
 
 _Initial production release._
 
+[1.28.0]: https://github.com/kalx-berkeley/staff-app/compare/v1.27.0...v1.28.0
 [1.27.0]: https://github.com/kalx-berkeley/staff-app/compare/v1.26.0...v1.27.0
 [1.26.0]: https://github.com/kalx-berkeley/staff-app/compare/v1.25.0...v1.26.0
 [1.25.0]: https://github.com/kalx-berkeley/staff-app/compare/v1.24.0...v1.25.0
